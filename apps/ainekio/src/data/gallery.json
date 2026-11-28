@@ -1,5 +1,35 @@
 [
   {
+    "id": "v2-leg-day-evolution",
+    "kind": "photo",
+    "title": "Don't Skip Leg Day: physical V2 Berkowitz vs. Kanzagroth Study A & reinforced leg assemblies",
+    "caption": "Bench comparison of three physical 3D-printed Ainekio V2 leg generations on carpet: (left) original Berkowitz 35/20/28/38 mm curved slotted leg, (center) initial Kanzagroth Study A 28/16/31/37 mm cogged-boot print, and (right) beefed-up Study A assembly with thickened 7.1 mm Part_023 boxed carrier and 8.6 mm Part_022 cogged outer boot.",
+    "date": "2026-11-28",
+    "sourceFile": "v2_leg_evolution_bench_20261128.jpg",
+    "sourceBytes": 564488,
+    "sourceSha256": "069fcf6434d2f6b426d15d847dafeb92998c55be499cc1599f77792781f4785d",
+    "variants": [
+      {
+        "src": "/gallery/v2-leg-day-evolution-480.webp",
+        "width": 480,
+        "height": 360,
+        "bytes": 61744
+      },
+      {
+        "src": "/gallery/v2-leg-day-evolution-960.webp",
+        "width": 960,
+        "height": 720,
+        "bytes": 190216
+      },
+      {
+        "src": "/gallery/v2-leg-day-evolution-1600.webp",
+        "width": 1600,
+        "height": 1200,
+        "bytes": 411224
+      }
+    ]
+  },
+  {
     "id": "v3-armored-three-quarter",
     "kind": "design",
     "title": "Ainekio V3 heavy-equipment armored CAD with Option A-1 5-link crawler legs (front three-quarter)",

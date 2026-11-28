@@ -1,0 +1,112 @@
+---
+title: "Don't Skip Leg Day, Bro: Beefier V2 Kanzagroth Linkages, V3's Rotating Crawler Ankle & V1's Stationary-Servo Clock-Spring Reaper Leg"
+published: 2026-11-27T18:30:00-08:00
+updated: 2026-11-28
+description: "Across all three Ainekio generations, leg engineering took center stage: beefing up V2 Kanzagroth's Study A (28/16/31/37 mm) carrier and cogged Part_022 boot to eliminate rear-leg sag and MG90S stalls; testing an experimental leg-coupled rotating crawler ankle on V3 for natural flat-footed stability; and redesigning V1's reaper leg with a stationary upper-arm knee servo, a single wire-moving pivot, and enclosed 4-wire clock-springs on all four corners."
+image: "/posts/2026-11-28-leg-day/v2-leg-evolution-bench.webp"
+avatarImage: "/assets/avatar/assembly-september-20.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: true
+showToc: true
+tags: [Ainekio, V1, V2, V3, Kanzagroth, Kinematics, Leg Design, Clock-Spring, Ankle, MG90S, DS3225 PRO, 3D Printing]
+category: "Build Journal"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: legs
+  generation: both
+  kind: journal
+  next: 2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists
+  related: ["2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy", "ainekio-v2", "ainekio-v1", "ainekio-v3-preview", "gait-development"]
+---
+import RobotModelViewer from '../../components/RobotModelViewer.svelte'
+import SimulatorCta from '../../components/SimulatorCta.astro'
+
+<SimulatorCta />
+
+Every time a quadruped looks like it has a software problem—dragging its tail on carpet, hesitating mid-turn, or tripping a thermal stall after ten minutes of floor exploration—half the time the real culprit is mechanical leverage, wall flex, or swinging dead weight out at the end of the limb.
+
+Over the past few days, **V2 ("Kanzagroth")**, **V3**, and **V1** all went through dedicated lower-limb mechanical passes on the bench and in `v3-2.blend`. Each body has different actuators and mass targets, so each one needed a purpose-built mechanical answer rather than just cranking up servo gains:
+
+1. **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/) (`650 g`, `12× MG90S`):** Built on the **Study A (`28 / 16 / 31 / 37 mm`)** leverage inversion introduced in [Milestone #22](/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/), now upgraded with a **visibly beefier, stiffer structural leg & cogged boot assembly (`black/redleg` revision)** built specifically to cure chronic **rear-leg sagging and `MG90S` stalls** under the aft `2S` power bay.
+2. **[Ainekio V3](/posts/ainekio-v3-preview/) (`~2.97 kg` est., `12× DS3225 PRO` HV):** Experimentally testing a **leg-coupled rotating crawler ankle** (a 2-stage double-parallelogram linkage with dual compliant PETG bow-spring dampers) that counter-rotates automatically with leg swing to keep a flat, natural support platform on the floor.
+3. **[Ainekio V1](/posts/ainekio-v1/) (`~376 g` est., `8× MG90S`):** Redesigned its signature **reaper-style lower leg** so the knee servo sits **stationary inside the upper arm** rather than swinging with the lower blade—slashing rotational inertia, leaving **only one pivot point per leg that moves the servo wire**, and enclosing **all four corners in compact 4-wire rotary clock-springs**.
+
+---
+
+## 1. V2 "Kanzagroth": Why Rear-Leg Sag & `MG90S` Stalls Required Both New Geometry and a Beefier Print
+
+On the original **V2 "Berkowitz"** build (`35 mm` carrier · `20 mm` crank · `28 mm` pickup · `38 mm` rod), the rear legs had a persistent habit of **sagging lower than the fronts and stalling out** during sustained carpet walks or crouch-to-stand transitions. Even with healthy `5 V / 5 A` `Mini560` regulation and calibrated 4th-wire potentiometers, two mechanical factors stacked against the rear `MG90S` micro servos (`~2.2 kg·cm` nominal stall):
+
+- **Aft mass bias meets unfavorable moment arms:** V2's `2S` battery pack (`73.6 × 46 × 22 mm`), `Mini560` buck, and `HiLetgo` charger sit over the rear axle. Driving that tail load through a long `35 mm` upper carrier and a modest `1.40:1` (`28 / 20`) knee pickup ratio pushed the rear carrier and crank servos high up their torque curve just to hold level stance—leaving little headroom before carpet pile drag triggered `no_progress` stalls or `I²t` winding heat buildup.
+- **Slender slotted wall flex under side-load:** Look at the leftmost leg in the bench photo below: the early curved teal/grey `Part_027` lower leg and thin `4 mm` linkage arms used weight-relief cutouts and narrow necks. Under yaw-turn scrub or rear-leg push-off, thin PETG/PLA webs twisted slightly, binding plain joint bores and robbing usable shaft torque before it reached the foot.
+
+<figure className="my-6">
+  <img src="/posts/2026-11-28-leg-day/v2-leg-evolution-bench.webp" alt="Overhead workbench photo on carpet showing three generations of physical 3D-printed Ainekio V2 leg assemblies side by side: the slender curved teal-and-grey slotted Berkowitz linkage on the left, the first crimson-and-black Study A cogged-boot prototype in the center, and the beefier reinforced crimson-and-black Kanzagroth Study A leg assembly on the right." width="1600" height="1200" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Physical V2 leg evolution on the bench (left → right):</strong> (1) Legacy <strong>Berkowitz</strong> curved slotted <code>35/20/28/38 mm</code> leg with thin teal/black links; (2) initial <strong>Kanzagroth Study A</strong> (<code>28/16/31/37 mm</code>) cogged-boot print; and (3) the latest <strong>beefed-up Study A revision</strong> with thicker solid-webbed crimson flanges, heavier cog teeth, and reinforced joint bosses.</figcaption>
+</figure>
+
+As introduced in our [Berkowitz → Kanzagroth post](/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/), **Study A (`28 / 16 / 31 / 37 mm`)** solved the kinematic half of the problem by shortening the carrier (`35 → 28 mm`, **`+25%` vertical carrier authority**) and inverting the crank-to-pickup ratio (`16 mm` crank driving a `37 mm` pickup, **`2.31:1` mechanical reduction**—an **`~65%` knee torque gain**) so the `MG90S` motors operate in their peak mechanical power band instead of lugging near stall.
+
+The rightmost print in the photo above completes the **structural half** of that upgrade (`Slave/hardware/v2-12servo/STL/black/redleg/`, updated Nov 27 across all four `FL / FR / RL / RR` corners):
+
+| V2 Leg Component | Early Berkowitz (`35/20/28/38`) | Beefed-Up Kanzagroth Study A (`28/16/31/37`, `black/redleg`) | Why It Matters Under Load |
+| --- | --- | --- | --- |
+| **Upper carrier (`Part_023`)** | Slender `4.0 mm` arm, `35 mm` span | **`7.05–7.14 mm`-thick (`38.1 × 7.1 × 29.7 mm`, `1,592`-tri clean CAD solid)** boxed carrier + `5.25 mm` inside collar (`28 mm` pivot span) | Eliminates out-of-plane carrier twist and horn-pocket flex on the rear hips |
+| **Knee crank & coupler rod (`Part_009` + `Part_026`)** | `20 mm` crank + thin `4.0 mm` curved rod (`38 mm`) | **`6.30 mm`-thick recessed-horn crank** (`16 mm` Study A throw) + **`5.00 mm`-thick direct styled rod** (`31 mm` Study A span) | Transfers the full `2.31:1` crank reduction into the shin without column buckling |
+| **Lower shin & cogged outer boot (`Part_027` + `Part_022`)** | Open-slotted curved rocking leg | **`6.90 mm`-thick solid-ribbed `Part_027` pickup** + **`8.00–8.56 mm`-wide `Part_022` cogged outer boot** (`50.7 × 8.6 × 61.3 mm`, `1,962` tris) with direct `M3×6` joint pins | Replaces open flex slots with continuous boxed pockets, heavier aggressive tread cogs, and rigid dual-shear-style pickup stiffness |
+
+With the stiffer boxed crimson/charcoal sections and Study A leverage working together alongside **`microduck-v20-studya-p4`**, the rear legs hold full standing height cleanly under the `2S` power carrier without sagging into the thermal deadband.
+
+---
+
+## 2. Three Bodies, Three Leg Architectures: V2 Beefed-Up 4-Bar, V3 Rotating Ankle & V1 Clock-Spring Reaper
+
+<figure className="my-6">
+  <img src="/posts/2026-11-28-leg-day/v2-v3-v1-leg-engineering-sheet.webp" alt="Three-panel Blender Cycles CAD close-up comparing (left) Ainekio V2 Kanzagroth's beefed-up Study A crimson-and-charcoal four-bar leg and cogged Part_022 boot, (center) Ainekio V3's Option A-1 leg with its experimental 2-stage double-parallelogram rotating ankle, orange PETG bow-spring dampers, and split-toe crawler foot, and (right) Ainekio V1's redesigned reaper leg with its stationary knee MG90S inside the squared R2V10 upper arm and concentric under-arm 4-wire clock-spring." width="1600" height="900" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Cross-generation leg engineering in <code>v3-2.blend</code>:</strong> <strong>Left:</strong> V2 Kanzagroth's reinforced Study A (<code>28/16/31/37 mm</code>) linkage &amp; cogged <code>Part_022</code> boot. <strong>Center:</strong> V3's experimental leg-coupled rotating ankle &amp; split-toe crawler foot. <strong>Right:</strong> V1's low-inertia reaper blade driven by a stationary upper-arm servo through a concentric 4-wire clock-spring.</figcaption>
+</figure>
+
+---
+
+## 3. Ainekio V3 (Experimental): A Rotating Crawler Ankle Coupled to Leg Swing
+
+Point-contact and curved rocking feet work well on a light `650 g` micro-quadruped, but as **[Ainekio V3](/posts/ainekio-v3-preview/)** scales up to **`~2.97 kg`** (`12× DS3225 PRO` HV coreless servos + onboard `Radxa Dragon Q6A` SBC + `4× 21700` belly pack), landing a heavy body on a narrow toe tip concentrates impact stress and makes single-leg swing phases tippy. Conversely, bolting a wide flat foot *rigidly* to the shin is worse: as soon as the leg swings forward or aft, a rigid flat sole pitches onto its sharp front or rear edge and trips over floor seams.
+
+To get a wide, stable support polygon *without* adding four more ankle servos (which would jump V3 from 12 to 16 actuators and add `240 g` of unsprung motor weight at the feet), we are experimentally testing a **mechanically coupled rotating ankle** (`v3-p4-ds3225pro-optA1-ankle-20261122`):
+
+- **1:1 Double-Parallelogram Passive Leveling (`AnkleLink` + `683ZZ` knee idler):** As V3's `Option A-1` (`54 / 22 / 46 / 56 / 135 mm`) carrier and lower leg sweep fore and aft, a secondary mechanical tie link routed past the knee idler bearing (`AnkleLink - 03B`) counter-rotates the **`Sloped Split-Toe Crawler Foot`** around ankle pivot `F` across **`±27.5°`**. Instead of scrubbing on a toe edge, the crawler pad rotates synchronously with leg movement to stay parallel to the floor throughout stance and touchdown.
+- **Compliant Dual PETG Bow-Spring Ankle Dampers:** Pure rigid parallelogram leveling can chatter when stepping onto uneven obstacles. V3 pairs the `1:1` linkage with top and bottom **orange PETG bow springs (`Ankle - 03B / 03C`)** at the outboard heel pin—giving the sole controlled pitch compliance over thresholds while snapping cleanly back to level during swing (holding **`<= 0.27°` dynamic ankle level error** across `8/8` MuJoCo `v3-microduck-p4` trotting scenarios at `0.31 m/s`, playable right now at **[`simulator.ainek.io/#model=v3`](https://simulator.ainek.io/#model=v3)**).
+
+---
+
+## 4. Ainekio V1: Stationary Lower-Leg Servo, Single Wire-Moving Pivot & 4-Leg Clock-Springs
+
+On the compact eight-servo **[Ainekio V1](/posts/ainekio-v1/)**, the goal was the exact opposite of V3: keep the classic aggressive **reaper-blade silhouette** while stripping out every gram of swinging distal inertia and every exposed servo wire loop.
+
+In early 2-DOF spider/reaper quadruped layouts, mounting the knee servo where its body swings at the end of the upper arm (or rides with the lower leg) creates two compounding problems:
+
+1. **Swinging dead weight (`I = m · r²`):** A `~13.5 g` `MG90S` motor and metal gear train swinging at the end of a long lever arm dominates the hip servo's rotational inertia during fast `3.0 Hz` stepping, causing overshoot and chassis yaw wiggle.
+2. **Two moving wire flex points:** When a servo lead has to bridge the chassis-to-hip joint *and* flex again at an exposed outboard knee mount, the 4-conductor ribbon (`PWM + 5V + GND + 4th-wire ADC sense`) bows up into the air where legs or furniture snag it.
+
+V1's redesigned **`Scene 'v1'` (`v1-p4-clockspring-20261121`)** leg architecture solves both in one stroke:
+
+- **Stationary Servo Inside the Compact `R2V10` Upper Arm (`4.5 g` Swinging Reaper Blade):** Each lower-leg `MG90S` (`L3, R3, L4, R4`) is tucked **inboard and held completely stationary** inside the shortened, squared **`R2V10` upper-arm housing (`36.17 × 36.17 × 37.50 mm`)** right beside the hip axis (`±59.14 mm X, ±67.30 mm Y`). Only the servo's output horn rotates—driving the lightweight **`4.5 g` (`0.0045 kg`) sculpted cobalt-blue reaper blade (`39.30 × 5.30 × 79.17 mm`)**! Because the servo housing itself never rotates around the knee axis, distal swinging weight and cable whip at the knee drop to zero.
+- **Only One Wire-Moving Pivot—Protected by 4× Concentric Clock-Springs:** With the knee servo fixed inside the `R2V10` housing, its wire is completely static from the knee motor into the arm cavity—leaving **only a single pivot point per leg (the Hip-Z axis) that moves the servo wire**. Around each of those four hip pivots sits an enclosed **3-piece rotary clock-spring (`Clockspring Rotor Cup + Rotor Cap + Stationary Snout Stator`)** housing a coiled **4-wire spiral harness**. As the hip sweeps `±45°`, the spiral winds and unwinds smoothly inside the under-arm cup with zero exposed wire slack on any of the four legs.
+
+---
+
+## Inspect All Three Leg Designs in 1:1 3D CAD
+
+Use the interactive 1:1 studio below to orbit around **V1's clock-spring reaper legs**, **V2 Kanzagroth's beefed-up Study A four-bar & cogged boots**, and **V3's experimental rotating crawler ankles** (`X-Ray` and `Bare Core` expose the internal bearings, clock-spring spirals, and four-bar linkages):
+
+<RobotModelViewer
+  client:visible
+  initialModel="lineup"
+  compact={true}
+  caption="1:1 millimeter lineup in v3-2.blend: V1 stationary-servo clock-spring reaper legs (left), V2 Kanzagroth's beefed-up Study A 28/16/31/37 mm four-bar legs & cogged Part_022 boots (center), and V3's Option A-1 legs with experimental 1:1 rotating double-parallelogram crawler ankles (right)."
+/>
+
+Next up in today's companion post: how stabilizing the physical bodies let us tear down and refactor **Ainekio OS's autonomous node workflows**—cutting `47 → 23` cognitive graphs, eliminating the 4-model "telephone game," and hitting **`99.7%` `llama.cpp` KV-cache prefix reuse** on live multi-step autonomous loops: **[Refactoring Autonomous Node Workflows, 99.7% KV Caching & Prompt-Free Specialists →](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/)**.

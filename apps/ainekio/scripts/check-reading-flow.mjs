@@ -86,6 +86,8 @@ const journalChain = [
   '2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim',
   '2026-11-23-unified-p4-firmware-v1-v3-simulator-multiplayer-and-auto-calibration',
   '2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy',
+  '2026-11-28-dont-skip-leg-day-bro',
+  '2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists',
   'project-overview',
 ]
 

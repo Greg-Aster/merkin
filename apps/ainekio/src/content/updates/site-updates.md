@@ -10,24 +10,36 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "V2 'Kanzagroth' (Study A 28/16/31/37 mm legs + Crimson Scout shell + MicroDuck v20) flashed & live in simulator.ainek.io; tackling full autonomy"
-  location: "Active V2 'Kanzagroth' (0.8.159-p4-studya-v20) & V1 floor robots · V3 DS3225 PRO (sim live) · simulator.ainek.io · Ainekio OS Full Auto"
-  updated: 2026-11-25
-  mileage: "V2 Berkowitz → Kanzagroth · Study A 28/16/31/37 mm · MicroDuck v20 (2.61× speed) · Full PBR sim · Full Autonomy push"
-  section: "Redesigning Ainekio V2 from 'Berkowitz' (35/20/28/38 mm) into 'Kanzagroth' (Study A 28/16/31/37 mm inverted-leverage four-bar + cogged Part_022 boot + Crimson Scout multi-plate carapace & raised ST7789 visor), flashing microduck-v20-studya-p4 OTA to hardware and live to simulator.ainek.io, and diving into end-to-end Full Autonomy"
-  nextStop: "Stress-test and harden the full end-to-end Ainekio OS autonomous perception, curiosity, and closed-loop goal verification pipeline overnight across simulator.ainek.io and physical V2 Kanzagroth."
-  note: "Over November 24–25, Ainekio V2 evolved from its original 'Berkowitz' prototype (35/20/28/38 mm four-bar linkage and early extracted carapace) into 'Kanzagroth': pairing the Study A 28/16/31/37 mm inverted-leverage linkage (+65% knee reduction, +25% carrier torque) and cogged Part_022 boots with the Crimson Scout oxblood/graphite/ivory carapace, raised 1.9-inch ST7789 visor bezel, and 17-part modular 2S power carrier. Warm-started microduck-v20-studya-p4 (7.81M Study A steps, 2.61× faster Body Control walking at 0.094–0.128 m/s, 0 falls) was flashed over Wi-Fi OTA onto physical V2 (0.8.159-p4-studya-v20) and deployed with full PBR color fidelity to simulator.ainek.io and ainek.io's 1:1 3D studio. With MicroDuck v20 and NeuralPose v8-calibrated now stable, late-night work moves squarely onto overhauling the full autonomous system."
+  status: "Beefed-up V2/V3/V1 leg engineering ('Don't Skip Leg Day, Bro') + Ainekio OS 47→23 node workflow & 99.7% KV-cache autonomy refactor"
+  location: "Active V2 'Kanzagroth' & V1 clock-spring reaper legs · V3 rotating crawler ankles · Ainekio OS 23-graph native tool loop (6.56 GiB VRAM)"
+  updated: 2026-11-28
+  mileage: "Beefier V2 Study A · V3 rotating ankle · V1 stationary-servo clock-springs · 47→23 graphs · 99.7% KV cache"
+  section: "Reinforcing V2 Kanzagroth's Study A legs & cogged boots to stop rear-leg sag/stalls, testing V3's leg-coupled rotating crawler ankle, and finalizing V1's stationary-servo 4-leg clock-spring reaper legs—paired with refactoring Ainekio OS from 47 to 23 cognitive graphs with a 99.7% KV-cached native GGUF tool loop and prompt-free 0.8B Q8_0 LoRAs"
+  nextStop: "Run physical B4 floor qualification on V2 Kanzagroth (10× 2 m obstacle approaches, 10× occlusion reacquisition trials, and unattended Full Auto floor sessions)."
+  note: "Over November 26–28, hardware and autonomous cognition advanced in lockstep across two major updates. Mechanically ('Don't Skip Leg Day, Bro'), V2 Kanzagroth's Study A (28/16/31/37 mm) leg assembly gained a beefier boxed 7.1 mm Part_023 carrier and 8.6 mm Part_022 cogged outer boot to eliminate rear-leg sagging and MG90S stalls under the 2S power bay; V3 introduced an experimental 1:1 double-parallelogram rotating crawler ankle (±27.5° with dual PETG bow-spring dampers) for flat-footed walking stability; and V1's reaper leg mounted the knee servo stationarily inside the R2V10 upper arm so only the 4.5 g blade swings and only one hip pivot moves the wire—protected on all four corners by enclosed 4-wire clock-springs. On the mind side, Ainekio OS refactored 47 sprawling node workflows down to 23 (-50.4% nodes), replacing the 4-model cold-prefill 'telephone game' with a 15-node two-speed companion graph and native GGUF tool loop hitting 99.69%–99.73% llama.cpp KV-cache reuse, running 4 prompt-free 0.8B Q8_0 LoRAs alongside 32K Qwen3.5-9B + dynamic Persona LoRA in 6.56 GiB total VRAM, with O(N) SQLite checkpoints and 3D OWLv2 + MoGe-2 spatial affordances."
   areas:
-    - label: "V2 'Kanzagroth' & Study A Legs"
-      status: "28/16/31/37 mm linkage + Crimson Scout shell + MicroDuck v20 OTA"
-      detail: "Kanzagroth replaces Berkowitz's 35/20/28/38 mm legs and early shell with Study A (28/16/31/37 mm + cogged Part_022 boot), a raised ST7789 visor & forked oxblood prow cowl, modular 2S carrier, and microduck-v20-studya-p4 (0.094–0.128 m/s, 0.8.159-p4-studya-v20) alongside V1 and V3."
-    - label: "3D Studio & simulator.ainek.io"
-      status: "Kanzagroth live w/ full PBR livery + V1·V2·V3 multiplayer"
-      detail: "Updated both ainek.io's 1:1 CAD studio (47 Study A clips) and https://simulator.ainek.io/ (500 Hz MuJoCo WASM + P4 firmware + PeerJS multiplayer) with the 354-part Kanzagroth GLB, baked ivory livery masks, and STEP/Solid-view PBR material color fixes."
-    - label: "Neural Stability → Full Autonomy"
-      status: "MicroDuck v20 + NeuralPose v8 stable; tackling Full Auto tonight"
-      detail: "With System 1 (MicroDuck v20) and System 2/3 (NeuralPose v8-calibrated + NeuralPosePresence) holding reliably, active engineering shifts onto fixing perceptual freshness, closed-loop visual/odometry goal verification, and mode ownership in Ainekio OS Full Autonomy."
+    - label: "Leg Day: V2 · V3 · V1"
+      status: "Beefed-up V2 · V3 rotating ankle · V1 4-leg clock-springs"
+      detail: "Reinforced V2's 28/16/31/37 mm Study A carrier (7.1 mm) and cogged boot (8.6 mm) to cure rear-leg sag/stalls; added V3's experimental 1:1 rotating crawler ankle (<=0.27° level error); and fixed V1's knee servo stationarily inside R2V10 with 4× enclosed hip clock-springs."
+    - label: "Node Workflows (47 → 23)"
+      status: "15-node environment-mode + 99.7% KV-cache tool loop"
+      detail: "Consolidated 47 cognitive graphs to 23 (-50.4% nodes), unifying multi-step autonomy around 6 capability-gated native tools, visible two-stage Dev/Prod TTS Output nodes, O(N) chunked SQLite checkpoints (-78.7% queue churn), and ./bin/audit check guardrails."
+    - label: "6.56 GiB LoRA & 3D Vision"
+      status: "0.8B Q8_0 (4× :0 LoRAs) + 9B 32K + MoGe-2 affordances"
+      detail: "Co-resident Qwen3.5-0.8B Q8_0 (triage v36 99.1%, task v35b -68% prompt tokens, freestyle, tool-loop v1 12/12 rollouts) + Qwen3.5-9B (32K ctx + dynamic Persona LoRA) in 6.56 GiB VRAM, backed by OWLv2 + MoGe-2 3D affordances and 1.2 s target coasting."
 entries:
+  - title: "Cutting the Telephone Game: refactoring Ainekio OS from 47 to 23 node workflows, 99.7% KV-cached autonomous loops, and prompt-free 0.8B specialists"
+    date: 2026-11-28
+    location: "Ainekio OS (23 cognitive graphs, llama.cpp :8080 KV cache, ExecutionStore) & Body Control (MoGe-2 + OWLv2 affordances)"
+    mileage: "47 → 23 graphs (-50.4% nodes) · 99.7% KV reuse · 6.56 GiB dual-model LoRAs · O(N) SQLite checkpoints"
+    summary: "Consolidating 47 Ainekio OS cognitive graphs down to 23 (-50.4% nodes, -52.2% edges); replacing the 43-node cold-prefill 'telephone game' with a 15-node two-speed native GGUF tool loop achieving 99.69%–99.73% llama.cpp slot KV-cache reuse; co-hosting quantized Qwen3.5-0.8B Q8_0 (4 prompt-free :0 LoRAs) and 32K Qwen3.5-9B (+ dynamic Persona LoRA) in 6.56 GiB VRAM; and hardening Semi/Full autonomy, O(N) chunked SQLite checkpoints, and 3D OWLv2 + MoGe-2 spatial affordances."
+    url: "/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/"
+  - title: "Don't Skip Leg Day, Bro: beefier V2 Kanzagroth linkages, V3's experimental rotating crawler ankle, and V1's stationary-servo clock-spring reaper leg"
+    date: 2026-11-27
+    location: "Physical V2 'Kanzagroth' bench prints (STL/black/redleg) & v3-2.blend (Scenes 'v2 - Concept Shell', 'v3', and 'v1')"
+    mileage: "Beefier V2 Study A (7.1 mm carrier / 8.6 mm boot) · V3 ±27.5° rotating ankle · V1 4.5 g blade & 4× clock-springs"
+    summary: "Reinforcing V2 Kanzagroth's Study A (28/16/31/37 mm) leg with a stiffer boxed Part_023 carrier and heavier Part_022 cogged outer boot to eliminate rear-leg sagging and MG90S stalls; testing an experimental leg-coupled 1:1 double-parallelogram rotating crawler ankle with PETG bow-spring dampers on V3; and redesigning V1's reaper leg with a stationary upper-arm knee servo (4.5 g swinging blade), a single wire-moving pivot, and enclosed 4-wire clock-springs on all four legs."
+    url: "/posts/2026-11-28-dont-skip-leg-day-bro/"
   - title: "From Berkowitz to Kanzagroth: V2 Study A leg geometry, Crimson Scout chassis redesign, stabilizing neural gait/pose, and tackling full autonomy"
     date: 2026-11-25
     location: "V2 'Kanzagroth' CAD & OTA firmware (0.8.159-p4-studya-v20), simulator.ainek.io, ainek.io 3D studio & Ainekio OS Full Auto"
