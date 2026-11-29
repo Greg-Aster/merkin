@@ -1,8 +1,8 @@
 ---
 title: "ESP32-P4 Robot Vision & Face Displays: OV5647 Camera, ST7789 / Cyclops LCDs, RT-DETRv2 & MoGe-2"
 published: 2026-08-27T08:30:00-07:00
-updated: 2026-11-23
-description: "Ainekio's face displays (V1 0.96-inch SSD1306 OLED, V2 1.9-inch ST7789 59-expression LCD, V3 2.8-inch ILI9341 panoramic Cyclops optic), chin-mounted OV5647 MIPI-CSI camera, Apache-2.0 RT-DETRv2 + OWLv2 tracking, YuNet + SFace face recognition, MoGe-2 ViT-L corridor braking, SOLVEPNP_IPPE + PyrLK odometry, and 8-sector spatial curiosity."
+updated: 2026-11-28
+description: "Ainekio's face displays (V1 0.96-inch SSD1306 OLED with 59 expressions, V2 1.9-inch ST7789 59-expression LCD, V3 2.8-inch ILI9341 panoramic Cyclops optic), chin-mounted OV5647 MIPI-CSI camera, Apache-2.0 RT-DETRv2 + OWLv2 tracking, YuNet + SFace face recognition, 3D MoGe-2 spatial affordances, target coasting, and 9-point PyrLK odometry."
 image: "/assets/ainekio/v2/vision-loop-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -28,7 +28,7 @@ Ainekio's removable front face carrier ([`Greg-Aster/Ainekio-bot`](https://githu
 
 Outward facial telemetry scales cleanly across all three hardware generations while sharing the same expression state model:
 
-- **V1 (`0.96"` `SSD1306` OLED)**: High-contrast monochrome `I²C` eyes and status icons on the eight-servo `ESP32-S3` build.
+- **V1 (`0.96"` `SSD1306` OLED)**: High-contrast monochrome `I²C` eyes and status icons running full **`59`-expression (`303`-frame) parity** derived from V2 across both the `ESP32-S3` floor build and unified `ESP32-P4` firmware (`display_ssd1306.c`).
 - **V2 (`1.9"` `ST7789` color IPS LCD, `320 × 170`)**: Sits in a recessed red front bezel supported by four printed wireless spacers so Wi-Fi antenna clearance stays unobstructed. Onboard C firmware drives **59 procedural expression animations** at `15 fps`—covering idle blinking, directional eye glances, curiosity, sleep/doze states, live audio-synced voice bars during speech playback, Freestyle gesture accompaniments, `cosmic_horror`, and token-matched **body-contact reaction faces** when the robot is tipped, shaken, or stalled.
 - **V3 (panoramic `2.8"` `ILI9341` Cyclops optic, `face_cyclops.c`)**: Renders a **`320 × 170` active widescreen canvas** centered inside the `320 × 240` SPI TFT, replacing twin cartoon eyes with a single sweeping mechanical Cyclops iris ringed by **24 aperture ticks** and flanked by live telemetry **radar arcs**.
 
@@ -73,5 +73,5 @@ On the host gateway ([gateway guide](/posts/gateway-and-simulator/)), the chin c
 1. **Open-vocabulary object detection & tracking (`RT-DETRv2 + OWLv2`)**: **`RT-DETRv2 + OWLv2`** (`detector_backend.py`) provides Apache-2.0 open-vocabulary detection and multi-frame tracking so Ainekio can search for, lock onto, and follow a specific person or object across frames—halting motion immediately if visual lock is lost during person-following.
 2. **Face recognition (`YuNet + SFace`)**: **`YuNet + SFace`** extracts `128-D` embeddings against an enrolled face gallery of up to **`16` people**, supporting `single_person_resume` so Ainekio recognizes returning humans and resumes person-focused context automatically.
 3. **Metric depth, 2-ray RANSAC & `< 0.30 m` corridor braking (`MoGe-2` + SIFT)**: **`MoGe-2` (`ViT-L` FP16)** paired with **`2,000`-keypoint SIFT** and a **100-hypothesis 2-ray RANSAC** solver supplies metric floor/obstacle geometry and **`< 0.30 m` forward corridor braking**. Heavy metric depth weights load on demand while an active locomotion goal or gait trial needs visual distance verification, unloading automatically afterward so workstation VRAM stays free for conversational models.
-4. **Camera odometry (`SOLVEPNP_IPPE` + `PyrLK`)**: **Checkerboard `SOLVEPNP_IPPE`** calibration paired with **pyramidal Lucas-Kanade (`PyrLK`) optical flow** fuses with `208 Hz` `LSM6DS3` IMU attitude priors to estimate body-frame forward displacement and yaw progress.
-5. **8-sector (`8 × 45°`) spatial curiosity map**: `spatial_curiosity.py` continuously projects detected objects, recognized `YuNet + SFace` identities, and free-floor clearance into eight `45°` compass sectors, feeding **[Ainekio OS](/posts/ainekio-os/)**'s System 1 Embodied Curiosity loop so Full Auto mode turns toward uninspected room sectors and escalates genuine discoveries to System 2 memory and speech.
+4. **Camera odometry, target coasting & local yaw reacquisition (`SOLVEPNP_IPPE` + 9-point `PyrLK`)**: **Checkerboard `SOLVEPNP_IPPE`** calibration paired with **9-point pyramidal Lucas-Kanade (`PyrLK`) optical flow** fuses with `208 Hz` `LSM6DS3` IMU attitude priors to estimate body-frame forward displacement and yaw progress. During active visual tracking, **`0–1,200 ms` target coasting** bridges brief motion blur while **`1,200–4,000 ms` local yaw-scan reacquisition** recovers targets that briefly slip out of frame (`10/10` obstacle and `10/10` occlusion simulator benchmarks passed).
+5. **8-sector (`8 × 45°`) 3D spatial curiosity & affordance map**: `spatial_curiosity.py` fuses `RT-DETRv2 + OWLv2` 2D boxes directly with `MoGe-2` metric depth grids (`ainekio-depth-grid-v1`), recognized `YuNet + SFace` identities, and free-floor clearance into 3D sector affordances across eight `45°` compass sectors, feeding **[Ainekio OS](/posts/ainekio-os/)**'s refactored `15`-node embodied tool loop and unified `curiosity-mode.json` so Full Auto mode explores unseen parts of the room purposefully.

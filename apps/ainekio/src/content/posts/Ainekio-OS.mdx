@@ -3,7 +3,7 @@ title: "Ainekio OS Architecture: Local-First Personal AI, Cognitive Graphs & Ove
 published: 2026-11-09T09:00:00-08:00
 updated: 2026-11-28
 description: "Canonical architectural reference for Ainekio OS (Greg-Aster/ainekio-os, formerly MetaHuman OS): standalone and zero-pinning embodied modes, 23 consolidated cognitive graphs (-50.4% nodes), 15-node 99.7% KV-cached native GGUF tool loop, O(N) chunked SQLite ExecutionStore durability, 6.56 GiB co-resident 0.8B Q8_0 + 32K Qwen3.5-9B LoRA stack, and the 02:00 sleep cycle."
-image: "/posts/ainekio-os/ainekio-os-architecture.webp"
+image: "/posts/ainekio-os/ainekio-os-architecture-nov28.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: false
@@ -25,7 +25,7 @@ While [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) cont
 
 Ainekio OS is a **local-first operating system for a persistent personal AI identity**. Instead of wrapping a stateless chat prompt around robot commands, it provides a shared runtime for identity, attributed episodic memory, node-based cognitive workflows, crash-safe SQLite task execution, voice synthesis/recognition, LoRA adapter training, and background reflection—capable of running **standalone on a workstation** or **embodied inside the physical Ainekio V2 quadruped** (and the active 8-servo V1 quadruped, plus virtual V1/V2/V3 bodies in [`simulator.ainek.io`](https://simulator.ainek.io/)).
 
-![Ainekio OS system architecture connecting client surfaces, core execution engine, background brain agents, model/voice routing, and the embodied robot runtime](/posts/ainekio-os/ainekio-os-architecture.webp)
+![Ainekio OS system architecture connecting client surfaces, 23 consolidated cognitive workflows, 99.7% KV-cached tool loop, O(N) SQLite execution, 6.56 GiB LoRA/voice plane, and the embodied robot runtime](/posts/ainekio-os/ainekio-os-architecture-nov28.webp)
 
 <figure className="my-6">
   <img src="/posts/ainekio-os/ainekio-os-ui.webp" alt="Ainekio OS web workbench in Environment Mode showing conversation turns, live Body Control bridge status, and the right-hand ServerStatus drawer with llama.cpp, remote compute node, Big Brother Gemini ACP, and Hybrid cognitive role routing." width="1717" height="934" loading="lazy" />
@@ -41,7 +41,7 @@ Splitting the project across two repositories keeps hard real-time motor loops d
 | System | Repository | Core Responsibilities |
 | --- | --- | --- |
 | **Ainekio OS (Mind)** | [`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os) | Standing Persona, local web workbench, CLI, and Android clients, visual cognitive graphs, durable SQLite workflow execution, provenance-tagged episodic memory, background reflection & desire agents, local/hybrid model & voice routing, LoRA training pipelines, and the embodied bridge |
-| **Ainekio-bot (Body & Gateway)** | [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) | Active 8-servo V1 and `650 g` 12-servo V2 robots (plus `537`-mesh `Option A-1` V3 CAD & `simulator.ainek.io` 3D simulator for V1/V2/V3), `ESP32-S3` & `ESP32-P4` C firmware (`50 Hz` on-chip `MicroDuck v19-snag-p4` neural gait, `CD74HC4067` `C4–C15` via `GPIO27–30` → `GPIO49` feedback, `8–10 s` `I²t` winding fuse, `208 Hz` IMU, 59 LCD & OLED expressions, `microWakeWord` + WebRTC VAD), Body Control gateway & Cockpit HUD (`RT-DETRv2 + OWLv2`), **`50 Hz` `NeuralPose v8` (`939` clean Freestyle rows)**, and **`50 Hz` `NeuralPosePresence`** |
+| **Ainekio-bot (Body & Gateway)** | [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) | Active 8-servo V1 and `650 g` 12-servo V2 **Kanzagroth** robots (plus `Option A-1` V3 CAD & `simulator.ainek.io` 3D simulator for V1/V2/V3), `ESP32-S3` & `ESP32-P4` C firmware (`50 Hz` on-chip **`MicroDuck v20`** neural gait, `CD74HC4067` `C4–C15` via `GPIO27–30` → `GPIO49` feedback, `8–10 s` `I²t` winding fuse, `208 Hz` IMU, 59 LCD & OLED expressions, `microWakeWord` + WebRTC VAD), Body Control gateway & Cockpit HUD (`RT-DETRv2 + OWLv2` + `MoGe-2` 3D affordances), **`50 Hz` `NeuralPose v8` (`939` clean Freestyle rows)**, and **`50 Hz` `NeuralPosePresence`** |
 
 Every client surface—the local Astro/Svelte web workbench (including an interactive system architecture map with read-aloud subsystem tours), the terminal CLI, the Android mobile client, and the embodied robot bridge—talks to a single unified core engine and profile store, with optional AES encryption for personal profile data.
 

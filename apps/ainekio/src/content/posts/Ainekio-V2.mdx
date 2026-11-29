@@ -23,11 +23,11 @@ reading:
 ---
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 
-Ainekio V2 ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) is a `650 g`, twelve-servo, closed-loop quadruped body built around the **Waveshare ESP32-P4-WIFI6**. Where the active eight-servo V1 quadruped moves each leg with two planar motors, V2 adds a third actuator per leg for lateral hip roll (`±h`), a compact four-bar linkage for upper-carrier (`alpha`) and knee (`theta`) actuation with curved rocking soles, 4th-wire potentiometer feedback on all twelve joints, a `208 Hz` inertial measurement unit, on-chip `50 Hz` Core 1 neural gait execution inside the `ESP32-P4`'s `128 KB` L2 cache, **Automated Servo Calibration (`auto_calibration.py`)**, a live **[`simulator.ainek.io`](https://simulator.ainek.io/) `500 Hz` MuJoCo WASM V2 twin**, and a modular **Wireless Keeper Bridge** `2S` power carrier.
+Ainekio V2 **("Kanzagroth", evolved from the original "Berkowitz" floor build)** ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) is a `650 g`, twelve-servo, closed-loop quadruped body built around the **Waveshare ESP32-P4-WIFI6**. Where the active eight-servo V1 quadruped moves each leg with two planar motors, V2 adds a third actuator per leg for lateral hip roll (`±h`), beefed-up **Study A (`28/16/31/37 mm`)** four-bar leg linkages with cogged `Part_022` boots, 4th-wire potentiometer feedback on all twelve joints, a `208 Hz` inertial measurement unit, on-chip `50 Hz` Core 1 **`MicroDuck v20`** neural gait execution inside the `ESP32-P4`'s `128 KB` L2 cache, **Automated Servo Calibration**, a live **[`simulator.ainek.io`](https://simulator.ainek.io/) `500 Hz` MuJoCo WASM V2 twin**, and a modular rear `2S` power carrier.
 
 <figure className="my-6">
-  <img src="/posts/2026-11-23-progress/ainekio-v2-closeup-hero.webp" alt="Close-up studio hero view of the 650 g crimson-and-black Ainekio V2 quadruped showing its faceted head visor, 1.9-inch ST7789 face display, chin-mounted OV5647 camera, crimson carapace, and 35/20/28/38/55 mm four-bar legs." width="787" height="612" loading="lazy" className="mx-auto rounded-xl" />
-  <figcaption>Close-up hardware profile of <strong>Ainekio V2</strong>: faceted crimson carapace and head mask, recessed <code>1.9"</code> <code>ST7789</code> IPS face display, chin-mounted <code>OV5647</code> MIPI-CSI camera, and <code>35/20/28/38/55 mm</code> closed-chain four-bar linkages.</figcaption>
+  <img src="/posts/2026-11-23-progress/ainekio-v2-closeup-hero.webp" alt="Close-up studio hero view of the 650 g crimson-and-black Ainekio V2 Berkowitz baseline showing its faceted head visor, 1.9-inch ST7789 face display, chin-mounted OV5647 camera, crimson carapace, and four-bar legs." width="787" height="612" loading="lazy" className="mx-auto rounded-xl" />
+  <figcaption>Original V2 <strong>"Berkowitz"</strong> physical profile (since evolved into <strong>"Kanzagroth"</strong> in the interactive 3D studio below with the Crimson Scout carapace, raised <code>1.9"</code> <code>ST7789</code> visor, beefed-up Study A <code>28/16/31/37 mm</code> legs, and cogged <code>Part_022</code> boots).</figcaption>
 </figure>
 
 <RobotModelViewer
@@ -109,18 +109,18 @@ Earlier design studies tested heavy external USB-PD power banks (`Anker` 10,000 
 
 ## CAD, 3D printing & repository
 
-All V2 structural parts—including the recessed `1.9"` LCD bezel and wireless spacers, lower-jaw `OV5647` camera mount, battery-mounted Wireless Keeper Bridge, snap-in PCB clips, shimmed upper servo brackets, `35 mm` `4.9 mm` outside-horn plain-bore carriers, `38 mm` styled coupler rods, carapace side protectors, curved rocking soles, and the `140 × 110 mm` bench calibration stand—are modeled in Blender and printed on a desktop FDM printer in PLA/PETG. Firmware, gateway code, the **34 print-ready `Red/` carapace & linkage STLs** (`Slave/hardware/v2-12servo/STL/Red/`, organized across `full carapace/`, `boots/`, and `blue-carrier/`), and trained model assets live in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot).
+All V2 structural parts—including **Kanzagroth**'s **Crimson Scout** multi-plate carapace, raised `1.9"` `ST7789` visor bezel, faceted chin `OV5647` camera aperture, 17-part modular rear `2S` power carrier (`PC | 01..06`), snap-in PCB clips, shimmed upper servo brackets, beefed-up **Study A** boxed `7.1 mm` carriers (`Part_023`), `16 mm` recessed-horn cranks (`Part_009`), `31 mm` direct coupler rods (`Part_026`), `8.6 mm` cogged `Part_022` outer boots (`Slave/hardware/v2-12servo/STL/black/redleg/`), and the `140 × 110 mm` bench calibration stand—are modeled in Blender and printed on a desktop FDM printer in PLA/PETG. Firmware, gateway code, print-ready STLs, and trained model assets live in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot).
 
 ## Design evolution from V1 to V2
 
 ![Illustrated comparison of Ainekio V1 and a prospective V2 hybrid with a stout body and serrated red legs.](/assets/ainekio/v2/evolution-concept.webp)
 
-| Subsystem | V1 (Active 8-Servo & `Scene 'v1'` Upgrade) | V2 (Active 12-Servo P4) |
+| Subsystem | V1 (Active 8-Servo & `Scene 'v1'` Upgrade) | V2 "Kanzagroth" (Active 12-Servo P4) |
 | --- | --- | --- |
-| **Legs** | 2 joints per leg; 8× `MG90S` (`4× 683ZZ` hip counter-bearings, squared vertical-knee `R2V10` arms & concentric under-arm 4-wire clock-springs in `Scene 'v1'`) | 3 joints per leg; 12× feedback-modified `MG90S` |
-| **Foot placement** | Fore/aft and vertical only | Full 3D foot workspace including lateral hip roll and curved rocking soles |
-| **Chassis** | `Frame7`/`Frame8` spider-stance frame (`174.8 × 155.5 × 84.1 mm` neutral CAD envelope; lowered `Frame8` cap `121.7 × 79.7 × 22.0 mm`) | Custom enclosed shell (`244.9 × 141.5 × 103.4 mm` neutral CAD; `245.9 × 182.8 × 109.1 mm` splayed physical stance) with modular front face and Wireless Keeper Bridge |
-| **Controller** | Summer 2026 `ESP32-S3 N16R8` (direct MCPWM) · Unified `ESP32-P4` firmware (`sdkconfig.v1-8servo`, `body_v1.c`, direct 8-ch ADC with no analog mux, `display_ssd1306.c`) | `Waveshare ESP32-P4-WIFI6` (`50 Hz` Core 1 `107.8 KB` L2 neural gait) + `PCA9685` PWM + `CD74HC4067` (`C4–C15` → `GPIO49`, `S0–S3` on `GPIO27–30`) ADC mux |
+| **Legs** | 2 joints per leg; 8× `MG90S` (`4× 683ZZ` hip counter-bearings, stationary upper-arm knee servos driving `4.5 g` reaper blades & enclosed 4-wire clock-springs on all four corners in `Scene 'v1'`) | 3 joints per leg; 12× feedback-modified `MG90S` driving beefed-up Study A `28/16/31/37/55 mm` (`2.31:1`) four-bar linkages |
+| **Foot placement** | Fore/aft and vertical only | Full 3D foot workspace including lateral hip roll and cogged `Part_022` outer boots |
+| **Chassis** | `Frame7`/`Frame8` spider-stance frame (`174.8 × 155.5 × 84.1 mm` neutral CAD envelope; lowered `Frame8` cap `121.7 × 79.7 × 22.0 mm`) | Crimson Scout multi-plate shell (`237.6 × 141.5 × 125.9 mm` neutral CAD; `650 g` complete) with raised `1.9"` visor and modular rear `2S` power carrier |
+| **Controller** | Summer 2026 `ESP32-S3 N16R8` (direct MCPWM) · Unified `ESP32-P4` firmware (`sdkconfig.v1-8servo`, `body_v1.c`, direct 8-ch ADC with no analog mux, `display_ssd1306.c`) | `Waveshare ESP32-P4-WIFI6` (`50 Hz` Core 1 `107.8 KB` L2 `MicroDuck v20` neural gait) + `PCA9685` PWM + `CD74HC4067` (`C4–C15` → `GPIO49`, `S0–S3` on `GPIO27–30`) ADC mux |
 | **Host compute** | Desktop over Wi-Fi | Desktop or `Radxa Dragon Q6A` over Wi-Fi running **[Ainekio OS](/posts/ainekio-os/)** |
 | **Power** | `2S 1000 mAh` Li-ion + dual `Mini560` | `2S` pack + `Mini560` `5 V / 5 A` + `HiLetgo` `2S` USB-C charger in Wireless Keeper Bridge |
 

@@ -1,9 +1,9 @@
 ---
 title: "Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk & Live Ainekio OS Stream"
 published: 2026-11-16T09:00:00-08:00
-updated: 2026-11-23
-description: "Technical reference for Ainekio Cockpit (#cockpit-section) and Body Control workspaces: full-viewport OV5647 HUD, 8×8 MoGe-2 / ground-plane corridor range, microWakeWord + Tap-to-Talk, live Ainekio OS stream with direct text input & AIKSPK01 echo, 10 instant subsystem toggles, 2D joystick, Automated Servo Calibration, and the Virtual Simulation Manager."
-image: "/posts/2026-11-16-progress/cockpit-hud-architecture.webp"
+updated: 2026-11-28
+description: "Technical reference for Ainekio Cockpit (#cockpit-section) and Body Control workspaces: full-viewport OV5647 HUD, 3D MoGe-2 / OWLv2 spatial affordances, microWakeWord + Tap-to-Talk, live Ainekio OS stream with direct text input & AIKSPK01 echo, 10 instant subsystem toggles, 2D joystick, Automated Servo Calibration, episode diagnostics, and the Virtual Simulation Manager."
+image: "/posts/cockpit/cockpit-hud-architecture.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Ainekio Project"
 authorBio: "Robot familiar field notes"
@@ -44,7 +44,7 @@ Previously, driving Ainekio from Body Control while conversing with or debugging
 
 | Pipeline Stage | Owner & File | Behavior |
 | :--- | :--- | :--- |
-| **`Body Control Text Out` node** | `ainekio-os` `packages/core/src/nodes/environment/send-text.node.ts` (alias `body_control_text_out`) | `any-input` output node wired into **7 cognitive graphs** (`environment-conversation-mode`, `agent-mode`, `dual-mode`, `emulation-mode`, `big-brother-response-mode`, `big-brother-tool-mode`, and `robot-wake-up-mode`). Emits durable `environment_text_stream` outbox effects **without claiming a `bodyLease`** or queuing physical robot commands. |
+| **`Body Control Text Out` node** | `ainekio-os` `packages/core/src/nodes/environment/send-text.node.ts` (alias `body_control_text_out`) | `any-input` output node wired into the consolidated cognitive graphs (`dual-mode`, `environment-mode`, `environment-conversation-mode`, `big-brother-tool-mode`, and `robot-wake-up-mode`). Emits durable `environment_text_stream` outbox effects **without claiming a `bodyLease`** or queuing physical robot commands. |
 | **Coordinator outbox & SSE relay** | `coordinator-outbox.ts`, `ExecutionStore` (`completeProjection`), `environment-interface/store.ts` | Buffers up to `64` `pendingTextStream` items per session (deduplicated across `128` delivered IDs), streams `event: messages` batches over `/api/environment-bridge/stream`, and forwards `{ type: "environment.text_stream", version: 1 }` frames over the bridge WebSocket. |
 | **Gateway `EnvironmentAdapter._text_stream`** | `Ainekio-bot` `Master/gateway/environment_adapter/server.py` (`POST /api/metahuman-stream`) | Merges live sources into an 80-message deduplicated ring (`160`-ID history): **(1)** transcribed user voice utterances (`id: "voice:<utteranceId>"`, `role: "user"`, `source: "voice"`), **(2)** direct typed prompts from Cockpit HUD (`#cockpit-stream-form`), **(3)** cognitive workflow & Big Brother replies (`environment.text_stream`), **(4)** direct bridge text actions (`id: "action:<action_id>"`), and **(5)** `room_chat` plus **`AIKSPK01` spoken text echoes** (`<= 2,000` chars carried in chunk-1 `audio.speech`) from physical or [`simulator.ainek.io`](https://simulator.ainek.io/) sessions. |
 | **Cockpit `#cockpit-stream-panel` & `#cockpit-stream-form`** | `Master/gateway/dashboard/static/{dashboard.html,js,css}` | Displays glowing online bridge status, role/mode badges (`You · voice`, `Ainekio OS`, `Big Brother`, `room_chat`), `HH:MM:SS` timestamps, sticky bottom auto-scroll (`≤ 28 px` threshold), an inline **Cockpit HUD text input (`#cockpit-stream-form`)** for typing directly to Ainekio OS from the camera overlay, and one-click `Clear` (`{"op": "clear"}`). |
@@ -62,7 +62,7 @@ Opening `⚙ Settings` inside Cockpit exposes ten live hardware, neural, percept
 5. **Auto self-right & gyro reflex (`#cockpit-self-right-toggle`):** Feeds live IMU gyro/tilt state into System 3 (`imu_fed_to_policy`) and enables pickup passive safety (`calm_then_release`) and automatic self-righting.
 6. **Walking heading correction (`#cockpit-walking-feedback-toggle`):** Closes IMU yaw drift during straight-line walking bouts.
 7. **Host neural gait vs. On-chip MicroDuck (`#cockpit-walk-system-toggle`):** Switches live walking between **Core 1 on-chip `107.84 KiB` `int8` MicroDuck** (`source="native"`, zero Wi-Fi step jitter) and **host-streamed `50 Hz` MicroDuck policies** (`source="neural"`).
-8. **Host neural policy selector (`#cockpit-neural-model-select`):** Hot-swaps runnable clean-room `MicroDuck` (`v16`–`v19-snag-p4`) checkpoints on `:8796` (legacy GPL `pupper-mjx` retired in `68a325b`).
+8. **Host neural policy selector (`#cockpit-neural-model-select`):** Hot-swaps runnable clean-room `MicroDuck` (`v16`–`v20-studya-p4`) checkpoints on `:8796`.
 9. **Vision navigation source (`#cockpit-depth-source`):** Switches obstacle and odometry estimation between `ground-plane` (calibrated floor homography + pyramidal Lucas-Kanade optical flow) and `moge-open3d` (`MoGe-2 ViT-L` metric depth + Open3D 3D odometry + `8×8` `< 0.30 m` corridor braking).
 10. **Ainekio OS autonomous control (`#cockpit-metahuman-toggle`):** Permits or pauses autonomous `environment-bridge` actions while keeping telemetry and conversation active.
 
@@ -82,15 +82,16 @@ Along the bottom of the viewport, Cockpit pairs continuous locomotion steering w
 
 Alongside human teleoperation in Cockpit, `Master/gateway/spatial_curiosity.py` continuously fuses live `OV5647` detections and `LSM6DS3` yaw into an **8-sector (`8 × 45°`, `65°` camera HFOV) spatial curiosity map** published over `/environment`:
 
-- Attributes Apache-2.0 `RT-DETRv2 + OWLv2` detections and `YuNet`/`SFace` person identities to compass-relative body yaw sectors, tracking `lastSeenSecAgo`, `freeFloorMeters` (from `GroundPlane` or `MoGe-2`), `secondsStationary`, `secondsSinceHumanActivity`, and `trackedObjects` with `inspected` flags (auto-marked when an object is framed near center at `area ≥ 0.08`).
+- Attributes Apache-2.0 `RT-DETRv2 + OWLv2` detections fused with `MoGe-2` metric depth grids (`ainekio-depth-grid-v1`) and `YuNet`/`SFace` person identities to compass-relative body yaw sectors, tracking `lastSeenSecAgo`, `freeFloorMeters`, `secondsStationary`, `secondsSinceHumanActivity`, and `trackedObjects` with `inspected` flags (auto-marked when an object is framed near center at `area ≥ 0.08`), backed by `0–1,200 ms` target coasting and `1,200–4,000 ms` local yaw-scan reacquisition.
 - Resets sector placement automatically when `tipped` or `rapid_movement` indicates the robot was picked up and relocated.
-- Feeds Ainekio OS's **System 1 single-hop Embodied Curiosity** (`embodied-curiosity.ts`), allowing Full Auto mode to turn toward uninspected sectors, step into open floor clearance, and escalate genuine visual discoveries to System 2 memory and speech.
+- Feeds Ainekio OS's continuous **`15`-node `environment-mode.json` tool loop** and unified `curiosity-mode.json`, allowing Full Auto mode to turn toward uninspected 3D sectors, step into open floor clearance, and escalate genuine visual discoveries to memory and speech.
 
 ---
 
-## 6. Automated Servo Calibration & Virtual Simulation Manager workspaces
+## 6. Automated Servo Calibration, Episode Diagnostics & Virtual Simulation Manager workspaces
 
-Alongside the full-screen Cockpit overlay, Body Control's engineering tabs now ship two dedicated automation workspaces for physical bring-up and 3D simulation:
+Alongside the full-screen Cockpit overlay, Body Control's engineering tabs ship dedicated automation and diagnostic workspaces for physical bring-up and 3D simulation:
 
 - **Automated Servo Calibration (`#auto-calibration-card`, `Master/gateway/auto_calibration.py`, `/api/calibration/auto`):** Automates 12-channel zeroing and load-balanced alignment in either **`floor`** mode (4th-wire potentiometer sweep paired with IMU and shaft-load 4-leg balancing) or **`legs_free`** mode, verifying `0.00°` closure-error poses with an active **`25.0°` tilt abort guard** to protect hardware during sweeps.
+- **Episode Telemetry Inspector (`gateway.episodes`, `/api/episodes` on `:8791`):** Joins action receipts, Freestyle LoRA metadata, unwrapped IMU turn angles, and worst 4th-wire tracking error into one chronological diagnostic view for auditing real floor and simulator runs.
 - **Virtual Simulation Manager (`Master/gateway/simulation.py`, `/api/simulation`):** Hosts [`simulator.ainek.io`](https://simulator.ainek.io/) locally on **`:8792`**, issues scoped virtual robot tokens (`ainekio-v{1,2,3}-sim`) plus **`ainekio-pair:` Quick Pair** and zero-log `#hash` launch links (`ws://127.0.0.1:8790/robot` or Cloudflare relay `wss://robot-gateway.ainek.io/robot`), and supervises the **24/7 headless Chromium runner** on the Brain host so virtual V1, V2, and V3 robots stay online even when browser tabs close (see the [Gateway & Simulator guide](/posts/gateway-and-simulator/)).
