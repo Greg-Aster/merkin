@@ -1,25 +1,30 @@
 <script lang="ts">
-import { onDestroy, onMount } from 'svelte'
 import { url } from '@utils/url-utils'
+import { onDestroy, onMount } from 'svelte'
 import type * as THREEType from 'three'
 import {
-  STAGE_ENVIRONMENTS,
-  type StageEnvironmentId,
-  type SimulatorLevelPayload,
+  type RobotFaceSuite,
+  createRobotFaceSuite,
+  resolveMotionFaceName,
+} from '../lib/robot-faces'
+import {
   type ExplodeEntry,
+  type StageBokehCompositor,
+  applyExplodeAmount,
+  applyStageFade,
+  assignStageLayers,
+  buildExplodeMap,
   buildFactoryBayStage,
   buildFactoryEnvironmentScene,
   createContactShadowTexture,
-  buildSimulatorLevelGroup,
+  createStageBokehCompositor,
   disposeStageGroup,
-  applyStageFade,
-  buildExplodeMap,
-  applyExplodeAmount,
 } from '../lib/studio-stage'
 
 export type ViewerMode = 'v1' | 'v2' | 'v3' | 'lineup'
 export type ShellMode = 'full' | 'xray' | 'core'
 export type CameraPreset = 'three-quarter' | 'front' | 'side' | 'rear' | 'top'
+type DragMode = 'orbit' | 'pan'
 type MotionCategory = 'featured' | 'gaits' | 'emotes' | 'poses' | 'all'
 type LineupTarget = 'v2' | 'v1' | 'both'
 
@@ -106,6 +111,8 @@ interface V2Rig {
 
 type RobotRig = V1Rig | V2Rig
 
+type ShowcaseInspectionState = 'full' | 'xray' | 'core' | 'explode'
+
 const DEG2RAD = Math.PI / 180
 
 // V2 Kanzagroth Study A 28-16-31-37 four-bar linkage constants (from Blender Scene 'v2 - Concept Shell')
@@ -138,10 +145,64 @@ const V2_TO_V1_FALLBACK: Record<string, string> = {
   upright: 'stand',
 }
 
+const SHOWCASE_CLIPS_V2 = [
+  'walk',
+  'wave',
+  'crab',
+  'dance',
+  'celebrate',
+  'crawl_forward',
+  'pushup',
+  'bow',
+  'cute',
+  'curious',
+  'run',
+  'surprised',
+  'worm',
+  'shrug',
+  'shake',
+  'stretch',
+  'sit',
+  'point',
+] as const
+
+const SHOWCASE_CLIPS_V1 = [
+  'walk_forward',
+  'wave',
+  'crab',
+  'dance',
+  'celebrate',
+  'run',
+  'pushup',
+  'bow',
+  'cute',
+  'macarena',
+  'salsa',
+  'worm',
+  'shrug',
+  'shake',
+  'surprised',
+  'stretch',
+  'sit',
+  'point',
+] as const
+
+const TRAVEL_GAIT_IDS = new Set([
+  'walk',
+  'walk_forward',
+  'walk_backward',
+  'crawl_forward',
+  'crab',
+  'crab_right',
+  'run',
+])
+
+const ALL_SHOWCASE_MODELS: ViewerMode[] = ['lineup', 'v2', 'v1', 'v3']
+
 const ROBOTS: Record<RobotId, RobotMeta> = {
   v1: {
     id: 'v1',
-    shortLabel: 'V1 (Active 8-Servo)',
+    shortLabel: 'V1 · 8-Servo',
     title: 'Ainekio V1 · Active 8-Servo Quadruped',
     badge: 'Active Floor Robot + Clock-Spring Arms · 8 DOF',
     glbPath: '/models/ainekio-v1.glb',
@@ -156,7 +217,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   },
   v2: {
     id: 'v2',
-    shortLabel: 'V2 Kanzagroth (650 g)',
+    shortLabel: 'V2 Kanzagroth',
     title: 'Ainekio V2 "Kanzagroth" · Study A Legs & Crimson Scout Shell',
     badge: 'Active Floor Robot · Study A 12 DOF',
     glbPath: '/models/ainekio-v2.glb',
@@ -188,21 +249,45 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
 let activeMode: ViewerMode = initialModel
 let shellMode: ShellMode = 'full'
 let activePreset: CameraPreset = 'three-quarter'
-let activeEnv: StageEnvironmentId = 'factory'
-let envLoading = false
+let dragMode: DragMode = 'orbit'
 let explodeTarget = 0
 let explodeCurrent = 0
-let explodeTween: { from: number; to: number; startMs: number; durationMs: number } | null = null
-let stageEnvBaseIntensity = 0.68
+let explodeTween: {
+  from: number
+  to: number
+  startMs: number
+  durationMs: number
+} | null = null
+const stageEnvBaseIntensity = 0.68
 let autoRotate = true
 let userPausedOrbit = false
 let idleResumeTimer: ReturnType<typeof setTimeout> | null = null
 let wheelZoomArmed = false
 let isTouchDevice = false
-let touchInteractive = false
+let touchInteractive = true
 let isLoading = true
 let loadProgressText = 'Initializing 3D studio…'
 let loadError = ''
+
+// Auto-Showcase Director state (single canonical owner for ambient choreography)
+let showcaseEnabled = true
+let showcasePausedForInteraction = false
+let initialPaintReady = false
+let showcaseGeneration = 0
+let showcaseBeatCount = 0
+let showcaseModelBeatsLeft = 3
+let lineupSoloTurn: AnimatableRobotId = 'v2'
+let showcaseTimer: ReturnType<typeof setTimeout> | null = null
+let showcaseResumeTimer: ReturnType<typeof setTimeout> | null = null
+let prefersReducedMotion = false
+
+const modelBag: ViewerMode[] = []
+const viewBagAnimatable: ShowcaseInspectionState[] = []
+const viewBagStatic: ShowcaseInspectionState[] = []
+const clipBagByRobot: Record<AnimatableRobotId, string[]> = {
+  v1: [],
+  v2: [],
+}
 
 // Motion & Gait Drawer State
 let motionOpen = false
@@ -231,41 +316,62 @@ let renderer: THREEType.WebGLRenderer | null = null
 let scene: THREEType.Scene | null = null
 let camera: THREEType.PerspectiveCamera | null = null
 let controls: {
+  enabled: boolean
   target: THREEType.Vector3
   autoRotate: boolean
   autoRotateSpeed: number
   enableZoom: boolean
+  enablePan: boolean
+  enableRotate: boolean
+  screenSpacePanning: boolean
+  zoomSpeed: number
+  panSpeed: number
   enableDamping: boolean
   dampingFactor: number
   minDistance: number
   maxDistance: number
+  minPolarAngle: number
   maxPolarAngle: number
+  mouseButtons: {
+    LEFT: THREEType.MOUSE
+    MIDDLE: THREEType.MOUSE
+    RIGHT: THREEType.MOUSE
+  }
+  touches: { ONE: THREEType.TOUCH; TWO: THREEType.TOUCH }
   update: () => boolean
   dispose: () => void
   addEventListener: (type: string, listener: () => void) => void
 } | null = null
 let modelGroup: THREEType.Group | null = null
 let stageGroup: THREEType.Group | null = null
+let stageBokeh: StageBokehCompositor | null = null
 let envRT: THREEType.WebGLRenderTarget | null = null
 let contactShadowTex: THREEType.CanvasTexture | null = null
 let contactShadowGeo: THREEType.PlaneGeometry | null = null
 let contactShadowMat: THREEType.MeshBasicMaterial | null = null
 let stageBgBaseColor: THREEType.Color | null = null
 let explodeVoidColor: THREEType.Color | null = null
+let robotFaces: RobotFaceSuite | null = null
 
 const modelTemplateCache = new Map<RobotId, THREEType.Group>()
 const modelInflight = new Map<RobotId, Promise<THREEType.Group>>()
 const motionLibCache = new Map<AnimatableRobotId, MotionLibraryPayload>()
-const motionLibInflight = new Map<AnimatableRobotId, Promise<MotionLibraryPayload>>()
-const levelPayloadCache = new Map<StageEnvironmentId, SimulatorLevelPayload>()
-let envRequestToken = 0
+const motionLibInflight = new Map<
+  AnimatableRobotId,
+  Promise<MotionLibraryPayload>
+>()
 
 let gltfLoaderInstance: {
-  parseAsync: (data: ArrayBuffer | string, path: string) => Promise<{ scene: THREEType.Group }>
+  parseAsync: (
+    data: ArrayBuffer | string,
+    path: string,
+  ) => Promise<{ scene: THREEType.Group }>
 } | null = null
 
 let resizeObserver: ResizeObserver | null = null
 let intersectionObserver: IntersectionObserver | null = null
+let coarsePointerMql: MediaQueryList | null = null
+let reducedMotionMql: MediaQueryList | null = null
 let isInViewport = false
 let engineReady = false
 let engineInitPromise: Promise<void> | null = null
@@ -277,6 +383,36 @@ let isOrbitActive = false
 let inRenderTick = false
 let lastRenderMs = 0
 let dampingCooldownFrames = 0
+
+function shuffleCopy<T>(items: readonly T[]): T[] {
+  const arr = [...items]
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const tmp = arr[i]
+    arr[i] = arr[j]
+    arr[j] = tmp
+  }
+  return arr
+}
+
+function drawNextFromBag<T>(bag: T[], source: readonly T[], avoid?: T): T {
+  if (bag.length === 0) {
+    bag.push(...shuffleCopy(source))
+  }
+  if (avoid !== undefined && bag.length > 1 && bag[0] === avoid) {
+    const swapIdx = bag.findIndex(item => item !== avoid)
+    if (swapIdx > 0) {
+      const tmp = bag[0]
+      bag[0] = bag[swapIdx]
+      bag[swapIdx] = tmp
+    }
+  }
+  return bag.shift() ?? source[0]
+}
+
+function randomBetweenMs(minMs: number, maxMs: number): number {
+  return Math.round(minMs + Math.random() * (maxMs - minMs))
+}
 
 function requestRenderFrame() {
   needsRender = true
@@ -305,11 +441,10 @@ $: effectiveMotionRobot = (
         : null
 ) as AnimatableRobotId | null
 
-$: currentMotionLib = (
+$: currentMotionLib =
   motionLibVersion >= 0 && effectiveMotionRobot
     ? motionLibCache.get(effectiveMotionRobot) ?? null
     : null
-)
 
 $: allClips = currentMotionLib ? currentMotionLib.clips : []
 $: gaitCount = allClips.filter(c => c.category === 'gaits').length
@@ -319,7 +454,9 @@ $: poseCount = allClips.filter(c => c.category === 'poses').length
 $: filteredClips = allClips.filter(clip => {
   if (motionQuery.trim()) {
     const q = motionQuery.trim().toLowerCase()
-    return clip.label.toLowerCase().includes(q) || clip.id.toLowerCase().includes(q)
+    return (
+      clip.label.toLowerCase().includes(q) || clip.id.toLowerCase().includes(q)
+    )
   }
   if (motionCategory === 'featured') return clip.featured
   if (motionCategory === 'all') return true
@@ -327,69 +464,303 @@ $: filteredClips = allClips.filter(clip => {
 })
 
 $: activeClipObj = allClips.find(c => c.id === activeClipId) ?? null
+$: canCycleModelsInShowcase = allowModelSwitch && !pageGeneration
+$: isShowcaseRunning =
+  showcaseEnabled && !showcasePausedForInteraction && !motionOpen
 
-async function applyEnvironmentToScene(envId: StageEnvironmentId) {
-  if (!scene || !camera || !THREE) return
-  const T = THREE
-  const token = ++envRequestToken
-  const meta = STAGE_ENVIRONMENTS[envId]
+function syncControlsMode() {
+  if (!THREE || !controls || !canvasEl) return
+  const interactive = !isTouchDevice || touchInteractive
+  controls.enabled = interactive
+  controls.enableZoom = true
+  controls.enablePan = true
+  controls.enableRotate = true
+  controls.screenSpacePanning = true
 
-  if (envId === 'factory') {
-    envLoading = false
-    disposeStageGroup(stageGroup)
-    if (stageGroup) scene.remove(stageGroup)
-    stageGroup = buildFactoryBayStage(T)
-    scene.add(stageGroup)
-    stageBgBaseColor = new T.Color(meta.bgHex)
-    stageEnvBaseIntensity = meta.envIntensity
-    scene.background = stageBgBaseColor.clone()
-    scene.fog = new T.Fog(meta.fogHex, meta.fogNear ?? 2.8, meta.fogFar ?? 10.8)
-    scene.environmentIntensity = meta.envIntensity
-    camera.far = meta.cameraFar
-    camera.updateProjectionMatrix()
-    requestRenderFrame()
-    return
+  if (dragMode === 'pan') {
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.PAN,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.ROTATE,
+    }
+    controls.touches = {
+      ONE: THREE.TOUCH.PAN,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
+  } else {
+    controls.mouseButtons = {
+      LEFT: THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    }
+    controls.touches = {
+      ONE: THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    }
   }
 
-  envLoading = true
-  try {
-    let payload = levelPayloadCache.get(envId)
-    if (!payload && meta.levelPath) {
-      const res = await fetch(url(meta.levelPath), { credentials: 'same-origin' })
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${meta.levelPath}`)
-      payload = (await res.json()) as SimulatorLevelPayload
-      levelPayloadCache.set(envId, payload)
-    }
-    if (token !== envRequestToken || !scene || !camera || !payload) return
+  canvasEl.style.touchAction = interactive ? 'none' : 'pan-y'
+  canvasEl.style.pointerEvents = interactive ? 'auto' : 'none'
+}
 
-    disposeStageGroup(stageGroup)
-    if (stageGroup) scene.remove(stageGroup)
-    stageGroup = buildSimulatorLevelGroup(T, payload)
-    scene.add(stageGroup)
-
-    const bgHex = payload.backgroundHex ?? meta.bgHex
-    const fogHex = payload.fogHex ?? meta.fogHex
-    const fogDensity = meta.fogDensity ?? payload.fogDensity ?? 0.015
-    stageBgBaseColor = new T.Color(bgHex)
-    stageEnvBaseIntensity = meta.envIntensity
-    scene.background = stageBgBaseColor.clone()
-    scene.fog = new T.FogExp2(fogHex, fogDensity)
-    scene.environmentIntensity = meta.envIntensity
-    camera.far = meta.cameraFar
-    camera.updateProjectionMatrix()
-    requestRenderFrame()
-  } catch (err) {
-    console.error('Stage environment load failed:', err)
-  } finally {
-    if (token === envRequestToken) envLoading = false
+function onCanvasWheelCapture(e: WheelEvent) {
+  // Allow 2-finger trackpad pinch (ctrlKey) and armed viewport wheel zoom;
+  // let normal unarmed mouse wheel scroll the page without ever disabling OrbitControls touch zoom.
+  if (!wheelZoomArmed && !e.ctrlKey) {
+    e.stopImmediatePropagation()
   }
 }
 
-async function setEnvironment(envId: StageEnvironmentId) {
-  if (activeEnv === envId && stageGroup) return
-  activeEnv = envId
-  await ensureEngine()
-  await applyEnvironmentToScene(envId)
+function clearShowcaseTimers() {
+  if (showcaseTimer) {
+    clearTimeout(showcaseTimer)
+    showcaseTimer = null
+  }
+  if (showcaseResumeTimer) {
+    clearTimeout(showcaseResumeTimer)
+    showcaseResumeTimer = null
+  }
+}
+
+function noteUserInteraction() {
+  showcaseGeneration += 1
+  clearShowcaseTimers()
+  if (!showcaseEnabled) return
+  showcasePausedForInteraction = true
+  if (!motionOpen) {
+    showcaseResumeTimer = setTimeout(() => {
+      showcaseResumeTimer = null
+      if (showcaseEnabled && !motionOpen && !isOrbitActive) {
+        showcasePausedForInteraction = false
+        scheduleShowcaseBeat(1600)
+      }
+    }, 32000)
+  }
+}
+
+function scheduleShowcaseBeat(delayMs: number) {
+  if (showcaseTimer) {
+    clearTimeout(showcaseTimer)
+    showcaseTimer = null
+  }
+  if (
+    !showcaseEnabled ||
+    showcasePausedForInteraction ||
+    motionOpen ||
+    !engineReady ||
+    !isInViewport ||
+    (typeof document !== 'undefined' && document.hidden)
+  ) {
+    return
+  }
+  const scheduledGen = showcaseGeneration
+  showcaseTimer = setTimeout(() => {
+    showcaseTimer = null
+    if (scheduledGen !== showcaseGeneration) return
+    void runShowcaseBeat(scheduledGen)
+  }, delayMs)
+}
+
+async function playShowcaseActionForCurrentMode(
+  beatGen: number,
+): Promise<number> {
+  if (activeMode === 'v3') return randomBetweenMs(9800, 13200)
+
+  // In 1:1 Lineup, animate only one robot at a time (alternating V2 and V1)
+  // while the other robots stand calmly in neutral CAD pose with live expressions.
+  let primaryRobot: AnimatableRobotId
+  if (activeMode === 'lineup') {
+    primaryRobot = lineupSoloTurn
+    lineupSoloTurn = lineupSoloTurn === 'v2' ? 'v1' : 'v2'
+    lineupTarget = primaryRobot
+  } else {
+    primaryRobot = activeMode
+  }
+
+  try {
+    await fetchMotionLibrary(primaryRobot)
+  } catch (err) {
+    console.error('Showcase motion preload failed:', err)
+    return randomBetweenMs(10400, 13600)
+  }
+
+  if (beatGen !== showcaseGeneration) return 0
+
+  const lib = motionLibCache.get(primaryRobot)
+  if (!lib || lib.clips.length === 0) return randomBetweenMs(10400, 13600)
+
+  const sourcePool =
+    primaryRobot === 'v1' ? SHOWCASE_CLIPS_V1 : SHOWCASE_CLIPS_V2
+  const bag = clipBagByRobot[primaryRobot]
+  const nextId = drawNextFromBag(bag, sourcePool, activeClipId)
+  const clip =
+    lib.clips.find(c => c.id === nextId) ??
+    lib.clips.find(c => c.featured) ??
+    lib.clips[0]
+  if (!clip) return randomBetweenMs(10400, 13600)
+
+  // Enable subtle floor travel occasionally on single-robot locomotion gaits; keep lineup centered
+  inPlaceMode =
+    activeMode === 'lineup' || !TRAVEL_GAIT_IDS.has(clip.id)
+      ? true
+      : Math.random() < 0.45
+
+  activeClipId = clip.id
+  loopMotion = true
+  playbackTimeSec = 0
+  activeClipDurationSec = clip.duration
+  playbackSpeed = 1
+  isPlayingMotion = true
+  lastTickMs = performance.now()
+
+  if (!userPausedOrbit && controls) {
+    autoRotate = true
+    controls.autoRotate = true
+    controls.autoRotateSpeed = activeMode === 'lineup' ? 0.4 : 0.48
+  }
+
+  updateSceneMotionPose(0)
+  requestRenderFrame()
+  return randomBetweenMs(11500, 16500)
+}
+
+function startExplodeTween(to: number, durationMs: number) {
+  explodeTarget = to
+  explodeTween = {
+    from: explodeCurrent,
+    to,
+    startMs: performance.now(),
+    durationMs,
+  }
+  if (camera && controls && THREE) {
+    const base = computeCameraFraming(activeMode, activePreset)
+    if (base) {
+      if (to > 0.5) {
+        const offset = base.pos.clone().sub(base.target).multiplyScalar(1.58)
+        const liftTarget = base.target.clone()
+        liftTarget.y += activeMode === 'v3' ? 0.065 : 0.038
+        camTween = {
+          fromPos: camera.position.clone(),
+          toPos: liftTarget.clone().add(offset),
+          fromTarget: controls.target.clone(),
+          toTarget: liftTarget,
+          startMs: performance.now(),
+          durationMs: Math.min(1100, durationMs),
+        }
+      } else {
+        camTween = {
+          fromPos: camera.position.clone(),
+          toPos: base.pos,
+          fromTarget: controls.target.clone(),
+          toTarget: base.target,
+          startMs: performance.now(),
+          durationMs: Math.min(950, durationMs),
+        }
+      }
+    }
+  }
+  requestRenderFrame()
+}
+
+async function runShowcaseBeat(beatGen: number) {
+  if (
+    beatGen !== showcaseGeneration ||
+    !showcaseEnabled ||
+    showcasePausedForInteraction ||
+    motionOpen ||
+    !engineReady ||
+    !isInViewport ||
+    document.hidden
+  ) {
+    return
+  }
+
+  // 1. Always reassemble smoothly after an Explode showcase beat before moving on
+  if (explodeTarget > 0.05 || explodeCurrent > 0.05) {
+    startExplodeTween(0, 2200)
+    await new Promise(resolve => setTimeout(resolve, 2300))
+    if (beatGen !== showcaseGeneration) return
+  }
+
+  showcaseBeatCount += 1
+
+  // 2. Periodically switch between V1, V2, V3, and 1:1 Lineup (when allowed)
+  showcaseModelBeatsLeft -= 1
+  if (canCycleModelsInShowcase && showcaseModelBeatsLeft <= 0) {
+    const nextModel = drawNextFromBag(modelBag, ALL_SHOWCASE_MODELS, activeMode)
+    showcaseModelBeatsLeft = nextModel === 'v3' ? 2 : randomBetweenMs(3, 4)
+    shellMode = 'full'
+    await activateModeInternal(nextModel, false)
+    if (beatGen !== showcaseGeneration) return
+  }
+
+  // 3. Choose cutaway / inspection state (Full Shell, X-Ray, Bare Core, or Explode)
+  const nextInspection: ShowcaseInspectionState =
+    activeMode === 'v3'
+      ? drawNextFromBag(
+          viewBagStatic,
+          ['full', 'full', 'xray', 'core', 'explode'] as const,
+          explodeTarget > 0.05 ? 'explode' : shellMode,
+        )
+      : showcaseBeatCount <= 2
+        ? 'full'
+        : drawNextFromBag(
+            viewBagAnimatable,
+            ['full', 'full', 'full', 'xray', 'core', 'explode'] as const,
+            explodeTarget > 0.05 ? 'explode' : shellMode,
+          )
+
+  if (nextInspection === 'explode') {
+    resetPose()
+    setShellModeInternal(Math.random() < 0.35 ? 'xray' : 'full')
+    if (!userPausedOrbit && controls) {
+      autoRotate = true
+      controls.autoRotate = true
+      controls.autoRotateSpeed = 0.45
+    }
+    if (Math.random() < 0.4) {
+      moveToPreset(Math.random() < 0.5 ? 'three-quarter' : 'top')
+    }
+    startExplodeTween(1, 2800)
+    scheduleShowcaseBeat(10800)
+    return
+  }
+
+  setShellModeInternal(nextInspection)
+
+  // Occasional subtle camera angle glide while keeping gentle orbit active
+  if (activeMode === 'v3' || Math.random() < 0.28) {
+    const camChoices: readonly CameraPreset[] =
+      nextInspection === 'core'
+        ? ['three-quarter', 'side', 'top']
+        : ['three-quarter', 'three-quarter', 'front', 'side']
+    const nextPreset = camChoices[Math.floor(Math.random() * camChoices.length)]
+    if (nextPreset !== activePreset) {
+      moveToPreset(nextPreset)
+    }
+  } else if (activePreset !== 'three-quarter' && Math.random() < 0.65) {
+    moveToPreset('three-quarter')
+  }
+
+  const holdMs = await playShowcaseActionForCurrentMode(beatGen)
+  if (beatGen !== showcaseGeneration) return
+  scheduleShowcaseBeat(holdMs || 12800)
+}
+
+function toggleShowcase() {
+  showcaseGeneration += 1
+  clearShowcaseTimers()
+  showcaseEnabled = !showcaseEnabled
+  showcasePausedForInteraction = false
+  if (showcaseEnabled) {
+    if (motionOpen) motionOpen = false
+    if (!userPausedOrbit && controls) {
+      autoRotate = true
+      controls.autoRotate = true
+    }
+    void runShowcaseBeat(showcaseGeneration)
+  }
+  requestRenderFrame()
 }
 
 async function ensureEngine() {
@@ -400,17 +771,13 @@ async function ensureEngine() {
     if (!canvasEl || !stageEl) return
     loadProgressText = 'Loading Three.js WebGL engine…'
 
-    const [
-      threeMod,
-      { GLTFLoader },
-      { OrbitControls },
-      { MeshoptDecoder },
-    ] = await Promise.all([
-      import('three'),
-      import('three/examples/jsm/loaders/GLTFLoader.js'),
-      import('three/examples/jsm/controls/OrbitControls.js'),
-      import('three/examples/jsm/libs/meshopt_decoder.module.js'),
-    ])
+    const [threeMod, { GLTFLoader }, { OrbitControls }, { MeshoptDecoder }] =
+      await Promise.all([
+        import('three'),
+        import('three/examples/jsm/loaders/GLTFLoader.js'),
+        import('three/examples/jsm/controls/OrbitControls.js'),
+        import('three/examples/jsm/libs/meshopt_decoder.module.js'),
+      ])
 
     if (!canvasEl || !stageEl) return
     THREE = threeMod
@@ -421,7 +788,9 @@ async function ensureEngine() {
       alpha: false,
       powerPreference: 'default',
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5))
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5),
+    )
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.08
@@ -430,7 +799,6 @@ async function ensureEngine() {
     scene = new THREE.Scene()
     stageBgBaseColor = new THREE.Color('#090f15')
     explodeVoidColor = new THREE.Color('#d6dee6')
-    stageEnvBaseIntensity = 0.68
     scene.background = stageBgBaseColor.clone()
     scene.fog = new THREE.Fog('#090f15', 2.8, 10.8)
 
@@ -438,7 +806,7 @@ async function ensureEngine() {
     const factoryEnv = buildFactoryEnvironmentScene(THREE)
     envRT = pmrem.fromScene(factoryEnv, 0.04)
     scene.environment = envRT.texture
-    scene.environmentIntensity = 0.68
+    scene.environmentIntensity = stageEnvBaseIntensity
     factoryEnv.traverse(obj => {
       const m = obj as THREEType.Mesh
       if (m.isMesh) {
@@ -448,19 +816,23 @@ async function ensureEngine() {
     })
     pmrem.dispose()
 
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0b121a, 0.72)
-    scene.add(hemi)
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0b121a, 0.72)
+    hemiLight.layers.enableAll()
+    scene.add(hemiLight)
 
     const keyLight = new THREE.DirectionalLight(0xfff6eb, 1.5)
     keyLight.position.set(1.1, 1.85, 1.2)
+    keyLight.layers.enableAll()
     scene.add(keyLight)
 
     const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.6)
     fillLight.position.set(-1.3, 0.85, 0.75)
+    fillLight.layers.enableAll()
     scene.add(fillLight)
 
     const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85)
     rimLight.position.set(-0.3, 1.05, -1.45)
+    rimLight.layers.enableAll()
     scene.add(rimLight)
 
     contactShadowTex = createContactShadowTexture(THREE)
@@ -473,8 +845,10 @@ async function ensureEngine() {
         depthWrite: false,
       })
     }
+    robotFaces = createRobotFaceSuite(THREE)
 
     stageGroup = buildFactoryBayStage(THREE)
+    assignStageLayers(stageGroup)
     scene.add(stageGroup)
 
     modelGroup = new THREE.Group()
@@ -482,28 +856,47 @@ async function ensureEngine() {
     scene.add(modelGroup)
 
     const rect = stageEl.getBoundingClientRect()
-    const w = Math.max(280, Math.floor(rect.width))
-    const h = Math.max(260, Math.floor(rect.height))
-    camera = new THREE.PerspectiveCamera(32, w / h, 0.01, 24)
+    const w = Math.max(240, Math.floor(rect.width))
+    const h = Math.max(240, Math.floor(rect.height))
+    camera = new THREE.PerspectiveCamera(32, w / h, 0.01, 28)
     camera.position.set(0.28, 0.14, 0.36)
     renderer.setSize(w, h, false)
+    const dpr = renderer.getPixelRatio()
+    stageBokeh = createStageBokehCompositor(
+      THREE,
+      renderer,
+      Math.round(w * dpr),
+      Math.round(h * dpr),
+      isTouchDevice,
+    )
+
+    // Register capture-phase wheel guard BEFORE OrbitControls so unarmed mouse-wheel scrolls
+    // pass straight to the page while OrbitControls.enableZoom stays true for touch & pinch.
+    canvasEl.addEventListener('wheel', onCanvasWheelCapture, {
+      capture: true,
+      passive: true,
+    })
 
     const orbit = new OrbitControls(camera, canvasEl)
     orbit.enableDamping = true
     orbit.dampingFactor = 0.06
-    orbit.enableZoom = isTouchDevice ? true : wheelZoomArmed
+    orbit.enableZoom = true
+    orbit.enablePan = true
+    orbit.screenSpacePanning = true
+    orbit.zoomSpeed = 0.95
+    orbit.panSpeed = 0.85
     orbit.minDistance = 0.09
     orbit.maxDistance = 4.2
-    // Full vertical CAD inspection range (straight overhead to straight underneath)
     orbit.minPolarAngle = 0.02
     orbit.maxPolarAngle = Math.PI - 0.05
     orbit.autoRotate = autoRotate
-    orbit.autoRotateSpeed = 0.65
+    orbit.autoRotateSpeed = 0.6
     orbit.target.set(0, 0.08, 0)
     orbit.addEventListener('start', () => {
       isOrbitActive = true
       dampingCooldownFrames = 24
       camTween = null
+      noteUserInteraction()
       if (idleResumeTimer) {
         clearTimeout(idleResumeTimer)
         idleResumeTimer = null
@@ -515,7 +908,6 @@ async function ensureEngine() {
       requestRenderFrame()
     })
     orbit.addEventListener('change', () => {
-      // Ignore change events triggered synchronously by our own controls.update() inside renderTick
       if (inRenderTick) return
       dampingCooldownFrames = Math.max(dampingCooldownFrames, 12)
       requestRenderFrame()
@@ -524,10 +916,10 @@ async function ensureEngine() {
       isOrbitActive = false
       dampingCooldownFrames = 28
       requestRenderFrame()
-      if (userPausedOrbit || isPlayingMotion) return
+      if (userPausedOrbit) return
       if (idleResumeTimer) clearTimeout(idleResumeTimer)
       idleResumeTimer = setTimeout(() => {
-        if (!userPausedOrbit && !isPlayingMotion && controls) {
+        if (!userPausedOrbit && controls) {
           autoRotate = true
           controls.autoRotate = true
           requestRenderFrame()
@@ -535,6 +927,7 @@ async function ensureEngine() {
       }, 6000)
     })
     controls = orbit
+    syncControlsMode()
 
     const loader = new GLTFLoader()
     loader.setMeshoptDecoder(MeshoptDecoder)
@@ -544,14 +937,20 @@ async function ensureEngine() {
     resizeObserver = new ResizeObserver(entries => {
       const entry = entries[0]
       if (!entry || !renderer || !camera) return
-      const rw = Math.max(240, Math.floor(entry.contentRect.width))
-      const rh = Math.max(240, Math.floor(entry.contentRect.height))
+      const rw = Math.max(220, Math.floor(entry.contentRect.width))
+      const rh = Math.max(220, Math.floor(entry.contentRect.height))
       camera.aspect = rw / rh
       camera.updateProjectionMatrix()
       renderer.setSize(rw, rh, false)
+      const nextDpr = renderer.getPixelRatio()
+      stageBokeh?.setSize(
+        Math.round(rw * nextDpr),
+        Math.round(rh * nextDpr),
+        isTouchDevice,
+      )
       requestRenderFrame()
       const nextBucket = rw < rh * 1.35 ? 'narrow' : 'wide'
-      if (nextBucket !== prevAspectBucket && !isPlayingMotion) {
+      if (nextBucket !== prevAspectBucket && !isOrbitActive) {
         prevAspectBucket = nextBucket
         moveToPreset(activePreset, true)
       }
@@ -596,7 +995,9 @@ async function fetchRobotTemplate(id: RobotId): Promise<THREEType.Group> {
   return promise
 }
 
-async function fetchMotionLibrary(id: AnimatableRobotId): Promise<MotionLibraryPayload> {
+async function fetchMotionLibrary(
+  id: AnimatableRobotId,
+): Promise<MotionLibraryPayload> {
   const cached = motionLibCache.get(id)
   if (cached) return cached
 
@@ -643,7 +1044,8 @@ function decodeClipInt16(clip: MotionClip): Int16Array {
 
 function isExteriorMesh(obj: THREEType.Object3D): boolean {
   if (!(obj as THREEType.Mesh).isMesh) return false
-  if (obj.name.startsWith('Ext_') || obj.name.startsWith('ExteriorShell')) return true
+  if (obj.name.startsWith('Ext_') || obj.name.startsWith('ExteriorShell'))
+    return true
   let cur = obj.parent
   while (cur) {
     if (cur.name === 'ExteriorShell') return true
@@ -659,7 +1061,10 @@ function bindRobotRig(instance: THREEType.Group, id: RobotId): RobotRig | null {
   if (!root) return null
 
   if (id === 'v1') {
-    const specs: Record<'FL' | 'FR' | 'RL' | 'RR', [number, number, number, number]> = {
+    const specs: Record<
+      'FL' | 'FR' | 'RL' | 'RR',
+      [number, number, number, number]
+    > = {
       FL: [45, 0, 45, -1],
       FR: [135, 180, -45, 1],
       RL: [135, 180, 135, 1],
@@ -745,7 +1150,13 @@ function wrapTravelCoord(valMeters: number, halfSpan: number): number {
   return ((((valMeters + halfSpan) % span) + span) % span) - halfSpan
 }
 
-function sampleClipAtTime(clip: MotionClip, stride: number, sampleFps: number, tSec: number, out: Float32Array) {
+function sampleClipAtTime(
+  clip: MotionClip,
+  stride: number,
+  sampleFps: number,
+  tSec: number,
+  out: Float32Array,
+) {
   const arr = decodeClipInt16(clip)
   const maxIdx = Math.max(0, clip.frames - 1)
   const fExact = Math.max(0, Math.min(maxIdx, tSec * sampleFps))
@@ -761,7 +1172,12 @@ function sampleClipAtTime(clip: MotionClip, stride: number, sampleFps: number, t
   }
 }
 
-function applySampleToRig(rig: RobotRig, ch: Float32Array, allowTravel: boolean, isLineup: boolean) {
+function applySampleToRig(
+  rig: RobotRig,
+  ch: Float32Array,
+  allowTravel: boolean,
+  isLineup: boolean,
+) {
   const dxMm = ch[0] * 0.2
   const dyMm = ch[1] * 0.2
   const dzMm = ch[2] * 0.2
@@ -887,13 +1303,19 @@ function updateSceneMotionPose(tSec: number) {
       continue
     }
 
-    const localT = loopMotion && clip.duration > 0 ? tSec % clip.duration : Math.min(tSec, clip.duration)
+    const localT =
+      loopMotion && clip.duration > 0
+        ? tSec % clip.duration
+        : Math.min(tSec, clip.duration)
     sampleClipAtTime(clip, lib.stride, lib.sampleFps, localT, sampleScratch)
     applySampleToRig(rig, sampleScratch, !inPlaceMode, isLineup)
   }
 }
 
-function cloneWithIsolatedShellMaterials(source: THREEType.Group, id: RobotId): THREEType.Group {
+function cloneWithIsolatedShellMaterials(
+  source: THREEType.Group,
+  id: RobotId,
+): THREEType.Group {
   if (!THREE) return source
   const instance = source.clone(true)
   const extMeshes: THREEType.Mesh[] = []
@@ -918,10 +1340,10 @@ function cloneWithIsolatedShellMaterials(source: THREEType.Group, id: RobotId): 
     }
   })
 
-  // Ultra-cheap baked contact-shadow decal under feet (zero shadow-map GPU overhead)
   if (contactShadowGeo && contactShadowMat) {
     const shadow = new THREE.Mesh(contactShadowGeo, contactShadowMat)
-    const [sx, sz] = id === 'v3' ? [0.46, 0.34] : id === 'v2' ? [0.28, 0.21] : [0.23, 0.2]
+    const [sx, sz] =
+      id === 'v3' ? [0.46, 0.34] : id === 'v2' ? [0.28, 0.21] : [0.23, 0.2]
     shadow.scale.set(sx, 1, sz)
     shadow.position.y = 0.0008
     shadow.renderOrder = -1
@@ -930,6 +1352,7 @@ function cloneWithIsolatedShellMaterials(source: THREEType.Group, id: RobotId): 
     instance.add(shadow)
   }
 
+  robotFaces?.bindInstance(instance, id)
   instance.userData.robotId = id
   instance.userData.extMeshes = extMeshes
   instance.userData.rig = bindRobotRig(instance, id)
@@ -941,7 +1364,11 @@ function disposeInstanceClones(group: THREEType.Group | null) {
   if (!group) return
   group.traverse(obj => {
     const mesh = obj as THREEType.Mesh
-    if (!mesh.isMesh || !mesh.material) return
+    if (!mesh.isMesh) return
+    if (mesh.geometry?.userData?.__ownedClone) {
+      mesh.geometry.dispose()
+    }
+    if (!mesh.material) return
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
     for (const m of mats) {
       if (m?.userData && '__origOpacity' in m.userData) {
@@ -955,14 +1382,17 @@ function applyShellModeToScene() {
   if (!modelGroup || !THREE) return
   const T = THREE
   for (const robotInstance of modelGroup.children) {
-    const extMeshes = (robotInstance.userData.extMeshes as THREEType.Mesh[] | undefined) ?? []
+    const extMeshes =
+      (robotInstance.userData.extMeshes as THREEType.Mesh[] | undefined) ?? []
     for (const mesh of extMeshes) {
       if (shellMode === 'core') {
         mesh.visible = false
         continue
       }
       mesh.visible = true
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      const mats = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material]
       for (const m of mats) {
         if (shellMode === 'xray') {
           m.transparent = true
@@ -987,7 +1417,6 @@ function computeCameraFraming(
 ): { pos: THREEType.Vector3; target: THREEType.Vector3 } | null {
   if (!THREE || !modelGroup) return null
   const T = THREE
-  // Measure only real robot geometry (exclude flat floor contact-shadow decals)
   const box = new T.Box3()
   modelGroup.updateMatrixWorld(true)
   modelGroup.traverse(obj => {
@@ -1004,7 +1433,6 @@ function computeCameraFraming(
 
   const size = box.getSize(new T.Vector3())
   const center = box.getCenter(new T.Vector3())
-  // Aim slightly above robot center so a low camera tilts gently upward into the hero silhouette
   const target = new T.Vector3(
     center.x,
     mode === 'lineup' ? center.y * 0.92 : center.y * 1.05,
@@ -1012,42 +1440,70 @@ function computeCameraFraming(
   )
   const maxDim = Math.max(size.x, size.y, size.z)
   const aspect = Math.max(0.55, camera?.aspect || 1.6)
-  const refAspect = mode === 'lineup' ? 1.55 : 1.15
+  const refAspect = mode === 'lineup' ? 1.72 : 1.18
   const aspectScale = Math.max(1, refAspect / aspect)
-  const dist = (mode === 'lineup' ? maxDim * 0.98 : maxDim * 1.18) * aspectScale
+  const baseMult = mode === 'lineup' ? 1.02 : mode === 'v1' ? 1.48 : 1.18
+  const dist = maxDim * baseMult * aspectScale
 
   const pos = new T.Vector3()
   if (preset === 'front') {
-    // Low hero face-on shot
-    pos.set(target.x, Math.max(0.026, target.y - dist * 0.04), target.z + dist * 0.96)
+    pos.set(
+      target.x,
+      mode === 'v1'
+        ? target.y + dist * 0.16
+        : Math.max(0.026, target.y - dist * 0.04),
+      target.z + dist * 0.96,
+    )
   } else if (preset === 'side') {
-    // Low eye-level mechanical profile
-    pos.set(target.x + dist * 0.96, Math.max(0.026, target.y - dist * 0.03), target.z + 0.001)
+    pos.set(
+      target.x + dist * 0.96,
+      Math.max(0.026, target.y - dist * 0.03),
+      target.z + 0.001,
+    )
   } else if (preset === 'rear') {
-    // Low 3/4 rear mechanical shot
-    pos.set(target.x - dist * 0.44, Math.max(0.032, target.y + dist * 0.04), target.z - dist * 0.88)
+    pos.set(
+      target.x - dist * 0.44,
+      Math.max(0.032, target.y + dist * 0.04),
+      target.z - dist * 0.88,
+    )
   } else if (preset === 'top') {
     pos.set(target.x, target.y + dist * 1.18, target.z + 0.04)
   } else {
-    // Dramatic low-angle upward hero 3/4 reveal (45° left of prior angle, down near floor level)
     if (mode === 'lineup') {
-      pos.set(target.x - dist * 0.46, Math.max(0.042, target.y - dist * 0.11), target.z + dist * 0.86)
+      pos.set(
+        target.x - dist * 0.46,
+        Math.max(0.042, target.y - dist * 0.11),
+        target.z + dist * 0.86,
+      )
+    } else if (mode === 'v1') {
+      pos.set(
+        target.x - dist * 0.56,
+        target.y + dist * 0.24,
+        target.z + dist * 0.8,
+      )
     } else {
-      pos.set(target.x - dist * 0.62, Math.max(0.024, target.y - dist * 0.09), target.z + dist * 0.78)
+      pos.set(
+        target.x - dist * 0.62,
+        Math.max(0.024, target.y - dist * 0.09),
+        target.z + dist * 0.78,
+      )
     }
   }
 
   return { pos, target }
 }
 
-function moveToPreset(preset: CameraPreset, immediate = false, heroReveal = false) {
+function moveToPreset(
+  preset: CameraPreset,
+  immediate = false,
+  heroReveal = false,
+) {
   activePreset = preset
   if (!camera || !controls || !THREE) return
   const framing = computeCameraFraming(activeMode, preset)
   if (!framing) return
 
   if (heroReveal) {
-    // Low-slung cinematic push-in sweep into the Hero 3/4 framing
     const revealOffset = framing.pos.clone().sub(framing.target)
     revealOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.22)
     revealOffset.multiplyScalar(1.2)
@@ -1082,8 +1538,12 @@ function moveToPreset(preset: CameraPreset, immediate = false, heroReveal = fals
   requestRenderFrame()
 }
 
+function handlePresetClick(preset: CameraPreset) {
+  noteUserInteraction()
+  moveToPreset(preset)
+}
+
 async function ensureMotionDataForCurrentContext() {
-  if (!motionOpen) return
   motionError = ''
   const needed: AnimatableRobotId[] = []
   if (activeMode === 'v1') needed.push('v1')
@@ -1120,7 +1580,12 @@ function resetPose() {
 }
 
 async function selectAndPlayClip(clip: MotionClip) {
-  if (activeMode === 'lineup' && lineupTarget === 'both' && !motionLibCache.has('v1')) {
+  noteUserInteraction()
+  if (
+    activeMode === 'lineup' &&
+    lineupTarget === 'both' &&
+    !motionLibCache.has('v1')
+  ) {
     await ensureMotionDataForCurrentContext()
   }
   activeClipId = clip.id
@@ -1130,22 +1595,18 @@ async function selectAndPlayClip(clip: MotionClip) {
   isPlayingMotion = true
   lastTickMs = performance.now()
 
-  // Pause turntable auto-orbit and reassemble exploded parts so the gait reads clearly
   if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.001) {
     explodeTween = null
     explodeTarget = 0
     explodeCurrent = 0
     applyExplodeToScene(0)
   }
-  if (autoRotate && controls) {
-    autoRotate = false
-    controls.autoRotate = false
-  }
   updateSceneMotionPose(0)
   requestRenderFrame()
 }
 
 function toggleMotionPlayPause() {
+  noteUserInteraction()
   if (!activeClipObj) {
     const first = filteredClips[0] || allClips[0]
     if (first) void selectAndPlayClip(first)
@@ -1160,6 +1621,7 @@ function toggleMotionPlayPause() {
 }
 
 function handleScrubInput(e: Event) {
+  noteUserInteraction()
   const val = Number((e.currentTarget as HTMLInputElement).value)
   playbackTimeSec = val
   isPlayingMotion = false
@@ -1170,28 +1632,36 @@ function handleScrubInput(e: Event) {
 async function toggleMotionDrawer() {
   motionOpen = !motionOpen
   if (motionOpen) {
+    noteUserInteraction()
     await ensureMotionDataForCurrentContext()
+  } else if (showcaseEnabled) {
+    showcasePausedForInteraction = false
+    scheduleShowcaseBeat(1500)
   }
 }
 
 async function setLineupTarget(next: LineupTarget) {
+  noteUserInteraction()
   lineupTarget = next
   resetPose()
   await ensureMotionDataForCurrentContext()
 }
 
 async function switchFromV3AndPreview(targetRobot: AnimatableRobotId) {
+  noteUserInteraction()
   motionOpen = true
-  await activateMode(targetRobot)
+  await activateModeInternal(targetRobot, false)
   await ensureMotionDataForCurrentContext()
   const lib = motionLibCache.get(targetRobot)
-  const defaultWalk = lib?.clips.find(c => c.id === 'walk' || c.id === 'walk_forward') ?? lib?.clips[0]
+  const defaultWalk =
+    lib?.clips.find(c => c.id === 'walk' || c.id === 'walk_forward') ??
+    lib?.clips[0]
   if (defaultWalk) {
     await selectAndPlayClip(defaultWalk)
   }
 }
 
-async function activateMode(mode: ViewerMode, immediateCam = false) {
+async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
   const prevMode = activeMode
   activeMode = mode
   if (prevMode !== mode) {
@@ -1227,7 +1697,10 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
       }
     } else {
       loadProgressText = `Loading ${ROBOTS[mode].shortLabel} CAD assembly…`
-      const [tpl] = await Promise.all([fetchRobotTemplate(mode), ensureEngine()])
+      const [tpl] = await Promise.all([
+        fetchRobotTemplate(mode),
+        ensureEngine(),
+      ])
       if (token !== requestToken || !modelGroup || !THREE) return
 
       disposeInstanceClones(modelGroup)
@@ -1244,13 +1717,13 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
       applyExplodeToScene(explodeCurrent)
     }
     if (controls) {
-      controls.autoRotateSpeed = mode === 'lineup' ? 0.5 : 0.7
-      if (!userPausedOrbit && !isPlayingMotion) {
+      controls.autoRotateSpeed = mode === 'lineup' ? 0.48 : 0.62
+      if (!userPausedOrbit) {
         autoRotate = true
         controls.autoRotate = true
       }
     }
-    moveToPreset(activePreset, false, immediateCam)
+    moveToPreset(activePreset, false, heroReveal)
     requestRenderFrame()
     isLoading = false
 
@@ -1265,6 +1738,17 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
   }
 }
 
+async function handleSelectMode(mode: ViewerMode) {
+  noteUserInteraction()
+  if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.01) {
+    explodeTween = null
+    explodeTarget = 0
+    explodeCurrent = 0
+    applyExplodeToScene(0)
+  }
+  await activateModeInternal(mode, false)
+}
+
 function applyExplodeToScene(amount: number) {
   if (!modelGroup) return
   const clamped = Math.max(0, Math.min(1, amount))
@@ -1275,7 +1759,6 @@ function applyExplodeToScene(amount: number) {
 
     const id = child.userData.robotId as RobotId | undefined
     const restX = Number(child.userData.restX ?? 0)
-    // Lift exploded assemblies cleanly off the ground and widen Lineup spacing so parts never collide
     const liftY = id === 'v3' ? 0.095 : 0.052
     const spreadX = !isLineup
       ? 0
@@ -1290,31 +1773,19 @@ function applyExplodeToScene(amount: number) {
 }
 
 function toggleExplode() {
+  noteUserInteraction()
   if (explodeTarget > 0.05) {
-    explodeTarget = 0
-    explodeTween = {
-      from: explodeCurrent,
-      to: 0,
-      startMs: performance.now(),
-      durationMs: 1800,
-    }
-    requestRenderFrame()
+    startExplodeTween(0, 1800)
     return
   }
   if (isPlayingMotion || activeClipId) {
     resetPose()
   }
-  explodeTarget = 1
-  explodeTween = {
-    from: explodeCurrent,
-    to: 1,
-    startMs: performance.now(),
-    durationMs: 2800,
-  }
-  requestRenderFrame()
+  startExplodeTween(1, 2600)
 }
 
 function handleExplodeInput(e: Event) {
+  noteUserInteraction()
   const val = Number((e.currentTarget as HTMLInputElement).value) / 100
   if (val > 0 && (isPlayingMotion || activeClipId)) {
     resetPose()
@@ -1325,13 +1796,25 @@ function handleExplodeInput(e: Event) {
   applyExplodeToScene(explodeCurrent)
 }
 
-function setShellMode(next: ShellMode) {
+function setShellModeInternal(next: ShellMode) {
   shellMode = next
   applyShellModeToScene()
   requestRenderFrame()
 }
 
+function handleSelectShellMode(next: ShellMode) {
+  noteUserInteraction()
+  setShellModeInternal(next)
+}
+
+function toggleDragMode() {
+  noteUserInteraction()
+  dragMode = dragMode === 'orbit' ? 'pan' : 'orbit'
+  syncControlsMode()
+}
+
 function toggleAutoRotate() {
+  noteUserInteraction()
   autoRotate = !autoRotate
   userPausedOrbit = !autoRotate
   if (idleResumeTimer) {
@@ -1345,6 +1828,7 @@ function toggleAutoRotate() {
 }
 
 function zoomBy(factor: number) {
+  noteUserInteraction()
   if (!camera || !controls || !THREE) return
   camTween = null
   const offset = camera.position.clone().sub(controls.target)
@@ -1355,40 +1839,61 @@ function zoomBy(factor: number) {
   requestRenderFrame()
 }
 
-function armWheelZoom() {
-  if (isTouchDevice) return
+function handleStagePointerDown(e: PointerEvent) {
+  if (e.pointerType === 'touch') {
+    if (!isTouchDevice) {
+      isTouchDevice = true
+      syncControlsMode()
+    }
+    return
+  }
   wheelZoomArmed = true
-  if (controls) controls.enableZoom = true
 }
 
-function disarmWheelZoom() {
-  if (isTouchDevice) return
-  wheelZoomArmed = false
-  if (controls) controls.enableZoom = false
+function handleStagePointerLeave(e: PointerEvent) {
+  if (e.pointerType === 'mouse') {
+    wheelZoomArmed = false
+  }
 }
 
 function toggleTouchInteractive() {
+  noteUserInteraction()
   touchInteractive = !touchInteractive
-  if (controls) {
-    controls.enableZoom = true
-  }
+  syncControlsMode()
 }
 
 function renderTick(now: number) {
   rafId = 0
-  if (!engineReady || !isInViewport || document.hidden || !renderer || !scene || !camera || !controls) {
+  if (
+    !engineReady ||
+    !isInViewport ||
+    document.hidden ||
+    !renderer ||
+    !scene ||
+    !camera ||
+    !controls
+  ) {
     return
   }
 
   inRenderTick = true
   try {
-    const isExploding = Boolean(explodeTween) || Math.abs(explodeTarget - explodeCurrent) > 0.0005
+    const isExploding =
+      Boolean(explodeTween) || Math.abs(explodeTarget - explodeCurrent) > 0.0005
     const isHighRateActive = Boolean(
-      isPlayingMotion || isExploding || camTween || isOrbitActive || dampingCooldownFrames > 0,
+      isPlayingMotion ||
+        isExploding ||
+        camTween ||
+        isOrbitActive ||
+        dampingCooldownFrames > 0,
     )
 
-    // Gentle 30 FPS cap during idle turntable orbit to keep mobile & SBC GPUs cool
-    if (!isHighRateActive && autoRotate && !needsRender && now - lastRenderMs < 33) {
+    const idleIntervalMs = autoRotate ? 33 : 66
+    if (
+      !isHighRateActive &&
+      !needsRender &&
+      now - lastRenderMs < idleIntervalMs
+    ) {
       if (!rafId) rafId = requestAnimationFrame(renderTick)
       return
     }
@@ -1411,12 +1916,39 @@ function renderTick(now: number) {
       updateSceneMotionPose(playbackTimeSec)
     }
 
+    if (robotFaces && !prefersReducedMotion) {
+      const motionFace = isPlayingMotion
+        ? resolveMotionFaceName(activeClipId)
+        : null
+      const v1Moving =
+        isPlayingMotion &&
+        (activeMode === 'v1' ||
+          (activeMode === 'lineup' &&
+            (lineupTarget === 'v1' || lineupTarget === 'both')))
+      const v2Moving =
+        isPlayingMotion &&
+        (activeMode === 'v2' ||
+          (activeMode === 'lineup' &&
+            (lineupTarget === 'v2' || lineupTarget === 'both')))
+      robotFaces.tick(now, {
+        v1: v1Moving ? motionFace : null,
+        v2: v2Moving ? motionFace : null,
+        v3: null,
+      })
+    }
+
     if (isExploding) {
       if (explodeTween) {
-        const tRaw = Math.min(1, Math.max(0, (now - explodeTween.startMs) / explodeTween.durationMs))
-        // Smooth cubic ease-in-out for a slow, deliberate industrial assembly reveal
-        const ease = tRaw < 0.5 ? 4 * tRaw * tRaw * tRaw : 1 - Math.pow(-2 * tRaw + 2, 3) / 2
-        explodeCurrent = explodeTween.from + (explodeTween.to - explodeTween.from) * ease
+        const tRaw = Math.min(
+          1,
+          Math.max(0, (now - explodeTween.startMs) / explodeTween.durationMs),
+        )
+        const ease =
+          tRaw < 0.5
+            ? 4 * tRaw * tRaw * tRaw
+            : 1 - Math.pow(-2 * tRaw + 2, 3) / 2
+        explodeCurrent =
+          explodeTween.from + (explodeTween.to - explodeTween.from) * ease
         if (tRaw >= 1) {
           explodeCurrent = explodeTween.to
           explodeTween = null
@@ -1440,19 +1972,26 @@ function renderTick(now: number) {
       } else {
         const ease = 1 - Math.pow(1 - tRaw, 3)
         camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease)
-        controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, ease)
+        controls.target.lerpVectors(
+          camTween.fromTarget,
+          camTween.toTarget,
+          ease,
+        )
       }
     }
 
     const controlsChanged = controls.update()
     if (dampingCooldownFrames > 0) dampingCooldownFrames -= 1
 
-    // Smoothly fade away the 3D background environment during Explode + cut away floor when below ground
     const showFloor = camera.position.y >= 0.014
     const stageFade = Math.max(0, 1 - explodeCurrent * 1.45)
     applyStageFade(stageGroup, stageFade, showFloor)
 
-    if (scene.background instanceof THREE.Color && stageBgBaseColor && explodeVoidColor) {
+    if (
+      scene.background instanceof THREE.Color &&
+      stageBgBaseColor &&
+      explodeVoidColor
+    ) {
       const bgBlend = Math.min(1, explodeCurrent * 1.25)
       scene.background.copy(stageBgBaseColor).lerp(explodeVoidColor, bgBlend)
       scene.environmentIntensity = stageEnvBaseIntensity + 0.16 * bgBlend
@@ -1462,17 +2001,40 @@ function renderTick(now: number) {
     }
     if (modelGroup) {
       for (const inst of modelGroup.children) {
-        const shadowMesh = inst.userData.contactShadowMesh as THREEType.Mesh | undefined
+        const shadowMesh = inst.userData.contactShadowMesh as
+          | THREEType.Mesh
+          | undefined
         if (shadowMesh) shadowMesh.visible = showFloor && stageFade > 0.01
       }
     }
 
-    renderer.render(scene, camera)
+    if (stageBokeh && stageGroup && stageGroup.visible) {
+      const focusDist = camera.position.distanceTo(controls.target)
+      stageBokeh.renderStageWithBokeh(
+        renderer,
+        scene,
+        camera,
+        focusDist,
+        renderer.toneMappingExposure,
+      )
+      const prevBg = scene.background
+      const prevAuto = renderer.autoClear
+      scene.background = null
+      renderer.autoClear = false
+      camera.layers.set(0)
+      renderer.render(scene, camera)
+      scene.background = prevBg
+      renderer.autoClear = prevAuto
+    } else {
+      camera.layers.set(0)
+      renderer.render(scene, camera)
+    }
     lastRenderMs = now
     needsRender = false
 
     const stillAnimating = Boolean(
       autoRotate ||
+        !prefersReducedMotion ||
         isPlayingMotion ||
         explodeTween ||
         Math.abs(explodeTarget - explodeCurrent) > 0.0005 ||
@@ -1497,9 +2059,25 @@ function syncRenderLoop() {
       lastTickMs = performance.now()
       rafId = requestAnimationFrame(renderTick)
     }
-  } else if (rafId) {
-    cancelAnimationFrame(rafId)
-    rafId = 0
+    if (
+      initialPaintReady &&
+      !isLoading &&
+      showcaseEnabled &&
+      !showcasePausedForInteraction &&
+      !motionOpen &&
+      !showcaseTimer
+    ) {
+      scheduleShowcaseBeat(showcaseBeatCount === 0 ? 6400 : 1200)
+    }
+  } else {
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+    if (showcaseTimer) {
+      clearTimeout(showcaseTimer)
+      showcaseTimer = null
+    }
   }
 }
 
@@ -1507,16 +2085,74 @@ function handleVisibilityChange() {
   syncRenderLoop()
 }
 
+function handleCoarsePointerChange(e: MediaQueryListEvent) {
+  isTouchDevice = e.matches || (navigator.maxTouchPoints ?? 0) > 0
+  if (renderer && stageEl) {
+    const nextDpr = Math.min(
+      window.devicePixelRatio || 1,
+      isTouchDevice ? 1.25 : 1.5,
+    )
+    renderer.setPixelRatio(nextDpr)
+    const rect = stageEl.getBoundingClientRect()
+    const rw = Math.max(220, Math.floor(rect.width))
+    const rh = Math.max(220, Math.floor(rect.height))
+    renderer.setSize(rw, rh, false)
+    stageBokeh?.setSize(
+      Math.round(rw * nextDpr),
+      Math.round(rh * nextDpr),
+      isTouchDevice,
+    )
+    requestRenderFrame()
+  }
+  syncControlsMode()
+}
+
+function handleReducedMotionChange(e: MediaQueryListEvent) {
+  prefersReducedMotion = e.matches
+  if (prefersReducedMotion) {
+    showcaseGeneration += 1
+    clearShowcaseTimers()
+    showcaseEnabled = false
+    userPausedOrbit = true
+    autoRotate = false
+    if (controls) controls.autoRotate = false
+    resetPose()
+  }
+}
+
+async function bootInitialScene() {
+  await activateModeInternal(activeMode, true)
+  // Wait until the first WebGL frame has compiled shaders and painted on screen
+  // so initial shader compilation never eats into the calm observation pause.
+  await new Promise<void>(resolve => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  })
+  initialPaintReady = true
+  if (showcaseEnabled && !prefersReducedMotion) {
+    scheduleShowcaseBeat(randomBetweenMs(5800, 7200))
+  }
+}
+
 onMount(() => {
   if (typeof window === 'undefined' || !rootEl) return
+  coarsePointerMql = window.matchMedia('(pointer: coarse)')
+  reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
   isTouchDevice =
-    window.matchMedia('(pointer: coarse)').matches ||
-    (navigator.maxTouchPoints ?? 0) > 0
+    coarsePointerMql.matches || (navigator.maxTouchPoints ?? 0) > 0
+  prefersReducedMotion = reducedMotionMql.matches
+  if (prefersReducedMotion) {
+    showcaseEnabled = false
+    autoRotate = false
+    userPausedOrbit = true
+  }
+
+  coarsePointerMql.addEventListener('change', handleCoarsePointerChange)
+  reducedMotionMql.addEventListener('change', handleReducedMotionChange)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
   if (eager) {
     isInViewport = true
-    void activateMode(activeMode, true)
+    void bootInitialScene()
   }
 
   intersectionObserver = new IntersectionObserver(
@@ -1524,11 +2160,8 @@ onMount(() => {
       const entry = entries[0]
       if (!entry) return
       isInViewport = entry.isIntersecting
-      if (!isInViewport && touchInteractive) {
-        touchInteractive = false
-      }
       if (isInViewport && !engineInitPromise) {
-        void activateMode(activeMode, true)
+        void bootInitialScene()
       }
       syncRenderLoop()
     },
@@ -1537,15 +2170,22 @@ onMount(() => {
   intersectionObserver.observe(rootEl)
 
   return () => {
+    coarsePointerMql?.removeEventListener('change', handleCoarsePointerChange)
+    reducedMotionMql?.removeEventListener('change', handleReducedMotionChange)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   }
 })
 
 onDestroy(() => {
+  showcaseGeneration += 1
+  clearShowcaseTimers()
   if (rafId) cancelAnimationFrame(rafId)
   rafId = 0
   intersectionObserver?.disconnect()
   resizeObserver?.disconnect()
+  canvasEl?.removeEventListener('wheel', onCanvasWheelCapture, {
+    capture: true,
+  })
   controls?.dispose()
 
   disposeInstanceClones(modelGroup)
@@ -1554,11 +2194,18 @@ onDestroy(() => {
       const mesh = obj as THREEType.Mesh
       if (!mesh.isMesh) return
       mesh.geometry?.dispose?.()
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      const mats = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material]
       for (const m of mats) {
         if (!m) continue
         for (const val of Object.values(m)) {
-          if (val && typeof val === 'object' && 'isTexture' in val && val.isTexture) {
+          if (
+            val &&
+            typeof val === 'object' &&
+            'isTexture' in val &&
+            val.isTexture
+          ) {
             val.dispose()
           }
         }
@@ -1575,6 +2222,10 @@ onDestroy(() => {
   contactShadowGeo?.dispose()
   contactShadowMat?.dispose()
   contactShadowTex?.dispose()
+  robotFaces?.dispose()
+  robotFaces = null
+  stageBokeh?.dispose()
+  stageBokeh = null
   envRT?.dispose()
   renderer?.dispose()
 })
@@ -1592,7 +2243,9 @@ onDestroy(() => {
   <!-- Top Control Bar -->
   <div class="rv-topbar">
     <div class="rv-title-block">
-      <span class="rv-eyebrow">Interactive 3D Studio · {STAGE_ENVIRONMENTS[activeEnv].label}</span>
+      <span class="rv-eyebrow">
+        3D Studio{#if activeClipObj && isPlayingMotion}&nbsp;· {#if activeMode === 'lineup' && lineupTarget !== 'both'}{lineupTarget.toUpperCase()}:&nbsp;{/if}{activeClipObj.label}{:else if explodeTarget > 0.05}&nbsp;· Exploded{/if}
+      </span>
       {#if activeMode === 'lineup'}
         <h3 class="rv-heading">1:1 True-Scale Lineup: V1 · V2 · V3</h3>
       {:else if currentMeta}
@@ -1608,7 +2261,7 @@ onDestroy(() => {
             role="tab"
             aria-selected={activeMode === 'v1'}
             class:is-active={activeMode === 'v1'}
-            on:click={() => void activateMode('v1')}
+            on:click={() => void handleSelectMode('v1')}
           >
             V1
           </button>
@@ -1617,7 +2270,7 @@ onDestroy(() => {
             role="tab"
             aria-selected={activeMode === 'v2'}
             class:is-active={activeMode === 'v2'}
-            on:click={() => void activateMode('v2')}
+            on:click={() => void handleSelectMode('v2')}
           >
             V2
           </button>
@@ -1626,7 +2279,7 @@ onDestroy(() => {
             role="tab"
             aria-selected={activeMode === 'v3'}
             class:is-active={activeMode === 'v3'}
-            on:click={() => void activateMode('v3')}
+            on:click={() => void handleSelectMode('v3')}
           >
             V3
           </button>
@@ -1635,9 +2288,10 @@ onDestroy(() => {
             role="tab"
             aria-selected={activeMode === 'lineup'}
             class:is-active={activeMode === 'lineup'}
-            on:click={() => void activateMode('lineup')}
+            title="Compare V1, V2, and V3 at 1:1 scale"
+            on:click={() => void handleSelectMode('lineup')}
           >
-            1:1 Lineup
+            1:1
           </button>
         </div>
       {:else}
@@ -1645,16 +2299,16 @@ onDestroy(() => {
           <button
             type="button"
             class:is-active={activeMode === initialModel}
-            on:click={() => void activateMode(initialModel)}
+            on:click={() => void handleSelectMode(initialModel)}
           >
             {ROBOTS[initialModel === 'lineup' ? 'v2' : initialModel].shortLabel}
           </button>
           <button
             type="button"
             class:is-active={activeMode === 'lineup'}
-            on:click={() => void activateMode('lineup')}
+            on:click={() => void handleSelectMode('lineup')}
           >
-            Compare 1:1 Lineup
+            1:1
           </button>
         </div>
       {/if}
@@ -1665,18 +2319,15 @@ onDestroy(() => {
         class:is-open={motionOpen}
         class:is-playing={isPlayingMotion}
         aria-expanded={motionOpen}
+        aria-label="Toggle Motions and Gaits library"
+        title={activeClipObj && isPlayingMotion ? `Playing: ${activeClipObj.label} — Motions & Gaits` : 'Motions & Gaits library'}
         on:click={() => void toggleMotionDrawer()}
       >
         <span class="rv-motion-dot" aria-hidden="true"></span>
-        {#if activeClipObj && isPlayingMotion}
-          <span>Playing: {activeClipObj.label}</span>
-        {:else if activeMode === 'v3'}
-          <span>Motions &amp; Gaits</span>
-        {:else if activeMode === 'v1'}
-          <span>Motions &amp; Gaits (38)</span>
-        {:else}
-          <span>Motions &amp; Gaits (47)</span>
-        {/if}
+        <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12h3l2.5-6 4 12 3-8 2.5 2H21" />
+        </svg>
+        <span class="rv-motion-label">Motions</span>
         <span class="rv-chevron" aria-hidden="true">{motionOpen ? '▾' : '▸'}</span>
       </button>
     </div>
@@ -1688,53 +2339,92 @@ onDestroy(() => {
       <div
         bind:this={stageEl}
         class="rv-stage"
-        on:pointerdown={armWheelZoom}
-        on:pointerleave={disarmWheelZoom}
+        on:pointerdown={handleStagePointerDown}
+        on:pointerleave={handleStagePointerLeave}
       >
         <canvas
           bind:this={canvasEl}
           class="rv-canvas"
-          class:is-touch-interactive={touchInteractive}
+          class:is-pan-mode={dragMode === 'pan'}
           class:is-scroll-passthrough={isTouchDevice && !touchInteractive}
         ></canvas>
 
-        <!-- Shell / Cutaway & Exploded Assembly Overlay (Top-Left) -->
-        <div class="rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
+        <!-- Top-Left Icon HUD: Full Shell · X-Ray · Bare Core · Explode -->
+        <div class="rv-hud-cluster rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
           <button
             type="button"
-            class="rv-chip"
+            class="rv-icon-btn"
             class:is-active={shellMode === 'full'}
-            on:click={() => setShellMode('full')}
+            aria-label="Full Shell"
+            aria-pressed={shellMode === 'full'}
+            title="Full Shell"
+            on:click={() => handleSelectShellMode('full')}
           >
-            Full Shell
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.6 20 7.2v9.6L12 21.4 4 16.8V7.2Z" fill="currentColor" fill-opacity="0.22" />
+              <path d="M12 2.6 20 7.2 12 11.8 4 7.2Z" />
+              <path d="M12 11.8v9.6" />
+              <path d="M20 7.2v9.6L12 21.4 4 16.8V7.2" />
+            </svg>
           </button>
+
           <button
             type="button"
-            class="rv-chip"
+            class="rv-icon-btn"
             class:is-active={shellMode === 'xray'}
-            on:click={() => setShellMode('xray')}
+            aria-label="X-Ray Cutaway"
+            aria-pressed={shellMode === 'xray'}
+            title="X-Ray Cutaway"
+            on:click={() => handleSelectShellMode('xray')}
           >
-            X-Ray
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.6 20 7.2v9.6L12 21.4 4 16.8V7.2Z" stroke-dasharray="2.4 2.4" />
+              <rect x="8.5" y="8.5" width="7" height="7" rx="1.2" fill="currentColor" fill-opacity="0.26" />
+            </svg>
           </button>
+
           <button
             type="button"
-            class="rv-chip"
+            class="rv-icon-btn"
             class:is-active={shellMode === 'core'}
-            on:click={() => setShellMode('core')}
+            aria-label="Bare Internal Core"
+            aria-pressed={shellMode === 'core'}
+            title="Bare Core"
+            on:click={() => handleSelectShellMode('core')}
           >
-            Bare Core
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="7" y="7" width="10" height="10" rx="1.8" fill="currentColor" fill-opacity="0.18" />
+              <path d="M9.5 3.5v3.5M14.5 3.5v3.5M9.5 17v3.5M14.5 17v3.5M3.5 9.5H7M3.5 14.5H7M17 9.5h3.5M17 14.5h3.5" />
+            </svg>
           </button>
+
           <span class="rv-hud-sep" aria-hidden="true"></span>
+
           <button
             type="button"
-            class="rv-chip"
+            class="rv-icon-btn"
             class:is-active={explodeTarget > 0.05}
+            aria-label={explodeTarget > 0.05 ? 'Assemble Parts' : 'Explode Assembly'}
             aria-pressed={explodeTarget > 0.05}
+            title={explodeTarget > 0.05 ? 'Assemble Parts' : 'Explode Assembly'}
             on:click={toggleExplode}
-            title="Expand robot parts outward to inspect internals"
           >
-            {explodeTarget > 0.05 ? 'Assemble' : 'Explode'}
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {#if explodeTarget > 0.05}
+                <path d="M4 4l5 5M9 5v4H5" />
+                <path d="M20 4l-5 5M15 5v4h4" />
+                <path d="M4 20l5-5M9 19v-4H5" />
+                <path d="M20 20l-5-5M15 19v-4h4" />
+              {:else}
+                <rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1" />
+                <path d="M8.5 8.5 4 4M4 8V4h4" />
+                <path d="M15.5 8.5 20 4M20 8V4h-4" />
+                <path d="M8.5 15.5 4 20M4 16v4h4" />
+                <path d="M15.5 15.5 20 20M20 16v4h-4" />
+              {/if}
+            </svg>
           </button>
+
           {#if explodeTarget > 0 || explodeCurrent > 0.01}
             <label class="rv-explode-slider" aria-label="Exploded view separation">
               <input
@@ -1745,47 +2435,192 @@ onDestroy(() => {
                 value={Math.round(explodeCurrent * 100)}
                 on:input={handleExplodeInput}
               />
-              <span>{Math.round(explodeCurrent * 100)}%</span>
             </label>
           {/if}
         </div>
 
-        <!-- Mobile Scroll-Safe 3D Touch Toggle Pill -->
-        {#if isTouchDevice && !isLoading && !loadError}
+        <!-- Top-Right Scene Controls: Move/Pan · Orbit · Auto-Showcase · Zoom · Touch Lock -->
+        <div class="rv-hud-cluster rv-hud-top-right" role="group" aria-label="Viewport controls">
           <button
             type="button"
-            class="rv-touch-toggle"
-            class:is-active={touchInteractive}
-            on:click={toggleTouchInteractive}
+            class="rv-icon-btn"
+            class:is-active={dragMode === 'pan'}
+            aria-label={dragMode === 'pan' ? 'Move mode active (tap for Orbit)' : 'Switch drag to Move / Pan'}
+            aria-pressed={dragMode === 'pan'}
+            title={dragMode === 'pan' ? 'Move / Pan Active (click for Orbit)' : 'Move / Pan Camera'}
+            on:click={toggleDragMode}
           >
-            {touchInteractive ? 'Done 3D · Resume Page Scroll' : 'Tap to Orbit & Pinch-Zoom 3D'}
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v18M3 12h18" />
+              <path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+            </svg>
           </button>
-        {/if}
 
-        <!-- 3D Environment Switcher (Bottom-Left) -->
+          <button
+            type="button"
+            class="rv-icon-btn"
+            class:is-active={autoRotate}
+            aria-label={autoRotate ? 'Pause turntable orbit' : 'Resume turntable orbit'}
+            aria-pressed={autoRotate}
+            title={autoRotate ? 'Pause Orbit' : 'Resume Orbit'}
+            on:click={toggleAutoRotate}
+          >
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              {#if autoRotate}
+                <rect x="7" y="6" width="3.5" height="12" rx="0.8" fill="currentColor" fill-opacity="0.25" />
+                <rect x="13.5" y="6" width="3.5" height="12" rx="0.8" fill="currentColor" fill-opacity="0.25" />
+              {:else}
+                <path d="M20.4 11A8.5 8.5 0 1 0 18 17.6" />
+                <path d="M21 6.5v4.5h-4.5" />
+              {/if}
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="rv-icon-btn"
+            class:is-active={isShowcaseRunning}
+            aria-label={showcaseEnabled ? 'Pause automatic showcase' : 'Start automatic showcase'}
+            aria-pressed={showcaseEnabled}
+            title={showcaseEnabled ? 'Auto-Showcase On (click to pause)' : 'Start Auto-Showcase'}
+            on:click={toggleShowcase}
+          >
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 3h5v5" />
+              <path d="M4 20 21 3" />
+              <path d="M21 16v5h-5" />
+              <path d="m15 15 6 6" />
+              <path d="M4 4l5 5" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="rv-icon-btn rv-zoom-btn"
+            aria-label="Zoom in"
+            title="Zoom In"
+            on:click={() => zoomBy(0.8)}
+          >
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 6v12M6 12h12" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="rv-icon-btn rv-zoom-btn"
+            aria-label="Zoom out"
+            title="Zoom Out"
+            on:click={() => zoomBy(1.25)}
+          >
+            <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 12h12" />
+            </svg>
+          </button>
+
+          {#if isTouchDevice}
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={touchInteractive}
+              aria-label={touchInteractive ? '3D touch enabled (tap to lock for page scroll)' : '3D touch locked (tap to enable pinch-zoom and orbit)'}
+              aria-pressed={touchInteractive}
+              title={touchInteractive ? '3D Touch Active (tap to lock for scroll)' : 'Enable 3D Touch & Pinch-Zoom'}
+              on:click={toggleTouchInteractive}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {#if touchInteractive}
+                  <path d="M12 11V4.5a1.5 1.5 0 0 1 3 0V10" />
+                  <path d="M15 9.5a1.5 1.5 0 0 1 3 0V12" />
+                  <path d="M18 11a1.5 1.5 0 0 1 3 0v4.5a5.5 5.5 0 0 1-5.5 5.5h-2.8a5.5 5.5 0 0 1-4.4-2.2L5.6 15a1.6 1.6 0 0 1 2.4-2.1L10 14.5V6.5a1.5 1.5 0 0 1 2-1.4" />
+                {:else}
+                  <rect x="5" y="11" width="14" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                {/if}
+              </svg>
+            </button>
+          {/if}
+        </div>
+
+        <!-- Bottom-Right Compact Camera View Icon Presets: 3/4 · Front · Side · Rear · Top -->
         {#if !isLoading && !loadError}
-          <div class="rv-env-bar" role="group" aria-label="3D stage environment">
-            <span class="rv-env-label">Stage</span>
-            {#each Object.values(STAGE_ENVIRONMENTS) as envItem (envItem.id)}
-              <button
-                type="button"
-                class="rv-chip"
-                class:is-active={activeEnv === envItem.id}
-                on:click={() => void setEnvironment(envItem.id)}
-              >
-                {envItem.label}
-              </button>
-            {/each}
-            {#if envLoading}
-              <span class="rv-env-loading" aria-live="polite">Loading…</span>
-            {/if}
+          <div class="rv-hud-cluster rv-camera-bar" role="group" aria-label="Camera views">
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={activePreset === 'three-quarter'}
+              aria-label="Three-quarter perspective view"
+              title="3/4 View"
+              on:click={() => handlePresetClick('three-quarter')}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor" fill-opacity="0.28" />
+                <path d="M4 7.5 12 12v9L4 16.5Z" fill="currentColor" fill-opacity="0.16" />
+                <path d="M12 3 20 7.5v9L12 21 4 16.5v-9Z" />
+                <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={activePreset === 'front'}
+              aria-label="Front view"
+              title="Front View"
+              on:click={() => handlePresetClick('front')}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="7" width="11" height="11" rx="1.2" fill="currentColor" fill-opacity="0.34" />
+                <path d="M8 4h11v11" opacity="0.55" />
+                <path d="m5 7 3-3M16 7l3-3M16 18l3-3" opacity="0.55" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={activePreset === 'side'}
+              aria-label="Side profile view"
+              title="Side View"
+              on:click={() => handlePresetClick('side')}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 12 20 7.5v9L12 21Z" fill="currentColor" fill-opacity="0.36" />
+                <path d="M12 3 20 7.5v9L12 21 4 16.5v-9Z" />
+                <path d="M4 7.5 12 12 20 7.5M12 12v9" opacity="0.6" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={activePreset === 'rear'}
+              aria-label="Rear view"
+              title="Rear View"
+              on:click={() => handlePresetClick('rear')}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="8" y="4" width="11" height="11" rx="1.2" fill="currentColor" fill-opacity="0.34" />
+                <rect x="5" y="8" width="11" height="11" rx="1.2" stroke-dasharray="2.2 2.2" opacity="0.65" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="rv-icon-btn"
+              class:is-active={activePreset === 'top'}
+              aria-label="Top-down view"
+              title="Top View"
+              on:click={() => handlePresetClick('top')}
+            >
+              <svg class="rv-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3 20 7.5 12 12 4 7.5Z" fill="currentColor" fill-opacity="0.4" />
+                <path d="M12 3 20 7.5v9L12 21 4 16.5v-9Z" />
+                <path d="M12 12v9" opacity="0.55" />
+              </svg>
+            </button>
           </div>
         {/if}
-
-        <!-- Interaction Hint (Desktop Bottom-Right) -->
-        <div class="rv-hint" aria-hidden="true">
-          Drag to orbit · Right-drag to pan · {wheelZoomArmed ? 'Scroll to zoom' : 'Click canvas to scroll-zoom'}
-        </div>
 
         <!-- Loading / Error Overlay -->
         {#if isLoading}
@@ -1798,82 +2633,6 @@ onDestroy(() => {
             <span>{loadError}</span>
           </div>
         {/if}
-      </div>
-
-      <!-- Camera Presets & Zoom -->
-      <div class="rv-camera-bar" role="group" aria-label="Camera views">
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={activePreset === 'three-quarter'}
-          on:click={() => moveToPreset('three-quarter')}
-          title="Three-quarter view"
-        >
-          3/4
-        </button>
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={activePreset === 'front'}
-          on:click={() => moveToPreset('front')}
-          title="Front elevation"
-        >
-          Front
-        </button>
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={activePreset === 'side'}
-          on:click={() => moveToPreset('side')}
-          title="Right-side profile"
-        >
-          Side
-        </button>
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={activePreset === 'rear'}
-          on:click={() => moveToPreset('rear')}
-          title="Rear three-quarter view"
-        >
-          Rear
-        </button>
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={activePreset === 'top'}
-          on:click={() => moveToPreset('top')}
-          title="Top-down deck layout"
-        >
-          Top
-        </button>
-        <button
-          type="button"
-          class="rv-chip"
-          class:is-active={autoRotate}
-          on:click={toggleAutoRotate}
-          title="Toggle turntable rotation"
-        >
-          {autoRotate ? 'Pause' : 'Orbit'}
-        </button>
-        <button
-          type="button"
-          class="rv-chip rv-zoom-btn"
-          on:click={() => zoomBy(0.8)}
-          aria-label="Zoom in"
-          title="Zoom in"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          class="rv-chip rv-zoom-btn"
-          on:click={() => zoomBy(1.25)}
-          aria-label="Zoom out"
-          title="Zoom out"
-        >
-          −
-        </button>
       </div>
     </div>
 
@@ -1906,9 +2665,7 @@ onDestroy(() => {
             class="rv-md-close"
             aria-label="Collapse motion menu"
             title="Collapse menu"
-            on:click={() => {
-              motionOpen = false
-            }}
+            on:click={() => void toggleMotionDrawer()}
           >
             ✕
           </button>
@@ -1918,7 +2675,7 @@ onDestroy(() => {
           <div class="rv-md-v3-notice">
             <span class="rv-md-v3-badge">Trained &amp; Playable in MuJoCo</span>
             <p>
-              <strong>Ainekio V3 "Killdozer"</strong> now runs trained <code>v3-microduck-p4</code> neural walking (0.31&nbsp;m/s trot, &le;&nbsp;0.27&deg; ankle level error), 8 <code>neural_pose_v3</code> postures, and its panoramic Cyclops optic live in <strong>simulator.ainek.io</strong> (physical print pending).
+              <strong>Ainekio V3 "Killdozer"</strong> runs trained <code>v3-microduck-p4</code> neural walking (0.31&nbsp;m/s trot, &le;&nbsp;0.27&deg; ankle level error), 8 <code>neural_pose_v3</code> postures, and its panoramic Cyclops optic live in <strong>simulator.ainek.io</strong> (physical print pending).
             </p>
             <div class="rv-md-v3-actions">
               <a
@@ -1991,16 +2748,20 @@ onDestroy(() => {
                 type="button"
                 class="rv-md-util-btn"
                 disabled={!activeClipId}
-                on:click={resetPose}
+                on:click={() => {
+                  noteUserInteraction()
+                  resetPose()
+                }}
                 title="Stop motion and return to neutral CAD stance"
               >
-                Reset Stance
+                Reset
               </button>
               <button
                 type="button"
                 class="rv-md-util-btn"
                 class:is-active={loopMotion}
                 on:click={() => {
+                  noteUserInteraction()
                   loopMotion = !loopMotion
                 }}
                 title="Loop active clip"
@@ -2012,12 +2773,13 @@ onDestroy(() => {
                 class="rv-md-util-btn"
                 class:is-active={!inPlaceMode}
                 on:click={() => {
+                  noteUserInteraction()
                   inPlaceMode = !inPlaceMode
                   if (activeClipId) updateSceneMotionPose(playbackTimeSec)
                 }}
                 title="Toggle between centered in-place motion and floor travel across the grid"
               >
-                {inPlaceMode ? 'In-Place' : 'Floor Travel'}
+                {inPlaceMode ? 'In-Place' : 'Travel'}
               </button>
             </div>
 
@@ -2047,6 +2809,7 @@ onDestroy(() => {
                   class="rv-md-speed-chip"
                   class:is-active={playbackSpeed === spd}
                   on:click={() => {
+                    noteUserInteraction()
                     playbackSpeed = spd
                   }}
                 >
@@ -2212,7 +2975,7 @@ onDestroy(() => {
             <button
               type="button"
               class="rv-link-btn"
-              on:click={() => void activateMode('lineup')}
+              on:click={() => void handleSelectMode('lineup')}
             >
               Compare in 1:1 Lineup →
             </button>
@@ -2237,6 +3000,7 @@ onDestroy(() => {
     background: #060b10;
     border: 1px solid var(--hairline-accent, rgb(255 255 255 / 0.1));
     color: #e2e8f0;
+    min-width: 0;
   }
 
   .robot-viewer.is-hero-embed {
@@ -2254,10 +3018,15 @@ onDestroy(() => {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem 1rem;
-    padding: 0.72rem 1rem;
+    gap: 0.55rem 0.9rem;
+    padding: 0.64rem 0.95rem;
     background: linear-gradient(180deg, rgb(9 15 21 / 0.96), rgb(6 10 14 / 0.98));
     border-bottom: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
+    min-width: 0;
+  }
+
+  .rv-title-block {
+    min-width: 0;
   }
 
   .rv-eyebrow {
@@ -2268,11 +3037,14 @@ onDestroy(() => {
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--primary, #22d3ee);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .rv-heading {
-    margin: 0.14rem 0 0;
-    font-size: 0.94rem;
+    margin: 0.12rem 0 0;
+    font-size: 0.92rem;
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.25;
@@ -2281,25 +3053,25 @@ onDestroy(() => {
 
   .rv-topbar-actions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.4rem;
+    flex-shrink: 0;
   }
 
   .rv-segmented {
     display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.18rem;
-    padding: 0.18rem;
+    gap: 0.14rem;
+    padding: 0.16rem;
     border-radius: var(--radius-control, 0.25rem);
     background: rgb(3 7 11 / 0.85);
     border: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
   }
 
   .rv-segmented button {
-    padding: 0.32rem 0.68rem;
+    padding: 0.3rem 0.58rem;
     border-radius: 3px;
-    font-size: 0.76rem;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.72rem;
     font-weight: 500;
     color: rgb(203 213 225 / 0.72);
     background: transparent;
@@ -2324,10 +3096,11 @@ onDestroy(() => {
   .rv-motion-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.42rem;
-    padding: 0.42rem 0.74rem;
+    gap: 0.34rem;
+    height: 2rem;
+    padding: 0 0.6rem;
     border-radius: var(--radius-control, 0.25rem);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 600;
     color: #e2e8f0;
     background: rgb(5 10 15 / 0.9);
@@ -2350,13 +3123,13 @@ onDestroy(() => {
   }
 
   .rv-motion-toggle.is-playing {
-    border-color: rgb(52 211 153 / 0.65);
+    border-color: rgb(52 211 153 / 0.55);
     color: #a7f3d0;
   }
 
   .rv-motion-dot {
-    width: 0.42rem;
-    height: 0.42rem;
+    width: 0.38rem;
+    height: 0.38rem;
     border-radius: 2px;
     background: var(--primary, #22d3ee);
     flex-shrink: 0;
@@ -2364,11 +3137,10 @@ onDestroy(() => {
 
   .rv-motion-toggle.is-playing .rv-motion-dot {
     background: #34d399;
-    box-shadow: 0 0 8px rgb(52 211 153 / 0.85);
   }
 
   .rv-chevron {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
     opacity: 0.85;
   }
 
@@ -2392,6 +3164,7 @@ onDestroy(() => {
     height: clamp(340px, 50vw, 500px);
     background: radial-gradient(circle at 50% 42%, #0e1f29 0%, #070f14 74%);
     user-select: none;
+    overflow: hidden;
   }
 
   .robot-viewer.is-compact .rv-stage {
@@ -2406,174 +3179,105 @@ onDestroy(() => {
     touch-action: none;
   }
 
-  .rv-canvas.is-scroll-passthrough {
-    touch-action: pan-y !important;
-    pointer-events: none;
-    cursor: default;
+  .rv-canvas.is-pan-mode {
+    cursor: move;
   }
 
-  @media (pointer: coarse) {
-    .rv-canvas:not(.is-touch-interactive) {
-      touch-action: pan-y;
-      pointer-events: none;
-    }
+  .rv-canvas.is-scroll-passthrough {
+    touch-action: pan-y;
+    pointer-events: none;
+    cursor: default;
   }
 
   .rv-canvas:active {
     cursor: grabbing;
   }
 
-  .rv-hud-top-left,
-  .rv-camera-bar {
+  /* Compact Translucent Icon HUD Clusters */
+  .rv-hud-cluster {
     position: absolute;
-    top: 0.65rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0.2rem;
+    border-radius: var(--radius-control, 0.25rem);
+    background: rgb(6 11 15 / 0.56);
+    border: 1px solid rgb(255 255 255 / 0.1);
     z-index: 3;
   }
 
   .rv-hud-top-left {
-    left: 0.7rem;
+    top: 0.6rem;
+    left: 0.65rem;
+  }
+
+  .rv-hud-top-right {
+    top: 0.6rem;
+    right: 0.65rem;
   }
 
   .rv-camera-bar {
-    right: 0.7rem;
-    justify-content: flex-end;
+    bottom: 0.6rem;
+    right: 0.65rem;
   }
 
-  .rv-touch-toggle {
-    position: absolute;
-    left: 50%;
-    bottom: 0.65rem;
-    transform: translateX(-50%);
-    min-height: 2.25rem;
-    padding: 0.4rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 750;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    color: #e0f2fe;
-    background: rgb(8 20 28 / 0.86);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgb(56 189 248 / 0.55);
-    box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
-    cursor: pointer;
-    z-index: 3;
-  }
-
-  .rv-touch-toggle.is-active {
-    color: #061015;
-    background: #38bdf8;
-    border-color: #7dd3fc;
-  }
-
-  .rv-chip {
-    padding: 0.27rem 0.54rem;
-    border-radius: var(--radius-control, 0.25rem);
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.01em;
+  .rv-icon-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 3px;
     color: rgb(203 213 225 / 0.8);
-    background: rgb(6 11 15 / 0.86);
-    border: 1px solid rgb(255 255 255 / 0.11);
+    background: transparent;
+    border: 1px solid transparent;
     cursor: pointer;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    transition: color 130ms ease, background-color 130ms ease, border-color 130ms ease;
+    flex-shrink: 0;
   }
 
-  .rv-chip:hover {
+  .rv-icon-btn:hover {
     color: #f8fafc;
-    border-color: var(--hairline-accent, rgb(255 255 255 / 0.25));
-    background: rgb(11 20 27 / 0.94);
+    background: rgb(255 255 255 / 0.08);
+    border-color: rgb(255 255 255 / 0.14);
   }
 
-  .rv-chip.is-active {
+  .rv-icon-btn.is-active {
     color: var(--primary, #22d3ee);
-    font-weight: 600;
-    border-color: color-mix(in srgb, var(--primary, #22d3ee) 42%, transparent);
-    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, rgb(6 11 15 / 0.92));
+    background: color-mix(in srgb, var(--primary, #22d3ee) 16%, rgb(6 11 15 / 0.85));
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 40%, transparent);
+  }
+
+  .rv-icon-btn:focus-visible {
+    outline: 2px solid var(--primary, #22d3ee);
+    outline-offset: 1px;
+  }
+
+  .rv-icon {
+    width: 0.98rem;
+    height: 0.98rem;
+    flex-shrink: 0;
   }
 
   .rv-hud-sep {
     width: 1px;
-    height: 1.2rem;
-    align-self: center;
-    margin: 0 0.1rem;
-    background: rgb(255 255 255 / 0.12);
+    height: 1.15rem;
+    margin: 0 0.08rem;
+    background: rgb(255 255 255 / 0.14);
   }
 
   .rv-explode-slider {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.22rem 0.52rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 15 / 0.9);
-    border: 1px solid color-mix(in srgb, var(--primary, #22d3ee) 32%, transparent);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.68rem;
-    color: var(--primary, #22d3ee);
+    padding: 0 0.35rem;
   }
 
   .rv-explode-slider input[type='range'] {
-    width: 5.5rem;
+    width: 4.4rem;
     height: 4px;
     accent-color: var(--primary, #22d3ee);
     cursor: pointer;
-  }
-
-  .rv-zoom-btn {
-    padding: 0.27rem 0.5rem;
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.82rem;
-    line-height: 1;
-  }
-
-  .rv-env-bar {
-    position: absolute;
-    left: 0.7rem;
-    bottom: 0.6rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.28rem;
-    z-index: 3;
-  }
-
-  .rv-env-label {
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.64rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: rgb(148 163 184 / 0.8);
-    padding: 0.24rem 0.4rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 15 / 0.82);
-    border: 1px solid rgb(255 255 255 / 0.08);
-  }
-
-  .rv-env-loading {
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.66rem;
-    color: var(--primary, #22d3ee);
-    padding: 0 0.3rem;
-  }
-
-  .rv-hint {
-    position: absolute;
-    right: 0.7rem;
-    bottom: 0.6rem;
-    padding: 0.24rem 0.52rem;
-    border-radius: var(--radius-control, 0.25rem);
-    background: rgb(6 11 15 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.07);
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.65rem;
-    color: rgb(148 163 184 / 0.78);
-    pointer-events: none;
-    z-index: 2;
   }
 
   .rv-overlay {
@@ -2584,9 +3288,8 @@ onDestroy(() => {
     justify-content: center;
     gap: 0.6rem;
     background: rgb(7 15 20 / 0.74);
-    backdrop-filter: blur(4px);
     font-size: 0.84rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #e2e8f0;
     z-index: 4;
   }
@@ -2638,8 +3341,9 @@ onDestroy(() => {
 
   .rv-md-eyebrow {
     display: block;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
     font-size: 0.62rem;
-    font-weight: 750;
+    font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
     color: #38bdf8;
@@ -2648,7 +3352,7 @@ onDestroy(() => {
   .rv-md-title {
     margin: 0.08rem 0 0;
     font-size: 0.88rem;
-    font-weight: 750;
+    font-weight: 650;
     color: #f8fafc;
   }
 
@@ -2658,7 +3362,7 @@ onDestroy(() => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 0.38rem;
+    border-radius: 0.3rem;
     font-size: 0.8rem;
     color: #94a3b8;
     background: rgb(255 255 255 / 0.05);
@@ -2688,10 +3392,11 @@ onDestroy(() => {
 
   .rv-md-v3-badge {
     align-self: flex-start;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    font-size: 0.66rem;
-    font-weight: 750;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.64rem;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
     color: #fde68a;
@@ -2710,9 +3415,9 @@ onDestroy(() => {
     display: block;
     box-sizing: border-box;
     padding: 0.52rem 0.75rem;
-    border-radius: 0.45rem;
+    border-radius: 0.35rem;
     font-size: 0.76rem;
-    font-weight: 750;
+    font-weight: 650;
     text-align: left;
     text-decoration: none;
     color: #061015;
@@ -2744,7 +3449,7 @@ onDestroy(() => {
 
   .rv-md-sublabel {
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #94a3b8;
     margin-right: 0.15rem;
   }
@@ -2752,9 +3457,9 @@ onDestroy(() => {
   .rv-md-lineup-target button,
   .rv-md-speed-chip {
     padding: 0.22rem 0.52rem;
-    border-radius: 0.34rem;
+    border-radius: 0.28rem;
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #cbd5e1;
     background: rgb(255 255 255 / 0.05);
     border: 1px solid rgb(255 255 255 / 0.1);
@@ -2786,9 +3491,9 @@ onDestroy(() => {
 
   .rv-md-play-btn {
     padding: 0.32rem 0.65rem;
-    border-radius: 0.38rem;
+    border-radius: 0.3rem;
     font-size: 0.73rem;
-    font-weight: 750;
+    font-weight: 650;
     color: #05130d;
     background: #34d399;
     border: 0;
@@ -2808,9 +3513,9 @@ onDestroy(() => {
 
   .rv-md-util-btn {
     padding: 0.3rem 0.5rem;
-    border-radius: 0.38rem;
+    border-radius: 0.3rem;
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #cbd5e1;
     background: rgb(255 255 255 / 0.05);
     border: 1px solid rgb(255 255 255 / 0.12);
@@ -2838,7 +3543,7 @@ onDestroy(() => {
   }
 
   .rv-md-time {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
     font-size: 0.66rem;
     color: #94a3b8;
     white-space: nowrap;
@@ -2867,9 +3572,9 @@ onDestroy(() => {
 
   .rv-md-tabs button {
     padding: 0.24rem 0.46rem;
-    border-radius: 0.34rem;
+    border-radius: 0.28rem;
     font-size: 0.68rem;
-    font-weight: 700;
+    font-weight: 600;
     color: #94a3b8;
     background: rgb(255 255 255 / 0.04);
     border: 1px solid transparent;
@@ -2889,7 +3594,7 @@ onDestroy(() => {
   .rv-md-search {
     width: 100%;
     padding: 0.34rem 0.55rem;
-    border-radius: 0.38rem;
+    border-radius: 0.3rem;
     font-size: 0.74rem;
     color: #f1f5f9;
     background: #050b0f;
@@ -2935,9 +3640,9 @@ onDestroy(() => {
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.14rem;
-    min-height: 2.55rem;
+    min-height: 2.5rem;
     padding: 0.38rem 0.5rem;
-    border-radius: 0.42rem;
+    border-radius: 0.34rem;
     text-align: left;
     color: #e2e8f0;
     background: rgb(255 255 255 / 0.04);
@@ -2959,7 +3664,7 @@ onDestroy(() => {
 
   .rv-clip-name {
     font-size: 0.73rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
     display: flex;
     align-items: center;
@@ -2972,7 +3677,7 @@ onDestroy(() => {
   }
 
   .rv-clip-meta {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
     font-size: 0.62rem;
     color: #94a3b8;
   }
@@ -2992,12 +3697,14 @@ onDestroy(() => {
     display: flex;
     flex-wrap: wrap;
     gap: 0.55rem 1.35rem;
+    min-width: 0;
   }
 
   .rv-spec-label {
     display: block;
-    font-size: 0.65rem;
-    font-weight: 700;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.64rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: #64748b;
@@ -3006,7 +3713,7 @@ onDestroy(() => {
   .rv-spec-val {
     display: block;
     font-size: 0.8rem;
-    font-weight: 650;
+    font-weight: 600;
     color: #e2e8f0;
   }
 
@@ -3015,7 +3722,7 @@ onDestroy(() => {
     flex-wrap: wrap;
     gap: 0.75rem;
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .rv-links a,
@@ -3063,67 +3770,57 @@ onDestroy(() => {
 
   @media (max-width: 680px) {
     .rv-topbar {
-      padding: 0.7rem 0.85rem;
+      padding: 0.6rem 0.75rem;
+      gap: 0.45rem;
     }
     .rv-topbar-actions {
       width: 100%;
+      justify-content: space-between;
     }
     .rv-segmented {
-      width: 100%;
+      flex: 1;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .rv-segmented button {
-      min-height: 2.25rem;
-      padding: 0.38rem 0.35rem;
-      font-size: 0.78rem;
+      min-height: 2.05rem;
+      padding: 0.25rem 0.3rem;
       text-align: center;
     }
     .rv-motion-toggle {
-      width: 100%;
-      min-height: 2.35rem;
-      justify-content: center;
+      height: 2.2rem;
+      padding: 0 0.58rem;
+    }
+    .rv-motion-label {
+      display: none;
     }
     .rv-hud-top-left {
-      top: 0.55rem;
-      left: 0.55rem;
-      right: 0.55rem;
+      top: 0.45rem;
+      left: 0.45rem;
     }
-    .rv-chip {
-      min-height: 2.25rem;
-      padding: 0.36rem 0.68rem;
-      font-size: 0.76rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
+    .rv-hud-top-right {
+      top: 0.45rem;
+      right: 0.45rem;
+    }
+    .rv-camera-bar {
+      bottom: 0.45rem;
+      right: 0.45rem;
+    }
+    .rv-icon-btn {
+      width: 2.05rem;
+      height: 2.05rem;
     }
     .rv-zoom-btn {
       display: none;
     }
-    .rv-camera-bar {
-      position: static;
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 0.3rem;
-      padding: 0.48rem 0.65rem;
-      background: #081218;
-      border-top: 1px solid rgb(255 255 255 / 0.08);
-    }
-    .rv-camera-bar .rv-chip {
-      padding: 0.36rem 0.2rem;
-      font-size: 0.73rem;
-      min-width: 0;
+    .rv-explode-slider input[type='range'] {
+      width: 3.3rem;
     }
     .rv-md-play-btn,
     .rv-md-util-btn,
     .rv-md-tabs button,
     .rv-md-speed-chip {
       min-height: 2.1rem;
-    }
-    .rv-hint,
-    .rv-lineup-legend {
-      display: none;
     }
   }
 </style>
