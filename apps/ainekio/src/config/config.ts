@@ -77,6 +77,28 @@ export const navBarConfig: NavBarConfig = {
     },
     { name: 'Journal', url: '/updates/' },
     { name: 'Gallery', url: '/gallery/' },
+    {
+      name: '★ GitHub',
+      url: 'https://github.com/Greg-Aster/Ainekio-bot',
+      external: true,
+      dropdown: [
+        {
+          name: '★ Ainekio-bot (Hardware & Sim)',
+          url: 'https://github.com/Greg-Aster/Ainekio-bot',
+          external: true,
+        },
+        {
+          name: '★ ainekio-os (Local AI Mind)',
+          url: 'https://github.com/Greg-Aster/ainekio-os',
+          external: true,
+        },
+        {
+          name: '★ ainekio-engine (3D Engine)',
+          url: 'https://github.com/Greg-Aster/ainekio-engine',
+          external: true,
+        },
+      ],
+    },
   ],
 }
 
