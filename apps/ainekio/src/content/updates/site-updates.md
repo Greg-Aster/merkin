@@ -10,77 +10,77 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Beefed-up V2/V3/V1 leg engineering ('Don't Skip Leg Day, Bro') + Ainekio OS 47→23 node workflow & 99.7% KV-cache autonomy refactor"
-  location: "Active V2 'Kanzagroth' & V1 clock-spring reaper legs · V3 rotating crawler ankles · Ainekio OS 23-graph native tool loop (6.56 GiB VRAM)"
+  status: "Reinforced legs across V1, V2, and V3, plus a streamlined Ainekio OS autonomy loop."
+  location: "V1, V2 Kanzagroth, V3 Killdozer & Ainekio OS"
   updated: 2026-11-28
-  mileage: "Beefier V2 Study A · V3 rotating ankle · V1 stationary-servo clock-springs · 47→23 graphs · 99.7% KV cache"
-  section: "Reinforcing V2 Kanzagroth's Study A legs & cogged boots to stop rear-leg sag/stalls, testing V3's leg-coupled rotating crawler ankle, and finalizing V1's stationary-servo 4-leg clock-spring reaper legs—paired with refactoring Ainekio OS from 47 to 23 cognitive graphs with a 99.7% KV-cached native GGUF tool loop and prompt-free 0.8B Q8_0 LoRAs"
-  nextStop: "Run physical B4 floor qualification on V2 Kanzagroth (10× 2 m obstacle approaches, 10× occlusion reacquisition trials, and unattended Full Auto floor sessions)."
-  note: "Over November 26–28, hardware and autonomous cognition advanced in lockstep across two major updates. Mechanically ('Don't Skip Leg Day, Bro'), V2 Kanzagroth's Study A (28/16/31/37 mm) leg assembly gained a beefier boxed 7.1 mm Part_023 carrier and 8.6 mm Part_022 cogged outer boot to eliminate rear-leg sagging and MG90S stalls under the 2S power bay; V3 introduced an experimental 1:1 double-parallelogram rotating crawler ankle (±27.5° with dual PETG bow-spring dampers) for flat-footed walking stability; and V1's reaper leg mounted the knee servo stationarily inside the R2V10 upper arm so only the 4.5 g blade swings and only one hip pivot moves the wire—protected on all four corners by enclosed 4-wire clock-springs. On the mind side, Ainekio OS refactored 47 sprawling node workflows down to 23 (-50.4% nodes), replacing the 4-model cold-prefill 'telephone game' with a 15-node two-speed companion graph and native GGUF tool loop hitting 99.69%–99.73% llama.cpp KV-cache reuse, running 4 prompt-free 0.8B Q8_0 LoRAs alongside 32K Qwen3.5-9B + dynamic Persona LoRA in 6.56 GiB total VRAM, with O(N) SQLite checkpoints and 3D OWLv2 + MoGe-2 spatial affordances."
+  mileage: "Stronger V2 legs · V3 self-leveling ankles · V1 clock-spring arms · Streamlined Ainekio OS"
+  section: "Reinforcing legs across V1, V2 Kanzagroth, and V3 Killdozer while streamlining Ainekio OS into fewer workflows with fast local tool loops."
+  nextStop: "Run extended floor walking, obstacle, and unattended autonomy trials on V2 Kanzagroth."
+  note: "Recent work focused on mechanical reliability across all three robots—stiffer rear legs for V2 Kanzagroth, self-leveling crawler ankles for V3 Killdozer, and stationary-servo clock-spring arms for V1. On the software side, Ainekio OS was cut in half from 47 to 23 workflows with a faster KV-cached local tool loop."
   areas:
-    - label: "Leg Day: V2 · V3 · V1"
-      status: "Beefed-up V2 · V3 rotating ankle · V1 4-leg clock-springs"
-      detail: "Reinforced V2's 28/16/31/37 mm Study A carrier (7.1 mm) and cogged boot (8.6 mm) to cure rear-leg sag/stalls; added V3's experimental 1:1 rotating crawler ankle (<=0.27° level error); and fixed V1's knee servo stationarily inside R2V10 with 4× enclosed hip clock-springs."
-    - label: "Node Workflows (47 → 23)"
-      status: "15-node environment-mode + 99.7% KV-cache tool loop"
-      detail: "Consolidated 47 cognitive graphs to 23 (-50.4% nodes), unifying multi-step autonomy around 6 capability-gated native tools, visible two-stage Dev/Prod TTS Output nodes, O(N) chunked SQLite checkpoints (-78.7% queue churn), and ./bin/audit check guardrails."
-    - label: "6.56 GiB LoRA & 3D Vision"
-      status: "0.8B Q8_0 (4× :0 LoRAs) + 9B 32K + MoGe-2 affordances"
-      detail: "Co-resident Qwen3.5-0.8B Q8_0 (triage v36 99.1%, task v35b -68% prompt tokens, freestyle, tool-loop v1 12/12 rollouts) + Qwen3.5-9B (32K ctx + dynamic Persona LoRA) in 6.56 GiB VRAM, backed by OWLv2 + MoGe-2 3D affordances and 1.2 s target coasting."
+    - label: "Hardware Legs (V1 · V2 · V3)"
+      status: "Stronger V2 · V3 ankles · V1 clock-springs"
+      detail: "Reinforced V2 Kanzagroth's carrier and boot to stop rear-leg stalls, tested self-leveling ankles on V3 Killdozer, and finished V1's enclosed leg wiring."
+    - label: "Ainekio OS Autonomy"
+      status: "23 streamlined workflows & cached tool loop"
+      detail: "Consolidated 47 workflows down to 23, replaced multi-model cold prefills with a fast cached tool loop, and simplified checkpoint storage."
+    - label: "Local Models & Vision"
+      status: "Compact dual-model stack + 3D spatial vision"
+      detail: "Co-hosted lightweight specialist adapters alongside the main local model in 6.56 GiB VRAM, paired with depth-aware object detection."
 entries:
-  - title: "Cutting the Telephone Game: refactoring Ainekio OS from 47 to 23 node workflows, 99.7% KV-cached autonomous loops, and prompt-free 0.8B specialists"
+  - title: "Cutting the Telephone Game: streamlining Ainekio OS autonomy"
     date: 2026-11-28
-    location: "Ainekio OS (23 cognitive graphs, llama.cpp :8080 KV cache, ExecutionStore) & Body Control (MoGe-2 + OWLv2 affordances)"
-    mileage: "47 → 23 graphs (-50.4% nodes) · 99.7% KV reuse · 6.56 GiB dual-model LoRAs · O(N) SQLite checkpoints"
-    summary: "Consolidating 47 Ainekio OS cognitive graphs down to 23 (-50.4% nodes, -52.2% edges); replacing the 43-node cold-prefill 'telephone game' with a 15-node two-speed native GGUF tool loop achieving 99.69%–99.73% llama.cpp slot KV-cache reuse; co-hosting quantized Qwen3.5-0.8B Q8_0 (4 prompt-free :0 LoRAs) and 32K Qwen3.5-9B (+ dynamic Persona LoRA) in 6.56 GiB VRAM; and hardening Semi/Full autonomy, O(N) chunked SQLite checkpoints, and 3D OWLv2 + MoGe-2 spatial affordances."
+    location: "Ainekio OS & Body Control"
+    mileage: "47 → 23 workflows · KV-cached tool loop · 3D vision affordances"
+    summary: "Consolidated Ainekio OS workflows in half, moved autonomous tool calls onto a KV-cached loop, and tightened local model memory usage."
     url: "/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/"
-  - title: "Don't Skip Leg Day, Bro: beefier V2 Kanzagroth linkages, V3's experimental rotating crawler ankle, and V1's stationary-servo clock-spring reaper leg"
+  - title: "Don't Skip Leg Day, Bro: stronger legs across V1, V2, and V3"
     date: 2026-11-27
-    location: "Physical V2 'Kanzagroth' bench prints (STL/black/redleg) & v3-2.blend (Scenes 'v2 - Concept Shell', 'v3', and 'v1')"
-    mileage: "Beefier V2 Study A (7.1 mm carrier / 8.6 mm boot) · V3 ±27.5° rotating ankle · V1 4.5 g blade & 4× clock-springs"
-    summary: "Reinforcing V2 Kanzagroth's Study A (28/16/31/37 mm) leg with a stiffer boxed Part_023 carrier and heavier Part_022 cogged outer boot to eliminate rear-leg sagging and MG90S stalls; testing an experimental leg-coupled 1:1 double-parallelogram rotating crawler ankle with PETG bow-spring dampers on V3; and redesigning V1's reaper leg with a stationary upper-arm knee servo (4.5 g swinging blade), a single wire-moving pivot, and enclosed 4-wire clock-springs on all four legs."
+    location: "V1, V2 Kanzagroth & V3 Killdozer hardware"
+    mileage: "Stiffer V2 legs · V3 rotating crawler ankle · V1 clock-spring arms"
+    summary: "Reinforced V2 Kanzagroth's linkages to prevent rear-leg stalls, tested self-leveling crawler ankles on V3 Killdozer, and finished V1's clock-spring leg routing."
     url: "/posts/2026-11-28-dont-skip-leg-day-bro/"
-  - title: "From Berkowitz to Kanzagroth: V2 Study A leg geometry, Crimson Scout chassis redesign, stabilizing neural gait/pose, and tackling full autonomy"
+  - title: "From Berkowitz to Kanzagroth: redesigning Ainekio V2"
     date: 2026-11-25
-    location: "V2 'Kanzagroth' CAD & OTA firmware (0.8.159-p4-studya-v20), simulator.ainek.io, ainek.io 3D studio & Ainekio OS Full Auto"
-    mileage: "V2 Berkowitz → Kanzagroth · 28/16/31/37 mm Study A · MicroDuck v20 (2.61× E2E speed) · Full PBR 3D sim · Full Autonomy push"
-    summary: "Evolving Ainekio V2 from 'Berkowitz' (35/20/28/38 mm) into 'Kanzagroth' (Study A 28/16/31/37 mm inverted-leverage linkage, cogged Part_022 boots, Crimson Scout oxblood/graphite/ivory carapace, and raised ST7789 visor); training and OTA-flashing microduck-v20-studya-p4 (2.61× faster Body Control walking) and updating both simulator.ainek.io and ainek.io's 3D viewer with full PBR colors; and pivoting late-night engineering onto the full autonomous system."
+    location: "V2 Kanzagroth hardware & 3D simulator"
+    mileage: "New Study A legs · Crimson Scout shell · Faster neural walking"
+    summary: "Rebuilt V2 with higher-leverage four-bar legs and a new multi-plate shell, shipped a faster walking policy, and updated the browser simulator."
     url: "/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/"
-  - title: "Unified ESP32-P4 firmware (V1·V2·V3), all three robots & PeerJS multiplayer on simulator.ainek.io, V3 Cyclops optic & auto-calibration"
+  - title: "Unified ESP32-P4 firmware and multiplayer 3D simulator"
     date: 2026-11-23
-    location: "Unified ESP32-P4 firmware, simulator.ainek.io (V1/V2/V3 + multiplayer), Body Control, Ainekio OS & @ainekio/engine"
-    mileage: "V1/V2/V3 in simulator · PeerJS multiplayer · 19 m Robotics Lab · V3 Cyclops & self-leveling ankles · Auto-calibration"
-    summary: "Unifying V1, V2, and V3 inside a single ESP32-P4 firmware tree and live 500 Hz MuJoCo WASM simulator at simulator.ainek.io; training V1 and V3 MicroDuck + NeuralPose policies; adding V3's DS3225 PRO self-leveling double-parallelogram crawler feet and panoramic ILI9341 Cyclops face; launching PeerJS multiplayer, the 19 m Robotics Lab obstacle course, and @ainekio/engine v0.1.0; and shipping Body Control automated servo calibration, the Virtual Simulation Manager, and zero-pinning Ainekio OS auto-following."
+    location: "Firmware, simulator.ainek.io & Body Control"
+    mileage: "V1/V2/V3 in browser sim · PeerJS multiplayer · Auto-calibration"
+    summary: "Unified V1, V2, and V3 under one ESP32-P4 firmware tree, launched multiplayer rooms in the browser simulator, and added automatic servo calibration."
     url: "/posts/2026-11-23-unified-p4-firmware-v1-v3-simulator-multiplayer-and-auto-calibration/"
-  - title: "V1 clock-spring arms, hunting phantom leg jams (NeuralPose v8), V3 Option A-1 legs, and the live simulator.ainek.io 3D web simulator"
+  - title: "V1 clock-spring arms, fixing phantom jams, V3 Option A-1 legs, and live browser simulator"
     date: 2026-11-20
-    location: "V1 & V3 CAD (v3-2.blend), V2 firmware/NeuralPose v8, and live simulator.ainek.io alpha"
-    mileage: "simulator.ainek.io live alpha (6 worlds) · V1 4-wire clock-springs · NeuralPose v8 (0 phantom stalls) · V3 Option A-1 (+120% lift)"
-    summary: "Redesigning Ainekio V1 around vertical-knee R2V10 arms and concentric under-arm 4-wire clock-springs; tracing and resolving seven interacting causes of phantom leg jams across ESP32-P4 firmware and four iterations of NeuralPose (v5→v8-calibrated + 50 Hz NeuralPosePresence); rescaling Ainekio V3 onto the Option A-1 compact 5-link pantograph (+120% lift, 0.93:1 dual-servo balance); and launching the live standalone browser 3D simulator alpha at simulator.ainek.io (evolved from game.megameal) across 6 worlds including Yggdrasil."
+    location: "V1 & V3 CAD, V2 firmware, and simulator.ainek.io"
+    mileage: "Browser simulator alpha · V1 clock-springs · Phantom jam fix · V3 Option A-1"
+    summary: "Redesigned V1 around vertical-knee clock-spring arms, traced and eliminated phantom leg stalls on V2, updated V3 Killdozer to compact Option A-1 legs, and launched the browser 3D simulator alpha."
     url: "/posts/2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim/"
-  - title: "V1 ESP32-P4 CAD revisit, NeuralPose v5 adaptive recovery, V3 motion transfer, and interactive 3D studio"
+  - title: "Modernizing V1 for ESP32-P4, adaptive pose recovery, and interactive 3D studio"
     date: 2026-11-18
-    location: "Modernized V1 CAD, physical V2 floor tests, 608-mesh V3 CAD, Ainekio OS, and 3D viewer"
-    mileage: "NeuralPose v5 + 2,322 Freestyle rows · V1 P4/683ZZ CAD & 59 OLED faces · 608-mesh V3 + 1:1 3D studio"
-    summary: "Modernizing Ainekio V1's Blender CAD around ESP32-P4, 4th-wire servos, 683ZZ bearings, coaxial torsion wiring, and 59 derived OLED faces; training NeuralPose v5-adaptive, a 2,322-row Freestyle LoRA, retrained 20 Hz Living Presence, and v26 specialist LoRAs with physical V2 floor capability videos; detailing V3 to 608 meshes with a 47-motion cross-body transfer study; and launching the interactive Three.js 1:1 3D CAD viewer."
+    location: "V1 CAD, physical V2 floor tests, V3 Killdozer CAD & 3D studio"
+    mileage: "V1 P4 redesign · Adaptive recovery · V3 motion-transfer study · 3D web viewer"
+    summary: "Updated V1's CAD for ESP32-P4 and 4th-wire feedback, trained adaptive pose recovery for V2, studied why gaits don't transfer directly to V3 Killdozer, and launched the 3D CAD viewer."
     url: "/posts/2026-11-18-v1-p4-revisit-neuralpose-v5-and-3d-cad/"
-  - title: "Cockpit live stream, 3-system neural motion, per-joint I²t jam fuse, and V3 armored CAD"
+  - title: 'Cockpit live stream, three-system neural motion, thermal jam fuse, and V3 "Killdozer" CAD'
     date: 2026-11-16
-    location: "Ainekio Cockpit, V2 firmware/RL, Ainekio OS, and Blender V3"
-    mileage: "3 neural controllers · 8–10 s I²t thermal fuse · 293-mesh V3 armored CAD"
-    summary: "Adding a translucent 7-graph Ainekio OS live stream and Tap-to-Talk to Cockpit, expanding motor control into System 1 (MicroDuck v18/v19 + RISC-V PIE fixes), System 2 (NeuralPose + 1,812-example Freestyle), and System 3 (20 Hz Living Presence), building a 3-tier jam & per-joint I²t thermal fuse, adding 8-sector single-hop Embodied Curiosity, and redesigning V3 into a heavy-equipment armored DS3235 quadruped in Blender."
+    location: "Body Control Cockpit, V2 firmware, Ainekio OS & V3 Killdozer"
+    mileage: "3-system neural control · Per-joint thermal fuse · V3 Killdozer CAD"
+    summary: 'Added a live AI stream overlay and Tap-to-Talk to Cockpit, split motion into three neural controllers, built a per-joint thermal jam fuse, and redesigned V3 "Killdozer" in Blender.'
     url: "/posts/2026-11-16-cockpit-stream-jam-fuse-and-v3-armor/"
   - title: "On-chip ESP32-P4 neural walking, Cockpit HUD, and Ainekio OS"
     date: 2026-11-11
     location: "V2 ESP32-P4 quadruped, Body Control Cockpit, and Ainekio OS"
-    mileage: "107.8 KB L2-cached gait · 30 updated STLs · Greg-Aster/ainekio-os"
-    summary: "Distilling the 50 Hz walking network down to 107.8 KB so it runs natively inside the ESP32-P4's L2 cache without Wi-Fi latency, testing wood-to-carpet seam RL policies, redesigning the rear 2S Keeper Bridge, adding a live camera Cockpit HUD, and consolidating the software mind as Ainekio OS."
+    mileage: "On-chip neural gait · Updated V2 shell · Cockpit HUD · Ainekio OS"
+    summary: "Distilled the walking network to run natively inside the ESP32-P4 without Wi-Fi latency, added the live camera Cockpit HUD, and consolidated the software mind as Ainekio OS."
     url: "/posts/2026-11-11-on-chip-neural-gait-and-ainekio-os/"
-  - title: "First real-life neural walking on carpet, 200M-step RL debugging, and 59 LCD faces"
+  - title: "First real-life neural walking on carpet, RL debugging, and 59 LCD faces"
     date: 2026-11-06
-    location: "Physical V2 prototype, MuJoCo/MJX training, and companion mind"
-    mileage: "Physical carpet walk · centered 200M-step stride · 59 LCD faces"
-    summary: "First physical neural-network walking run on the 650 g V2 robot after diagnosing and fixing 'tiny-hop' and 'scootybooty' reverse-dragging RL failure modes, paired with onboard camera carpet trials and an updated 59-expression LCD face sheet."
+    location: "Physical V2 prototype, simulation training, and companion mind"
+    mileage: "Physical carpet walk · Fixed reverse-dragging gait · 59 LCD faces"
+    summary: "First physical neural-network walking run on V2 after fixing reverse-dragging failure modes in simulation, paired with onboard camera carpet trials and 59 LCD expressions."
     url: "/posts/2026-11-06-carpet-trials-rl-and-big-brother/"
   - title: "Teaching Ainekio to walk: imitation, turns, and the 650 g shell"
     date: 2026-11-01
@@ -130,11 +130,11 @@ entries:
     mileage: "First untethered V2 walk · procedural LCD faces · quick chat vs tasks"
     summary: "The lightened twelve-servo V2 prototype stands and walks untethered on its MG90S legs for the first time, debuting the procedural wide-screen LCD face and separating quick conversation from longer physical tasks."
     url: "/posts/2026-10-08-standing-walking/"
-  - title: "Lighter 2S battery rebuild, compact 35/20/28/38/55 mm linkage, and steering"
+  - title: "Lighter 2S battery rebuild, compact four-bar linkage, and steering"
     date: 2026-10-06
     location: "V2 weight-loss rebuild, four-bar geometry, and steering controller"
     mileage: "Dropped heavy USB power bank · compact four-bar leg · live steering"
-    summary: "After an overweight USB power-bank build failed to stand up, V2 pivots to light 2S cells and a tighter 35/20/28/38/55 mm four-bar linkage across all 23 motions with continuous steering."
+    summary: "After an overweight USB power-bank build failed to stand up, V2 pivoted to lighter 2S cells and a tighter four-bar leg linkage with continuous steering."
     url: "/posts/2026-10-06-compact-linkage/"
   - title: "Radxa Dragon Q6A onboard SBC study and newest-frame camera loop"
     date: 2026-09-30
@@ -188,6 +188,6 @@ entries:
 
 # About the build journal
 
-These dated workbench entries cover ongoing development across the active eight-servo **Ainekio V1** quadruped (`ESP32-S3` floor build & unified `ESP32-P4` clock-spring / direct 8-ch ADC upgrade), the active `650 g` twelve-servo **Ainekio V2** floor robot, the armored `DS3225 PRO` **Ainekio V3** (Option A-1 self-leveling ankles, panoramic Cyclops optic & trained RL live in [`simulator.ainek.io`](https://simulator.ainek.io/), physical print pending), and [Ainekio OS](https://github.com/Greg-Aster/ainekio-os).
+These dated entries record workbench milestones across Ainekio V1, V2 "Kanzagroth", V3 "Killdozer", and Ainekio OS as they happened.
 
-If you want a high-level picture before reading individual bench logs, start with the [System Overview](/posts/project-overview/), [What Ainekio Can Do](/posts/what-ainekio-can-do/), [How Does Ainekio Stack Up?](/posts/how-does-ainekio-stack-up/), [Ainekio V1 Guide](/posts/ainekio-v1/), or [Ainekio OS Guide](/posts/ainekio-os/). Pre-hardware planning drafts from July 2026 remain preserved in [July 2026 Early Planning Notes](/posts/v1-original-posts/).
+For current evergreen documentation, browse the [Reference Library](/archive/). Early July 2026 planning notes remain archived in [July 2026 Early Planning Notes](/posts/v1-original-posts/).

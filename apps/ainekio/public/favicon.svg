@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <!-- Faceted obsidian visor housing -->
+  <path d="M14 4H50L60 14V50L50 60H14L4 50V14Z" fill="#071017" stroke="#1e3c4a" stroke-width="2.5"/>
+  <!-- Inner dark screen -->
+  <path d="M16 14H48L54 20V44L48 50H16L10 44V20Z" fill="#03070b" stroke="#132631" stroke-width="1.2"/>
+  <!-- Signature glowing cyan (( •  • )) eyes -->
+  <g filter="url(#glow)">
+    <path d="M12.2 22.8A18 18 0 0 0 11.2 33.2" stroke="#22d3ee" stroke-opacity="0.78" stroke-width="2" stroke-linecap="round"/>
+    <path d="M18.4 21.2A14.5 14.5 0 0 0 18.4 42.8" stroke="#38e8ff" stroke-width="3.2" stroke-linecap="round"/>
+    <circle cx="25.2" cy="32" r="2.9" fill="#ecfeff"/>
+    <circle cx="38.8" cy="32" r="2.9" fill="#ecfeff"/>
+    <path d="M45.6 21.2A14.5 14.5 0 0 1 45.6 42.8" stroke="#38e8ff" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M51.8 22.8A18 18 0 0 1 52.8 33.2" stroke="#22d3ee" stroke-opacity="0.78" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -9,14 +9,11 @@ const about = await getEntry('spec', 'about')
 if (!about) throw new Error("About content not found in 'spec/about'")
 
 const { Content, headings } = await about.render()
-const quickFacts = [
-  { label: 'Active frame', value: 'V2 · 650 g · 3D-printed PLA/PETG' },
-  { label: 'Actuators', value: '12 × 4th-wire feedback MG90S' },
-  { label: 'Onboard MCU', value: 'Waveshare ESP32-P4-WIFI6' },
-  { label: 'Locomotion', value: '50 Hz L2-cached int8 neural policy' },
-  { label: '3D Web Simulator', value: 'simulator.ainek.io · V1/V2/V3 + Multiplayer' },
-  { label: 'Face & camera', value: '1.9" ST7789 (59 faces) · OV5647' },
-  { label: 'Companion OS', value: 'Ainekio OS · Local memory & voice' },
+const projectFacts = [
+  { label: 'Builder', value: 'Greg the Mechanic (@Greg-Aster)' },
+  { label: 'Code license', value: 'PolyForm Noncommercial 1.0.0' },
+  { label: 'Hardware & CAD', value: 'CC BY-NC-SA 4.0' },
+  { label: 'Contact', value: 'greg@ainek.io' },
 ]
 ---
 
@@ -46,13 +43,10 @@ const quickFacts = [
   <div class="about-shell">
     <section class="card-base about-hero">
       <div class="about-hero-copy">
-        <p class="about-eyebrow">Quadruped Hardware, Web Simulation &amp; Local AI</p>
+        <p class="about-eyebrow">About the Project</p>
         <h1>About Ainekio</h1>
         <p class="about-lead">
-          Ainekio is a family of 3D-printed four-legged robots designed in Blender—playable live in the <strong><a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">3D Web Simulator (simulator.ainek.io)</a></strong>—and paired with <strong>Ainekio OS</strong>, a local-first AI runtime for persistent episodic memory, room-audio conversation, facial expression, and bounded autonomy.
-        </p>
-        <p class="about-note">
-          The stack spans three repositories: <strong>Ainekio-bot</strong> for physical hardware, unified ESP32-P4 firmware, Body Control gateway, and MuJoCo RL locomotion; <strong>ainekio-os</strong> for the cognitive runtime; and standalone <strong>@ainekio/engine</strong> powering the live V1/V2/V3 browser simulator and PeerJS multiplayer rooms at <strong>simulator.ainek.io</strong>.
+          Ainekio is an independent robotics project by Greg the Mechanic: 3D-printed walking quadrupeds paired with Ainekio OS, a local-first AI runtime for persistent memory, voice, and physical presence.
         </p>
       </div>
       <figure class="about-hero-media">
@@ -69,7 +63,7 @@ const quickFacts = [
     </section>
 
     <section class="about-links" aria-label="Simulator, repositories and contact">
-      <a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer" class="card-base about-link-card group">
+      <a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
         <span class="about-icon about-icon-emerald"><Icon name="material-symbols:open-in-new-rounded" class="text-2xl" /></span>
         <span class="min-w-0">
           <span class="about-link-label">Live V1/V2/V3 3D Web Simulator</span>
@@ -77,15 +71,15 @@ const quickFacts = [
         </span>
         <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
       </a>
-      <a href="https://github.com/Greg-Aster/Ainekio-bot" target="_blank" rel="noreferrer" class="card-base about-link-card group">
+      <a href="https://github.com/Greg-Aster/Ainekio-bot" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
         <span class="about-icon about-icon-cyan"><Icon name="fa6-brands:github" class="text-2xl" /></span>
         <span class="min-w-0">
-          <span class="about-link-label">Hardware, firmware &amp; RL locomotion</span>
+          <span class="about-link-label">Hardware, firmware &amp; locomotion</span>
           <span class="about-link-title group-hover:text-cyan-300">Greg-Aster/Ainekio-bot</span>
         </span>
         <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
       </a>
-      <a href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noreferrer" class="card-base about-link-card group">
+      <a href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
         <span class="about-icon about-icon-amber"><Icon name="fa6-brands:github" class="text-2xl" /></span>
         <span class="min-w-0">
           <span class="about-link-label">Ainekio OS (The Mind)</span>
@@ -93,7 +87,7 @@ const quickFacts = [
         </span>
         <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
       </a>
-      <a href="https://github.com/Greg-Aster/ainekio-engine" target="_blank" rel="noreferrer" class="card-base about-link-card group">
+      <a href="https://github.com/Greg-Aster/ainekio-engine" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
         <span class="about-icon about-icon-cyan"><Icon name="fa6-brands:github" class="text-2xl" /></span>
         <span class="min-w-0">
           <span class="about-link-label">Standalone @ainekio/engine</span>
@@ -101,7 +95,7 @@ const quickFacts = [
         </span>
         <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
       </a>
-      <a href="mailto:greg@ainek.io" class="card-base about-link-card group">
+      <a href="mailto:greg@ainek.io" class="card-base2 about-link-card group">
         <span class="about-icon about-icon-emerald"><Icon name="material-symbols:mail-outline-rounded" class="text-2xl" /></span>
         <span class="min-w-0">
           <span class="about-link-label">Greg the Mechanic</span>
@@ -117,25 +111,21 @@ const quickFacts = [
         </Markdown>
       </article>
 
-      <aside class="about-rail" aria-label="Workbench quick facts">
+      <aside class="about-rail" aria-label="Project details">
         <div class="card-base about-rail-card">
-          <p class="rail-eyebrow">V2 hardware snapshot</p>
+          <p class="rail-eyebrow">Project details</p>
           <dl class="rail-facts">
-            {quickFacts.map(fact => (
+            {projectFacts.map(fact => (
               <div>
                 <dt>{fact.label}</dt>
                 <dd>{fact.value}</dd>
               </div>
             ))}
           </dl>
-          <nav class="rail-links" aria-label="Start reading">
-            <a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">Try Live 3D Simulator →</a>
-            <a href={url('/posts/gateway-and-simulator/')}>Gateway &amp; Simulator Guide →</a>
-            <a href={url('/posts/project-overview/')}>System Overview →</a>
-            <a href={url('/posts/ainekio-os/')}>Ainekio OS Architecture →</a>
-            <a href={url('/posts/how-does-ainekio-stack-up/')}>Robot Comparison →</a>
-            <a href={url('/updates/')}>Dated Build Journal →</a>
-            <a href={url('/gallery/')}>Photos, Videos &amp; Wiring →</a>
+          <nav class="rail-links" aria-label="Explore site">
+            <a href={url('/archive/')}>Reference Library →</a>
+            <a href={url('/updates/')}>Build Journal →</a>
+            <a href={url('/gallery/')}>Media Gallery →</a>
           </nav>
         </div>
       </aside>
@@ -149,7 +139,6 @@ const quickFacts = [
   .about-eyebrow, .rail-eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.73rem; font-weight: 750; color: var(--primary); }
   h1 { font-size: clamp(1.85rem, 3.2vw, 2.55rem); font-weight: 760; line-height: 1.14; margin: 0.4rem 0 0.75rem; }
   .about-lead { font-size: 1rem; line-height: 1.65; max-width: 60ch; }
-  .about-note { margin-top: 0.75rem; padding: 0.65rem 0.95rem; border-left: 3px solid var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent); border-radius: 0 0.45rem 0.45rem 0; font-size: 0.9rem; line-height: 1.58; max-width: 58ch; }
   .about-hero-media img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 0.65rem; border: 1px solid rgb(255 255 255 / 0.09); }
   .about-hero-media figcaption { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-color-muted); }
 

@@ -2,6 +2,9 @@ import type { Favicon } from '@/types/config.ts'
 
 export const defaultFavicons: Favicon[] = [
   {
+    src: '/favicon.svg',
+  },
+  {
     src: '/thumb/favicon-light-32.png',
     theme: 'light',
     sizes: '32x32',

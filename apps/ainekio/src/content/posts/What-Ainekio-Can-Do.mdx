@@ -1,15 +1,15 @@
 ---
-title: "What Ainekio Can Do: Full Capabilities Across V1, V2, V3, Simulator & Ainekio OS"
+title: "What Ainekio Can Do"
 published: 2026-11-12
-updated: 2026-11-28
-description: "Clear, up-to-date guide to everything Ainekio can do across all three quadruped generations (V1, V2 Kanzagroth, and V3), the live simulator.ainek.io 3D multiplayer simulator, and the local-first Ainekio OS mind: walking, expressive Freestyle movement, room voice & vision, 59-expression faces, persistent memory, autonomous workflows, and overnight sleep."
+updated: 2026-11-30
+description: "Plain-English guide to what Ainekio can actually do today—walking on carpet, expressive gestures, voice and vision in the room, persistent memory, browser simulation, and honest current limits."
 image: "/gallery/ainekio-v2-alert-stance-960.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: false
 showToc: true
-tags: [Ainekio, Capabilities, Specifications, V1, V2, V3, Ainekio OS, ESP32-P4, Neural Gait, Freestyle, Simulator, Vision, Autonomy]
+tags: [Ainekio, Capabilities, V1, V2, V3, Ainekio OS, Neural Gait, Simulator, Vision, Autonomy]
 category: "Start Here"
 draft: false
 lang: "en"
@@ -23,49 +23,31 @@ reading:
 ---
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
-Most build entries on this site chronicle day-by-day bench work—testing linkage ratios, tracing carpet snags, or refactoring cognitive graphs. This page steps back and answers one plain question: **what can Ainekio actually do today?**
+Most build logs on this site track day-by-day bench work. This page answers one practical question: **what can Ainekio actually do in a room today?**
 
-Ainekio is not a single fixed gadget. It is a **persistent, local-first AI companion** ([**Ainekio OS**](https://github.com/Greg-Aster/ainekio-os)) that can run standalone on a computer or inhabit **three interchangeable 3D-printed quadruped bodies** ([**Ainekio-bot**](https://github.com/Greg-Aster/Ainekio-bot))—plus live, physics-accurate digital twins in the browser at [**`simulator.ainek.io`**](https://simulator.ainek.io/) ([**`@ainekio/engine`**](https://github.com/Greg-Aster/ainekio-engine)).
+Ainekio pairs a local-first AI mind (**[Ainekio OS](/posts/ainekio-os/)**) with three 3D-printed quadruped bodies—**[V1](/posts/ainekio-v1/)**, **[V2 "Kanzagroth"](/posts/ainekio-v2/)**, and **[V3 "Killdozer"](/posts/ainekio-v3-preview/)**—plus live physics twins in your browser at [**simulator.ainek.io**](https://simulator.ainek.io/). For a side-by-side hardware breakdown, see the [System Overview](/posts/project-overview/).
 
 <SimulatorCta
   heading="Try All Three Robots Live in Your Browser"
-  description="Drive Ainekio V1, V2 Kanzagroth, and armored V3 on real 500 Hz MuJoCo physics and compiled ESP32-P4 firmware across 6 worlds with PeerJS multiplayer—no hardware required."
+  description="Drive V1, V2 Kanzagroth, and V3 Killdozer on real browser physics with compiled firmware and multiplayer rooms—no hardware required."
   buttonLabel="Launch simulator.ainek.io"
 />
 
----
-
-## 1. Three Robot Generations, One Mind
-
-Because real-time balance and motor safety live on the robot while memory, voice, and long-term identity live in **Ainekio OS**, the same companion mind can switch seamlessly between physical robots on the floor and simulated robots on screen.
-
-| Generation | Status Today | Size, Weight & Parts | What Makes It Distinct |
-| :--- | :--- | :--- | :--- |
-| [**Ainekio V1**](/posts/ainekio-v1/) *(8-Servo Spider Quadruped)* | **Walking on physical floors** (`ESP32-S3`) · **Upgraded `ESP32-P4` version live in simulator** | `8×` `MG90S` micro servos · `174.8 × 155.5 × 84.1 mm` CAD · `~376 g` est. | Compact 2-DOF spider-stance body with `0.96"` OLED eyes (`59` expressions), `38` built-in motions, camera, and voice. Its modernized `ESP32-P4` revision mounts the knee servos stationarily inside the upper arms so only `4.5 g` reaper blades swing, routes all four hip harnesses through enclosed rotary clock-springs, reads all 8 joints directly with no multiplexer, and runs trained neural walking and postures in the simulator. |
-| [**Ainekio V2 "Kanzagroth"**](/posts/ainekio-v2/) *(12-Servo Closed-Loop Flagship)* | **Active physical flagship** (`ESP32-P4`) · **Live in simulator** | `12×` 4th-wire `MG90S` servos · `650 g` · `~$85` BOM · `237.6 × 141.5 × 125.9 mm` | Evolved from original V2 "Berkowitz" into the Crimson Scout carapace with a raised `1.9"` color IPS visor (`59` faces), chin camera, and beefed-up **Study A** four-bar legs (`+65%` knee torque leverage) with cogged boots. Measures every joint angle at `50 Hz`, runs neural walking directly on its microcontroller, protects every servo with a per-joint thermal fuse, and connects wirelessly over Wi-Fi 6. |
-| [**Ainekio V3**](/posts/ainekio-v3-preview/) *(Armored HV + Onboard Linux SBC)* | **Compiled firmware & trained neural policies live in simulator** · *Physical print pending* | `12×` `DS3225 PRO` HV coreless servos (`35 kg·cm`) · `~2.97 kg` est. · `406.4 × 236.5 × 385.6 mm` | Heavy-duty armored chassis with an experimental 1:1 double-parallelogram rotating crawler ankle (`±27.5°` self-leveling flat sole with compliant bow-spring dampers), a recessed `2.8"` panoramic **Cyclops** eye screen, a `4× 21700` belly battery, and **both** an `ESP32-P4` motor controller and an onboard **Radxa Dragon Q6A** Linux computer inside the shell—eliminating the need for an external PC. |
-
 <figure className="my-6">
-  <img src="/gallery/ainekio-v2-alert-stance-1600.webp" alt="Close-up floor view of the physical 650 g Ainekio V2 quadruped standing alert on carpet with glowing cyan ST7789 eyes, red faceted face shell, four-bar legs, and top-deck 4th-wire feedback harness." width="1546" height="1042" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Physical <code>650 g</code> Ainekio V2 on living-room carpet: twelve modified micro servos with position feedback, a <code>1.9"</code> color face display, a chin-mounted camera, and untethered battery power in a sub-$100 3D-printed body.</figcaption>
+  <img src="/gallery/ainekio-v2-alert-stance-1600.webp" alt="Physical 650 g Ainekio V2 quadruped standing alert on living-room carpet with glowing cyan eyes and four-bar legs." width="1546" height="1042" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Physical 650 g Ainekio V2 on living-room carpet: modified micro servos with position feedback, color visor display, chin camera, and untethered battery power.</figcaption>
 </figure>
 
 ---
 
-## 2. Walking, Balance & Expressive Movement
+## 1. Walking, Balance & Expressive Movement
 
-Most small hobby quadrupeds replay canned servo animations blindly and freeze or tip over the moment a foot catches on carpet. Ainekio combines classical kinematics, on-chip neural walking, and natural-language choreography into a **three-tier motion stack** ([read the neural motion deep dive](/posts/three-system-neural-architecture/)).
+Most small hobby quadrupeds replay canned animations blindly and stall or tip over on carpet. Ainekio combines onboard neural walking, classical gaits, and natural-language choreography ([neural motion guide](/posts/three-system-neural-architecture/)).
 
-### Learned & Analytical Locomotion
-- **On-chip `50 Hz` neural walking (zero Wi-Fi lag):** Ainekio V2 runs its trained **MicroDuck v20** reinforcement-learning walking policy (`107.8 KB` quantized neural network) directly inside the `ESP32-P4` microcontroller's L2 cache at `50 Hz`. Even if Wi-Fi drops or lags, the body keeps walking, turning, reversing, and stepping over cables and carpet-to-hardwood seams smoothly. Dedicated neural walking policies are also trained and live in the simulator for **V1** (`0.144 m/s`) and **V3** (`0.31 m/s` with `40 mm` foot lift and `<= 0.27°` self-leveling ankle error).
-- **Four analytical gait modes:** Alongside neural walking, onboard C firmware provides smooth **Walk**, **Run** (bounding at high speed), low-profile **Crawl**, and omnidirectional **Crab** (sideways strafing and tight in-place yaw turns).
-- **Closed-loop goal navigation:** Rather than blindly walking "for 3 seconds," Ainekio executes verified locomotion goals—**walk a target distance**, **turn an exact angle** (measured by its 208 Hz IMU), **approach a visible object**, or **follow a person**—automatically stopping early if its depth sensor spots an obstacle within `0.30 m`.
-
-### Built-In Gestures, Freestyle Choreography & Natural Presence
-- **23–38 built-in gestures & postures:** Ready-made moves spanning practical stances (`stand`, `sit`, `crouch`, `rest`, `lay_down`, `upright`) and playful emotes (`wave`, `bow`, `nod`, `shake`, `shrug`, `stretch`, `curious`, `surprised`, `sad`, `cute`, `celebrate`, `dance`, `point`, `pushup`, `swim`, `worm`, `play dead`, and more).
-- **Plain-English Freestyle choreography:** Ask Ainekio to invent a new pose or gesture (*"shift your weight back, lift your front right paw, and wave slowly"*) and a local fine-tuned `0.8B` choreography model composes a geometry-checked movement program from `11` safe motion primitives (`body`, `feet`, `pose`, `move`, `oscillate`, `gait`, `hold`, `face`, etc.).
-- **Closed-loop posture & carpet recovery (`NeuralPose v8`):** A dedicated `50 Hz` neural posture controller shifts torso weight onto a planted three-leg tripod and lifts each paw cleanly out of carpet pile before stepping—eliminating the sideways carpet drag and "drunk wobble" that stall small micro servos.
-- **Autonomic living presence (`NeuralPosePresence`):** Even between explicit commands, Ainekio feels alive—holding **completely motor-silent** whenever you are speaking so servo whine never pollutes its microphone, then nodding gently in time with its own voice while it replies. After `3` minutes of room quiet with no people visible, it lies down and powers off its servos automatically.
+- **On-chip neural walking:** V2 runs its trained walking policy directly on its microcontroller, so walking, turning, reversing, and stepping over rug seams keep working smoothly even if Wi-Fi lags.
+- **Analytical gaits & goal navigation:** Onboard firmware also runs Walk, Run, Crawl, and sideways Crab gaits. Instead of walking blindly for a fixed timer, Ainekio can walk a target distance, turn a requested angle, approach a visible object, or stop automatically before an obstacle.
+- **Built-in gestures & plain-English choreography:** Includes dozens of stances and emotes (stand, sit, crouch, wave, bow, stretch, celebrate, dance, play dead) plus a local Freestyle model that turns plain-English requests (*"shift back and wave slowly"*) into geometry-checked moves.
+- **Carpet-safe posture & idle presence:** A dedicated posture controller shifts weight onto three planted legs before lifting a paw out of carpet pile. Between commands, the robot stays motor-silent while you talk so servo noise doesn't pollute the mic, nods subtly when speaking, and lies down to power off its servos after a few minutes of quiet.
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
@@ -73,121 +55,88 @@ Most small hobby quadrupeds replay canned servo animations blindly and freeze or
       <source src="/gallery/ainekio-v2-neural-walk-first-run.mp4" type="video/mp4" />
       <a href="/gallery/ainekio-v2-neural-walk-first-run.mp4">Download physical V2 carpet neural walking video.</a>
     </video>
-    <figcaption>Physical <code>650 g</code> Ainekio V2 walking forward and reversing across living-room carpet under its trained reinforcement-learning policy.</figcaption>
+    <figcaption>Physical Ainekio V2 walking forward and reversing across carpet under its trained neural gait.</figcaption>
   </figure>
   <figure>
     <video controls playsinline preload="none" width="1280" height="720" poster="/gallery/microduck-p4-student-110kb-poster.webp" className="w-full rounded-xl">
       <source src="/gallery/microduck-p4-student-110kb.mp4" type="video/mp4" />
-      <a href="/gallery/microduck-p4-student-110kb.mp4">Download distilled 107.8 KB ESP32-P4 student rollout.</a>
+      <a href="/gallery/microduck-p4-student-110kb.mp4">Download distilled ESP32-P4 walking policy rollout.</a>
     </video>
-    <figcaption>Distilled <code>107.8 KB</code> neural walking policy trained in MuJoCo to run natively at <code>50 Hz</code> inside the <code>ESP32-P4</code>'s onboard L2 cache.</figcaption>
+    <figcaption>Distilled neural walking policy running directly on the onboard microcontroller.</figcaption>
   </figure>
 </div>
 
 ---
 
-## 3. Room Conversation, Expressive Faces & Physical Reactions
+## 2. Voice, Expressive Faces & Physical Reactions
 
-Ainekio is designed to live in a room with people, not just obey gamepad sticks ([read the companion guide](/posts/ainekio-companion/)).
+Ainekio is built to share a room with people rather than just follow gamepad sticks ([companion guide](/posts/ainekio-companion/)).
 
-### Hands-Free Voice & Multi-Channel Chat
-- **On-device wake word & voice detection:** Listens locally on the robot using open-source **microWakeWord** and **WebRTC voice-activity detection** (plus one-tap **Tap to Talk** in the web cockpit for noisy rooms). While listening, the face switches to `listening` and motors stay silent.
-- **Offline-capable speech recognition & expressive voices:** Room audio is transcribed locally via **Whisper** and answered in one consistent voice via **Kokoro** (supporting custom voicepacks and automatic GPU-to-CPU shifting when VRAM is busy) or **Piper** fallback. Speech plays concurrently with walking or nodding, and an echo guard stops Ainekio from waking on its own voice.
-- **Flexible audio routing & dev transparency:** Speech can play out of the robot's onboard speaker, the host computer's speakers, or a browser tab—and during development, operators can optionally toggle internal "thoughts aloud" on or off directly in the visual workflow editor.
-- **Everywhere you talk to it:** Beyond speaking to the physical robot in the room, you can talk to the exact same Ainekio through the **Ainekio OS web interface**, the **Cockpit HUD text bar**, the **terminal CLI**, the **Android app**, or **live simulator room chat**.
-
-### 59 Procedural Expressions Across Every Display
-- **V1 (`0.96"` monochrome OLED)** and **V2 (`1.9"` color IPS LCD)** share full parity across **59 animated expressions**—idle blinks, directional glances, thinking, listening, audio-synced speaking bars, curiosity, drowsiness, startled/grumpy contact faces, and playful emotes like `cosmic_horror`.
-- **V3 (`2.8"` recessed TFT)** drives a panoramic procedural **Cyclops optic** with a glowing mechanical iris, 24 aperture ticks, eyelid shutters, and flanking telemetry arcs rendered straight from microcontroller firmware.
-
-### Real-Time Physical Awareness & Self-Protection
-- **Knows where every joint actually is:** Every servo on V2 (and upgraded V1/V3) is modified with a soldered 4th wire reading its internal potentiometer wiper at `50 Hz`, paired with **Automated Servo Calibration** (with a `25°` tilt abort safety guard) and a `208 Hz` 6-axis IMU.
-- **Unscripted reactions to pickups, tips & bumps:** Pick Ainekio up, shake it, or tip it on its side and it detects the motion in milliseconds—flashing a matching face and firing a quick, dry, non-repetitive vocal reaction (tracked against its last 6 remarks so it doesn't repeat canned lines) without erasing whatever multi-step task it was working on.
-- **Self-preserving safety stack:**
-  - **Automatic carpet unsnag:** If a foot hooks a cord or rug lip mid-walk, firmware automatically reverses briefly (`1.8 s`) to pull the paw free before resuming.
-  - **Per-joint thermal fuse:** If a limb is genuinely pinned hard, an `8–10 s` winding thermal model cuts PWM power **only to that locked servo**—preventing burned motors while the other 11 healthy legs hold the robot upright instead of belly-flopping ([read the jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)).
-  - **Hard software safety boundaries:** Language models can never write raw servo PWM values. Every command passes through onboard workspace clamping, smooth startup slew limiting, heartbeat watchdogs, and an `8 s` orphan-walk emergency stop if the host disconnects.
+- **Hands-free voice & multi-channel chat:** Listens locally with on-device wake-word and voice detection, transcribes speech offline, and replies in one consistent voice while keeping an echo guard so it doesn't trigger on itself ([voice loop guide](/posts/voice-loop/)). You can also talk to the same identity from the web UI, Cockpit HUD, CLI, Android app, or simulator chat.
+- **Expressive faces on every body:** V1 (OLED) and V2 (color visor LCD) share **59 animated expressions**—blinks, glances, listening, thinking, speaking bars, and contact reactions. V3 "Killdozer" renders a panoramic procedural **Cyclops** optic with a glowing iris and eyelid shutters.
+- **Unscripted physical reactions:** Pick Ainekio up, shake it, or tip it over and its IMU detects the event immediately—flashing a startled or grumpy face and firing a brief vocal reaction without losing track of an active task.
+- **Automatic self-protection:** Position-feedback wires on every servo detect stalls in real time. If a foot snags on carpet, firmware briefly reverses to free it; if a limb is pinned hard, a per-joint thermal fuse cuts power **only to that servo** while the remaining legs keep the robot upright ([jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)). Language models never touch raw servo signals.
 
 <figure className="my-6">
   <video controls playsinline preload="none" width="1280" height="720" poster="/gallery/v2-shake-and-greet-test-poster.webp" className="w-full rounded-xl">
     <source src="/gallery/v2-shake-and-greet-test.mp4" type="video/mp4" />
     <a href="/gallery/v2-shake-and-greet-test.mp4">Download physical V2 greeting, stretch, and shake-reflex test video.</a>
   </video>
-  <figcaption>Physical V2 living-room test: Ainekio wakes, stretches, chats, fires an immediate vocal and facial reaction when picked up and shaken, and picks up the conversation cleanly once set back down.</figcaption>
+  <figcaption>Physical V2 living-room test: Ainekio wakes, stretches, chats, reacts immediately when picked up and shaken, and resumes cleanly once set down.</figcaption>
 </figure>
 
 ---
 
-## 4. Seeing, Recognizing & Understanding the Room
+## 3. Seeing & Understanding the Room
 
-Ainekio's onboard camera (chin-mounted `OV5647` on V2, brow pods on V3, nose camera on V1) does more than stream video to a screen ([read the vision guide](/posts/vision-loop/)):
+The onboard camera does more than stream a video feed ([vision guide](/posts/vision-loop/)):
 
-- **Open-vocabulary object search & tracking:** Using an all-Apache-2.0 vision stack (**RT-DETRv2 + OWLv2 + ByteTrack**), you can ask Ainekio to look for everyday objects by plain-English description (*"find my keys"*, *"look for the blue mug"*), track up to 32 objects across frames, and visually inspect items up close.
-- **Local face recognition & safe person-following:** Enrolls up to **16 people** locally (**YuNet + SFace**) so Ainekio recognizes who it is talking to across head turns and room visits. When following a person, losing visual lock or seeing ambiguous crowds triggers an immediate safety halt until clear single-person lock resumes.
-- **3D depth, obstacle braking & target coasting:** Monocular depth (**MoGe-2**) paired with optical flow and IMU fusion builds a real-time 3D view of free floor space—automatically braking if an obstacle enters `< 0.30 m` ahead, coasting smoothly across brief `1.2 s` motion blur, and sweeping locally in yaw to reacquire briefly occluded targets.
-- **8-sector 3D spatial curiosity map:** Continuously maps what objects, people, and open floor corridors sit in eight `45°` compass sectors around the robot, letting autonomous exploration turn toward unseen parts of the room rather than staring at the same wall.
-- **Action-correlated snapshots & microSD recording:** Every spoken utterance and finished physical move automatically snaps a motion-sharp frame tagged to that exact event—so Ainekio verifies whether a task *actually worked* instead of assuming it did—while also supporting rolling `.avi` clip recording onto its onboard microSD card.
+- **Open-vocabulary object search:** Ask Ainekio to look for everyday items in plain English (*"find my keys"*, *"look for the blue mug"*) and track them across frames.
+- **Local face recognition & safe following:** Enrolls people locally so Ainekio recognizes who it is talking to. While following someone, losing visual lock or entering a crowd triggers an immediate stop.
+- **Depth awareness & spatial curiosity:** Monocular depth estimation and optical flow detect nearby obstacles, brake automatically before collisions, and map which directions around the room have already been seen so autonomous exploration turns toward new areas.
+- **Verified action outcomes:** Every spoken turn and finished physical move snaps a fresh frame so Ainekio checks whether an action actually succeeded instead of assuming it did.
 
 <figure className="my-6">
-  <img src="/posts/what-ainekio-can-do/closed-loop-proprioception-pipeline.webp" alt="Unified ESP32-P4 onboard silicon pipeline diagram across V1, V2 Kanzagroth, and V3 showing Core 1 50 Hz 4th-wire proprioception, on-chip L2 MicroDuck walking and selective per-joint I2t thermal fuse, open wake-word audio with correlated vision, and multi-generation face displays with 5-tier priority arbitration." width="3200" height="1840" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>How the onboard <code>ESP32-P4</code> splits hard real-time work: <code>50 Hz</code> closed-loop walking &amp; thermal protection, wake-word audio paired with correlated camera snapshots, and priority-arbitrated facial expressions.</figcaption>
+  <img src="/posts/what-ainekio-can-do/closed-loop-proprioception-pipeline.webp" alt="Onboard ESP32-P4 pipeline showing closed-loop 4th-wire proprioception, on-chip walking, per-joint thermal protection, wake-word audio, camera snapshots, and face display priority." width="3200" height="1840" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>How the onboard microcontroller splits real-time work: closed-loop walking and thermal protection, wake-word audio with correlated snapshots, and priority-arbitrated face rendering.</figcaption>
 </figure>
 
 ---
 
-## 5. Persistent Mind, Local Autonomy & Overnight Sleep (Ainekio OS)
+## 4. Persistent Mind & Bounded Autonomy (Ainekio OS)
 
-Even when no physical robot is powered on, [**Ainekio OS**](/posts/ainekio-os/) runs on a home PC, local GPU server, or edge SBC as a complete local-first personal AI operating system:
+Even when no physical robot is turned on, **[Ainekio OS](/posts/ainekio-os/)** runs standalone on your own machine as a local-first AI runtime:
 
-### Four Ways to Run the Mind
-1. **Environment Mode (Embodied Robot):** Connects to V1, V2, V3, or a simulated robot with zero manual re-pairing—handling room conversation, visual searches, physical reflexes, and bounded autonomy.
-2. **Dual Consciousness Mode:** Long-running personal companion and digital counterpart that builds episodic memory across days, runs background reflections, and adapts to its owner over time.
-3. **Agent Mode:** Focused desktop, research, and engineering assistant with task-scoped memory and tool delegation.
-4. **Emulation Mode:** Read-only persona snapshot for safe demos or historical replay without altering stored memories or identity.
-
-### Fast, Efficient Local AI & Editable Visual Workflows
-- **23 visual cognitive workflows (editable live in the browser):** Instead of hiding prompts in black-box scripts, every behavior—chat, embodied tool loops, curiosity, desire planning, dreaming, and therapy—is a color-coded node graph editable in the built-in SvelteFlow workbench.
-- **Two-speed embodied reasoning with `99.7%` KV-cache reuse:** Quick single-step commands (*"wave"*, *"sit"*, *"stop"*) run in a `~310 ms` fast lane on a tiny specialist model without waking the larger planner. Multi-step errands (*"look around the room and find my keys"*) run in a native 6-tool reasoning loop (`sense`, `move`, `posture/face`, `speak`, `delegate`, `complete`) that reuses **`99.7%`** of its prompt cache across steps—and lets you steer Ainekio mid-task (*"check near the couch too"*) without breaking its train of thought.
-- **Fits on a single consumer GPU (`6.56 GiB` VRAM):** Runs a quantized `0.8B` worker hosting **four hot-swapped specialist LoRAs** (triage, one-shot tasks, Freestyle choreography, and an edge tool-loop model) alongside a **`32K`-context `Qwen3.5-9B`** multimodal planner and dynamic Persona LoRA in `6.56 GiB` total VRAM—with CPU-pinned semantic embeddings so memory search never steals GPU memory.
-- **"Big Brother" coding & research escalation:** When a problem calls for heavy software engineering, terminal work, or deep research, Ainekio OS can delegate to external CLI/cloud specialists (**Codex**, **Claude Code**, **Gemini**, or LAN/cloud APIs)—and can even run read-only or supervised **system code review** to diagnose its own runtime errors.
-
-### Memory, Bounded Autonomy & the `02:00 AM` Sleep Cycle
-- **Private, provenance-tagged memory:** Stores conversations, camera sightings, task outcomes, reflections, and dreams in local SQLite/JSON storage with optional **AES-256-GCM or VeraCrypt encryption**. Every memory records *where it came from* so Ainekio never confuses a dream or thought with something it physically saw.
-- **Crash-safe multi-step execution:** Durable SQLite checkpoints and idempotent action receipts ensure that if Wi-Fi drops or the server restarts mid-walk, Ainekio reconciles the action cleanly and **never repeats a physical move twice**.
-- **Three autonomy levels & five trust tiers ([read the autonomy guide](/posts/bounded-autonomy/)):**
-  - **Reactive:** Quiet until you speak, type, or bump the robot. Switching to Reactive immediately halts any in-flight autonomous movement.
-  - **Semi Mode:** Calm 5-minute internal check-ins that start at `0%` on boot and only trigger an unprompted stretch, glance, or check-in when motivation crosses `100%`.
-  - **Full Auto:** Self-directed exploration, 3D spatial curiosity, reflections, and finite `1–10` step **Desire plans** governed by five earned trust tiers (`observe` → `adaptive_auto`).
-- **Protected Standing Persona & `02:00 AM` Sleep Cycle:** Ordinary chats cannot accidentally overwrite Ainekio's core identity. At `02:00 AM`, autonomous motion pauses for an **8-stage software sleep cycle**: organizing memories, curating clean dialogue and robot-action datasets, training new LoRA personalization adapters, updating desire scores, sampling lifetime memories into **symbolic dreams**, running an evidence-gated internal **Psychotherapist** review of persona drift, and rebuilding the search index—waking up immediately if you talk to it.
+- **Runs standalone or embodied:** Switch between desktop companion mode, research/coding agent mode, read-only emulation, and live robot embodiment with no re-pairing.
+- **Two-speed local reasoning:** Simple commands (*"wave"*, *"sit"*, *"stop"*) run immediately on a lightweight local model, while multi-step requests (*"look around and find my mug"*) run through a cached tool loop you can steer mid-task. Heavy coding or research questions can optionally escalate to external CLI/cloud models.
+- **Private, provenance-tagged memory:** Stores conversations, sightings, and task results locally (with optional encryption) and tags every memory's source so Ainekio never confuses an internal thought with something it physically saw.
+- **Crash-safe execution & bounded autonomy:** Durable checkpoints prevent repeating a physical move twice after a disconnect. Operators choose between **Reactive** (quiet until addressed), **Semi** (occasional low-key check-ins), and **Full Auto** (curiosity and bounded multi-step plans; [autonomy guide](/posts/bounded-autonomy/)).
+- **Overnight consolidation:** During a scheduled nighttime cycle, autonomous motion pauses while Ainekio organizes memories, updates local personalization adapters, checks for persona drift, and wakes immediately if you speak to it.
 
 ---
 
-## 6. Operator Workbenches, 3D Viewer & Live Web Simulator
+## 5. Cockpit, 3D Studio & Browser Simulator
 
-Every layer of Ainekio is inspectable and interactive rather than locked behind a black box:
-
-- [**Ainekio Cockpit HUD**](/posts/ainekio-cockpit/) & **Body Control Workbench**: Full-screen live camera overlay with object/face boxes, obstacle clearance, one-tap **Tap to Talk**, a translucent live **Ainekio OS message stream** with inline typing, a 2D joystick + keyboard/gamepad driving, 24 quick emotes + inline Freestyle prompt, 10 instant hardware/neural toggles, Automated Servo Calibration, episode diagnostics, and Wi-Fi over-the-air firmware updates.
-- [**Live 3D Web Simulator (`simulator.ainek.io`)**](/posts/gateway-and-simulator/): Runs **V1, V2 Kanzagroth, and V3** right in your browser on `500 Hz` MuJoCo physics and compiled `ESP32-P4` C firmware across **6 worlds** (including the 7-zone **19 m Robotics Lab**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Sci Fi Room**). Features **PeerJS multiplayer rooms**, first-person camera POV, interactive per-servo jam fault toggles, a 24/7 headless runner, and live pairing to Body Control & Ainekio OS.
-- **Interactive 1:1 3D CAD Studio:** Embedded right on the [homepage](/) and robot guides—inspect V1, V2 Kanzagroth, and V3 side by side at true millimeter scale, play animated gaits and emotes, and toggle **X-Ray** or **Bare Core** views to see internal linkages, clock-springs, and circuit boards.
+- **[Ainekio Cockpit HUD](/posts/ainekio-cockpit/):** Full-screen web interface with live camera overlays, object/face boxes, Tap-to-Talk, a translucent Ainekio OS message stream, joystick/gamepad driving, quick emotes, and wireless firmware updates.
+- **[Live Browser Simulator (`simulator.ainek.io`)](/posts/gateway-and-simulator/):** Drive V1, V2 "Kanzagroth", and V3 "Killdozer" in your browser on real physics and compiled firmware across multiple 3D worlds, with PeerJS multiplayer rooms and optional Body Control pairing.
+- **[Interactive 1:1 3D CAD Studio](/):** Inspect all three robots at true scale right on the homepage—orbit, preview motions, switch 3D stages, and trigger Explode or X-Ray views to examine internal assemblies.
 
 ---
 
-## 7. Honest Current Engineering Limits
+## 6. Honest Current Limits
 
-Knowing what a robot *cannot* do yet is just as important as knowing what it can:
+Knowing what doesn't work yet matters as much as knowing what does:
 
-- **Micro-servo torque ceiling on V1 and V2:** `$1.50` `MG90S` servos cannot brute-force heavy payloads or drag feet sideways across deep-pile carpet; reliable V2 movement depends on Kanzagroth's high-leverage Study A linkages, cogged boots, and `NeuralPose v8` lifting paws vertically before sweeping. For heavier terrain and onboard Linux compute, **V3** steps up to `35 kg·cm` `DS3225 PRO` coreless servos.
-- **V3 physical build is still pending:** V3's armored CAD, unified `ESP32-P4` firmware, panoramic Cyclops face, and trained neural walking/posture policies are verified and playable today in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v3), while the physical 3D print and bench weigh-in are next on the schedule.
-- **No onboard battery voltage sensor on V2:** Unlike V1 (which monitors `2S` pack voltage on an ADC pin), V2 isolates its `5 V` servo rail without a battery voltage divider, so low-battery fade is currently inferred from under-load servo lag rather than direct cell voltage.
-- **Separate wake-model provisioning & depth calibration:** WebRTC voice-activity detection works out of the box, while the custom wake-word `.tflite` checkpoint is provisioned separately to flash storage. Similarly, `MoGe-2` depth provides strong relative obstacle awareness immediately, with absolute metric calibration improving after a quick 3-view checkerboard setup.
-- **Physical Full-Auto qualification is active work:** Closed-loop obstacle, occlusion, and multi-step tool-loop tests pass in the live simulator; extended unattended physical floor qualification on **V2 Kanzagroth** is the active milestone on the bench.
+- **Micro-servo torque ceiling on V1 and V2:** Inexpensive micro servos cannot carry heavy payloads or drag feet sideways across deep carpet; reliable floor movement depends on V2 Kanzagroth's high-leverage linkages and lifting paws vertically before stepping. V3 "Killdozer" steps up to high-torque coreless servos for heavier loads and onboard Linux compute.
+- **V3 "Killdozer" physical print is pending:** V3's CAD, compiled firmware, Cyclops display, and trained walking policies are live in the browser simulator today, while full physical printing and bench weigh-in are next.
+- **No direct battery voltage sensor on V2:** Unlike V1, V2 does not wire a battery voltage divider to the controller, so low-battery fade is inferred from servo lag under load rather than read directly.
+- **Separate wake-word provisioning & depth calibration:** Voice-activity detection and relative obstacle depth work immediately, while custom wake-word checkpoints are provisioned separately and metric depth improves after a quick calibration pass.
+- **Extended physical Full Auto trials are ongoing:** Multi-step obstacle, occlusion, and autonomous tool-loop tests pass in the simulator; long unattended physical floor runs on V2 Kanzagroth are the active bench milestone.
 
 ---
 
-## Explore Deeper Guides
+## Where to go next
 
-- **Start Here & Big Picture:** [Project Overview & Live Status](/posts/project-overview/) · [An Autonomous Mind Disguised as a Desk Toy](/posts/ainekio-weapon-of-mass-destruction/) · [How Does Ainekio Stack Up?](/posts/how-does-ainekio-stack-up/) · [Ainekio as a Companion](/posts/ainekio-companion/)
-- **The Three Robot Bodies:** [Ainekio V1 (8-Servo)](/posts/ainekio-v1/) · [Ainekio V2 "Kanzagroth" (12-Servo)](/posts/ainekio-v2/) · [Ainekio V3 (Armored HV + SBC)](/posts/ainekio-v3-preview/) · [V1 vs. V2 Comparison](/posts/v1-v2-comparison/)
-- **Motion, Safety & Controls:** [Three-System Neural Motion](/posts/three-system-neural-architecture/) · [Gait Development](/posts/gait-development/) · [Jam Protection & Thermal Fuse](/posts/jam-protection-and-thermal-safety/) · [Control Protocol & Safety](/posts/protocol-and-safety/) · [Gateway & 3D Simulator](/posts/gateway-and-simulator/) · [Ainekio Cockpit HUD](/posts/ainekio-cockpit/)
-- **Perception & Mind:** [Vision & Face Displays](/posts/vision-loop/) · [Voice Loop](/posts/voice-loop/) · [Ainekio OS Architecture](/posts/ainekio-os/) · [Embodied Integration](/posts/metahuman-integration/) · [Bounded Autonomy](/posts/bounded-autonomy/)
-- **Latest Milestones:** [Nov 28 — Refactoring Ainekio OS (47 → 23 Workflows & 99.7% KV Cache)](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/) · [Nov 27 — Don't Skip Leg Day, Bro (V2/V3/V1 Leg Engineering)](/posts/2026-11-28-dont-skip-leg-day-bro/)
+- **[System Overview](/posts/project-overview/)** — How the three system layers and robot generations compare.
+- **[Ainekio OS Architecture](/posts/ainekio-os/)** — Deep dive into memory, visual workflows, and local models.
+- **[Reference Library](/archive/?kind=reference)** — Browse all subsystem guides by topic or robot generation.

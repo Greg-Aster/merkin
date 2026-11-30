@@ -27,7 +27,7 @@ export const GET: APIRoute = async ({ site }) => {
   const lines: string[] = [
     '# Ainekio',
     '',
-    '> Ainekio is a family of source-available 3D-printed quadruped robot companions (~$85 BOM 8-servo V1, active 650 g 12-servo ESP32-P4 V2 "Kanzagroth" running a 50 Hz 107.8 KB L2-cached neural gait with 4th-wire MG90S feedback, and ~2.97 kg armored DS3225 PRO HV V3 with rotating crawler ankles and onboard Radxa Dragon Q6A SBC), paired with a zero-install 500 Hz MuJoCo WASM + compiled ESP32-P4 C firmware browser simulator (https://simulator.ainek.io) and Ainekio OS (https://github.com/Greg-Aster/ainekio-os), a local-first personal AI operating system running 23 durable cognitive workflows with 99.7% llama.cpp KV-cache reuse in 6.56 GiB VRAM.',
+    '> Ainekio is a family of source-available 3D-printed quadruped robot companions (~$85 BOM 8-servo V1, active 650 g 12-servo ESP32-P4 V2 "Kanzagroth" running a 50 Hz 107.8 KB L2-cached neural gait with 4th-wire MG90S feedback, and ~2.97 kg DS3225 PRO HV V3 "Killdozer" with rotating crawler ankles and onboard Radxa Dragon Q6A SBC), paired with a zero-install 500 Hz MuJoCo WASM + compiled ESP32-P4 C firmware browser simulator (https://simulator.ainek.io) and Ainekio OS (https://github.com/Greg-Aster/ainekio-os), a local-first personal AI operating system running 23 durable cognitive workflows with 99.7% llama.cpp KV-cache reuse in 6.56 GiB VRAM.',
     '',
     'Key technical facts and licensing:',
     '- **Active physical bodies**: 8-servo V1 (`ESP32-S3` floor build + unified `ESP32-P4` `body_v1.c` with stationary knee servos & 4× rotary clock-springs) and `650 g` 12-servo V2 "Kanzagroth" (`Waveshare ESP32-P4-WIFI6`, Study A `28/16/31/37 mm` inverted-leverage 4-bar legs, `CD74HC4067` 4th-wire servo feedback, `8–10 s` per-joint `I²t` winding thermal fuse, `1.9"` `ST7789` LCD with 59 procedural expressions, `OV5647` CSI camera, `microWakeWord` + WebRTC VAD).',
@@ -37,7 +37,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     '## Live Applications & Source Repositories',
     '',
-    `- [Ainekio Project Homepage & 1:1 3D CAD Studio](${abs('/')}): Interactive millimeter-scale Three.js CAD studio (V1, V2 Kanzagroth, V3 + 47 Study A motion clips) and system directory.`,
+    `- [Ainekio Project Homepage & 1:1 3D CAD Studio](${abs('/')}): Interactive millimeter-scale Three.js CAD studio (V1, V2 Kanzagroth, V3 Killdozer + 47 Study A motion clips) and system directory.`,
     '- [Ainekio 3D Web Robot Simulator (simulator.ainek.io)](https://simulator.ainek.io/): Zero-install browser 500 Hz MuJoCo WASM + compiled ESP32-P4 C firmware digital twin for V1, V2, and V3 across 6 worlds with PeerJS WebRTC multiplayer.',
     '- [Greg-Aster/Ainekio-bot (GitHub)](https://github.com/Greg-Aster/Ainekio-bot): Quadruped 3D CAD/STLs, unified ESP32-P4 & ESP32-S3 C firmware, MuJoCo/MJX MicroDuck & NeuralPose RL pipelines, Python Body Control gateway, and browser simulator.',
     '- [Greg-Aster/ainekio-os (GitHub)](https://github.com/Greg-Aster/ainekio-os): Local-first AI companion operating system—23 durable cognitive node workflows, episodic vector memory, Whisper/Kokoro voice I/O, LoRA training, and embodied bridge.',

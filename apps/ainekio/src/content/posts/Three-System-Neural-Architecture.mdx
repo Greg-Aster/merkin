@@ -1,15 +1,15 @@
 ---
-title: "Three-System Neural Motion Stack: Clean-Room MicroDuck v20, 50 Hz NeuralPose v8 & NeuralPosePresence"
+title: "Three-System Neural Motion: MicroDuck, NeuralPose & Living Presence"
 published: 2026-11-16T09:30:00-08:00
-updated: 2026-11-28
-description: "Architecture and benchmarks for Ainekio's commercial-clean three-system neural controllers across V1, V2 Kanzagroth, and V3—System 1 L2-cached MicroDuck v20 (plus V1/V3 policies), System 2 50 Hz NeuralPose v8 & 939-row Freestyle library, and System 3 50 Hz NeuralPosePresence—plus ESP32-P4 RISC-V PIE vector fixes."
+updated: 2026-11-30
+description: "Architecture and benchmarks for Ainekio's three-tier 50 Hz neural controllers—on-chip MicroDuck walking, NeuralPose carpet-safe choreography, and motor-silent Living Presence—plus ESP32-P4 RISC-V PIE fixes."
 image: "/posts/three-system-neural/three-system-neural-stack.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
-authorName: "Ainekio Project"
-authorBio: "Robot familiar field notes"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: true
 showToc: true
-tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, NeuralPosePresence, ESP32-P4, RISC-V, Reinforcement Learning, Freestyle]
+tags: [Ainekio, Neural Gait, MicroDuck, NeuralPose, NeuralPosePresence, ESP32-P4, RISC-V, Reinforcement Learning]
 category: "Mechanical Research"
 draft: false
 lang: "en"
@@ -22,83 +22,78 @@ reading:
   related: ["jam-protection-and-thermal-safety", "gateway-and-simulator", "gait-development", "2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy"]
 ---
 
-Rather than forcing a single monolithic network to walk over cables, perform seated two-paw gestures, and nod subtly during conversation, Ainekio divides learned motor control into **three specialized, commercial-clean neural systems** coordinated across `ESP32-P4` Core 1 and the **Body Control** runtime—deployed on physical **V2 "Kanzagroth"** and mirrored across **V1, V2, and V3** in [`simulator.ainek.io`](https://simulator.ainek.io/):
+Rather than forcing one monolithic network to walk over cables, perform seated gestures, and nod subtly during conversation, Ainekio splits learned motor control into **three specialized `50 Hz` neural systems** across `ESP32-P4` Core 1 and the Body Control runtime:
 
-| Neural Tier | Rate & Footprint | Active Policy / Adapter | Role on the Robot |
+| Tier | Rate & Footprint | Active Policy | Role |
 | :--- | :--- | :--- | :--- |
-| **System 1 · Locomotion** | `50 Hz` · **`107.8 KB` `int8`** on V2 (`53.7 KB` V1 · `66.9 KB` V3, inside `ESP32-P4` `128 KB` L2 cache) | Clean-room **`MicroDuck v20`** (`microduck-v20-studya-p4`, `2.61×` E2E speed on V2 Kanzagroth Study A legs; plus **`v1-microduck-p4`** & **`v3-microduck-p4`**) | Omnidirectional closed-loop walking, slick-wood/carpet seam traversal, weak-servo compensation, `25 mm` swing-foot snag clearance, and `1.8 s` firmware carpet-unsnag reflex |
-| **System 2 · Pose & Choreography** | `50 Hz` · **`826,776` params** ONNX (`2.46M` GPU MuJoCo steps, `0.4 ms` CPU) + `0.8B Q8_0` LoRAs | **`neural-pose-v8-calibrated`** (plus **`neural_pose_v1`** & **`neural_pose_v3`**) + **`939`-row** clean Freestyle choreography library + prompt-free `0.8B Q8_0` triage/task LoRAs | Single posture owner; models re-locking carpet pile (`mu = 0.10..2.05`), stand-before-step gate (`\|ca_err\| <= 14°`), Schmitt-trigger single-leg sequencer (`> 6.5°` / `<= 3.0°`), tripod CoM shift, and calibrated carrier safety clamp (`12/12` 3D MuJoCo suites, `0` falls) |
-| **System 3 · Autonomic Presence** | **`50 Hz`** · Shared `NeuralPose` manifold | **`NeuralPosePresence`** | Motor-silent during listening/wake-word (never cuts off the mic), pure sagittal speech nods (`±2.5 mm` Z, `±4.5°` pitch) with **`0.0°` shoulder targets** (zero lateral carpet scrub), and person-aware idle rest via Apache-2.0 **RT-DETRv2 + OWLv2** |
+| **System 1 · Locomotion** | `50 Hz` · `107.8 KB` `int8` on V2 (`53.7 KB` V1 · `66.9 KB` V3, in L2 cache) | `MicroDuck v20` (+ V1 & V3 policies) | Omnidirectional walking, wood-to-carpet seams, weak-servo compensation, and swing-foot snag recovery |
+| **System 2 · Pose & Choreography** | `50 Hz` · ONNX (`0.4 ms` CPU) + Freestyle library (`939` rows) | `NeuralPose v8` (+ V1 & V3 policies) | Carpet-safe posture recovery, tripod weight shift, and plain-English Freestyle choreography |
+| **System 3 · Living Presence** | `50 Hz` · Shared `NeuralPose` manifold | `NeuralPosePresence` | Motor-silent listening, subtle speaking nods with zero lateral carpet scrub, and automatic idle rest |
 
 ---
 
-## 1. System 1: Clean-room `50 Hz` MicroDuck progression (`v16` → `v18` Sys-ID → `v19-snag` → `v20` Study A)
+## 1. System 1: On-chip `50 Hz` MicroDuck walking
 
-All GPL-3.0 `pupper-mjx` patches and host actors were retired in favor of clean-room **MicroDuck PPO** (alongside replacing AGPL YOLO with Apache-2.0 **RT-DETRv2 + OWLv2**). Compiled into a `110,432`-byte (`107.84 KiB`) symmetric row-wise `int8` weight binary (`policy.bin`) multiplied against dynamically quantized `int16` activations (`102,784` MACs/step, `< 0.1 mm` foot-offset error vs. FP32 ONNX), System 1 runs natively on `ESP32-P4` Core 1 at `50 Hz` inside the chip's `128 KB` L2 cache (`15 × 48 = 720` floats of 4th-wire joint angles, velocities, `208 Hz` IMU gyro/accel/gravity, twist `[vx, vy, wz]`, and prior actions).
+System 1 runs a quantized `107.8 KB` `int8` PPO walking actor natively on `ESP32-P4` Core 1 inside the `128 KB` L2 cache (`< 0.1 mm` foot-offset error vs. FP32 ONNX). Each `50 Hz` step consumes a short rolling window of 4th-wire joint angles, velocities, IMU orientation, velocity commands `[vx, vy, wz]`, and prior actions.
 
-### System identification from physical floor runs (`v17` → `v18`)
+### Real-hardware System-ID (`v17` → `v18`)
 
-On November 12, three untethered floor trials on physical unit `ainekio-p4-e6ebe5` (`220 MB` of `50 Hz` `trace.jsonl` logs across `298` commands) revealed two real-hardware asymmetries not present in nominal CAD simulation: `-19.1°` compliance sag on front-right shoulder `J3` (`J3`/`J6` diagonal flex) and `41–45%` lower effective position gain on the rear-left (`RL`) leg under load.
+Three untethered floor trials revealed two physical asymmetries missing from nominal CAD simulation: `-19.1°` compliance sag on the front-right shoulder and `41–45%` lower effective gain on the rear-left (`RL`) leg under load.
 
-Injecting per-world `MG90SActuator` `effort_scale`, coupled weak-`RL` randomization (`kp 0.42–0.72×`, `effort 0.60–0.86×`), diagonal shoulder compliance, a single-leg ground-dragging penalty (`contact > 0.70 s`), and `18 mm` cable ledges produced **`microduck-v18-p4`** (`+8.01M` PPO steps):
+Injecting per-leg gain/effort randomization, diagonal shoulder compliance, a ground-drag penalty, and `18 mm` cable ledges into training produced **`microduck-v18-p4`**:
 
-- **10-Scenario Composite Benchmark:** Improved from `-1.2871` (`1` fall in `v17`) to **`+1.3246` with `0` falls**.
-- **Weak-RL System-ID Suite:** Forward velocity jumped **`+69.5%`** (`+0.0817 m/s`), keeping 10th-percentile pelvis height at **`52.5 mm`** instead of sagging to `22.4 mm`.
-- **Cable Ledges & Carpet:** Speed across `14–17 mm` cables rose **`+79.7%`** (`+0.0575 m/s`, `3.2×` straighter heading), and plush carpet speed rose **`+28.6%`** (`+0.0970 m/s`).
+- **10-Scenario Composite Benchmark:** Jumped from `-1.29` (1 fall in `v17`) to **`+1.32` with 0 falls**.
+- **Weak-RL Suite:** Forward speed rose **`+69.5%`** while holding pelvis height at `52.5 mm` instead of sagging to `22.4 mm`.
+- **Cable Ledges & Carpet:** Speed across `14–17 mm` cables improved **`+79.7%`** (`3.2×` straighter heading), and plush carpet speed rose **`+28.6%`**.
 
 <figure className="my-6">
-  <img src="/posts/three-system-neural/neuralpose-v8-presence-50hz-chart.webp" alt="Technical architecture diagram of Ainekio's commercial-clean three-system 50 Hz neural motion stack: System 1 L2 MicroDuck v20 (+ V1 & V3), System 2 neural-pose-v8-calibrated tripod CoM shift support polygon, and System 3 NeuralPosePresence audio/motion timeline." width="3200" height="1960" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Commercial-clean <code>50 Hz</code> three-system coordination: System 1 on-chip <code>MicroDuck v20</code> (+ native V1/V3 policies), System 2 <code>neural-pose-v8-calibrated</code> tripod CoM shift &amp; vertical carpet unload (bottom-left), and System 3 <code>NeuralPosePresence</code> holding motor-silent during <code>vad_open</code> and pinning <code>0.0°</code> shoulder targets during TTS nods (bottom-right).</figcaption>
+  <img src="/posts/three-system-neural/neuralpose-v8-presence-50hz-chart.webp" alt="Three-system 50 Hz neural motion stack diagram showing System 1 MicroDuck, System 2 NeuralPose tripod weight shift, and System 3 NeuralPosePresence audio/motion timeline." width="3200" height="1960" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Three-system <code>50 Hz</code> coordination: on-chip MicroDuck walking (top), NeuralPose tripod weight shift and vertical carpet unload (bottom-left), and motor-silent Presence listening/speaking timeline (bottom-right).</figcaption>
 </figure>
 
 <figure className="my-6">
   <video controls playsinline preload="none" width="960" height="540" poster="/gallery/microduck-v18-sysid-poster.webp" className="w-full rounded-xl">
     <source src="/gallery/microduck-v18-sysid.mp4" type="video/mp4" />
-    <a href="/gallery/microduck-v18-sysid.mp4">Download the microduck-v18-p4 System-ID evaluation video.</a>
+    <a href="/gallery/microduck-v18-sysid.mp4">Download the MicroDuck v18 System-ID evaluation video.</a>
   </video>
-  <figcaption><code>microduck-v18-p4</code> (<code>128×64×32 int8</code>) maintaining level pelvis clearance and compensatory rear-left foot lift across the 500 Hz System-ID Weak-RL, slick hardwood, carpet seam, and cable-ledge evaluation suite.</figcaption>
+  <figcaption><code>microduck-v18-p4</code> maintaining level pelvis clearance across weak-leg, slick hardwood, carpet seam, and cable-ledge tests.</figcaption>
 </figure>
 
-### Active production actor: `MicroDuck v20` (Study A) + `v19` Snag Clearance + V1 & V3 Policies
+### Active production actor (`MicroDuck v20`) + V1 & V3 policies
 
-Building on **`microduck-v19-snag-p4`**—which introduced a **`25 mm` (`22–27 mm`) `500 Hz` unilateral swing-foot snag plant** (`28%` of training episodes) paired with firmware's **`1.8 s` (`-0.45 m/s`) autonomous carpet-unsnag reflex**—the active production V2 actor is **`microduck-v20-studya-p4`** ([Milestone #22](/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/)):
+Building on `v19`'s `25 mm` swing-foot snag training and firmware's `1.8 s` automatic carpet-unsnag reverse reflex, **`microduck-v20-studya-p4`** is trained specifically for V2 "Kanzagroth"'s Study A (`28/16/31/37 mm`) legs:
 
-- **Trained for V2 "Kanzagroth" Study A (`28/16/31/37 mm`) legs (`7.81M` cumulative hardware-twin steps):** Restores explicit zero-command drift suppression so the robot stands rock-still at `0 m/s`, widens the standing-pose reward budget, and lowers resume entropy to eliminate leg chatter.
-- **`2.61×` end-to-end Body Control walking speed (`0` falls):** Reaches **`+0.094 m/s`** nominal forward speed (`2.61×` Berkowitz `v19`'s `+0.036 m/s`), **`+0.128 m/s`** fast-forward, **`-0.120 m/s`** reverse, and **`+0.83 / -1.07 rad/s`** yaw turns with zero falls, flashed over Wi-Fi OTA onto physical V2 and live in [`simulator.ainek.io`](https://simulator.ainek.io/).
-- **Native V1 & V3 neural policies:** The same clean-room pipeline also powers **`v1-microduck-p4`** (`53.7 KB`, `0.144 m/s`, `8/8` scenarios) + **`neural_pose_v1`** for 8-servo V1, and **`v3-microduck-p4`** (`66.9 KB`, `0.31 m/s`, `40.3 mm` foot lift, `<= 0.27°` rotating crawler-ankle level error, `8/8` scenarios) + **`neural_pose_v3`** for armored V3—both playable live in [`simulator.ainek.io`](https://simulator.ainek.io/).
-
----
-
-## 2. Fixing three ESP-IDF RISC-V PIE vector coprocessor bugs (`idf_pie_coproc.cmake`)
-
-Enabling `ESP32-P4` RISC-V PIE SIMD acceleration alongside multi-task FreeRTOS scheduling uncovered three upstream bugs in ESP-IDF `v5.5.4` and `esp-nn`—including a live crash where an interrupt boundary corrupted `PC` into `pxPortGetCoprocArea` (`cpair = 99`). Rather than modifying the global SDK installation, `Slave/firmware/esp32p4-wifi6/cmake/idf_pie_coproc.cmake` (`753` lines, verified by `tests/test_pie_coproc.py`) applies three deterministic build-directory patches inside `${CMAKE_BINARY_DIR}/ainekio-idf`:
-
-1. **Hardware-loop (`HWLP`) interrupt PC corruption fix:** Replaces short (`< 8`-instruction), unaligned, or vector-terminated `esp.lp.setup` hardware loops in `esp-nn` with scalar `addi + bnez` loops (which dual-issue alongside PIE vector instructions on `ESP32-P4` without hardware-loop PC state hazards across interrupts).
-2. **Lazy FreeRTOS PIE ownership fix:** Strips direct `csrsi 0x7f2, 0b01` (`CSR_PIE_STATE_REG`) writes from `esp-nn` kernels so FreeRTOS's lazy coprocessor trap (`rtos_save_pie_coproc`) properly claims task ownership and preserves vector state across context switches.
-3. **`portasm.S` & `rvruntime-frames.h` context-frame repair:** Saves and restores previously omitted vector register `q3` and `PIE CFG`, unswaps `SAR` versus `FFT_BIT_WIDTH` on context restore, and widens `RV_PIE_XACC` from `4` bytes to the full `8`-byte accumulator width.
+- **Zero-command stability:** Holds rock-still at `0 m/s` without leg chatter.
+- **`2.61×` faster walking (`0` falls):** Reaches `+0.094 m/s` nominal forward (`+0.128 m/s` fast-forward, `-0.120 m/s` reverse, `±0.8–1.0 rad/s` yaw turns) on physical V2 and in [simulator.ainek.io](https://simulator.ainek.io/).
+- **V1 & V3 "Killdozer" policies:** The same pipeline trains `v1-microduck-p4` (`53.7 KB`, `0.144 m/s`) for 8-servo V1 and `v3-microduck-p4` (`66.9 KB`, `0.31 m/s`, `40 mm` lift, `≤ 0.27°` self-leveling ankle error) for V3 "Killdozer"—both live in the browser simulator.
 
 ---
 
-## 3. System 2: `50 Hz` `NeuralPose v8`, `939`-row clean Freestyle library & single posture owner
+## 2. Fixing three ESP-IDF RISC-V PIE vector bugs
 
-When Ainekio stops walking to bow, wave, brace on its haunches, rise from a splayed or prone floor state, or execute an operator-prompted emote, control hands off to **System 2** ([Milestone #20](/posts/2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim/)):
+Running `ESP32-P4` RISC-V PIE SIMD acceleration under multi-task FreeRTOS uncovered three upstream bugs in ESP-IDF `v5.5.4` and `esp-nn` (including an interrupt crash inside `pxPortGetCoprocArea`). Our build applies three local patches inside the build directory without modifying the global SDK:
 
-- **Four `NeuralPose` iterations in 3 days (`v5-adaptive` → `v6-relock` → `v7-hysteresis` → `neural-pose-v8-calibrated`, `2.46M` GPU MuJoCo steps, `826,776` params, `50 Hz`):**
-  1. **Re-locking carpet-pile contact physics (`v6-relock`, `mu = 0.10..2.05`):** Models how real carpet fibers re-lock onto curved 3D-printed soles whenever lateral motion pauses, forcing the actor to unload normal force vertically before translating feet horizontally.
-  2. **Stand-before-step gate & Schmitt-trigger single-leg sequencer (`v7-hysteresis`):** Requires upright carrier convergence (**`|ca_err| <= 14°`**) before lifting any foot off the floor, then sequences recovery steps one leg at a time through a **Schmitt trigger**—initiating a step strictly above **`6.5°` shoulder splay**, latching until splay settles **`<= 3.0°`**, and holding calm zero-lift below `6.5°` (eliminating continuous "drunk wobble" hunting).
-  3. **Tripod CoM shift & equivariant DAgger warmstart (`neural-pose-v8-calibrated`):** Shifts the torso center of mass onto the planted support triangle (**`±14 mm` Y, `±9 mm` X, `-8 mm` diagonal brace**) with L/R mirror-equivariant DAgger initialization—passing **`12/12` 3D MuJoCo qualification scenarios with `0` falls**.
-- **Eliminating phantom carpet jams across `goals.py`, `executor.py` & firmware (`7-layer fix`):**
-  - **Single posture-recovery owner (`_sync_neural_pose_servo_feedback`):** Sets **`stand_enabled: false`** on `ESP32-P4` firmware whenever host `NeuralPose` runs while keeping 4th-wire telemetry and **`jam_enabled: true`** (`8–10 s` per-joint `I²t` winding fuse) active.
-  - **Inverted-carrier floor clamp (`goals.py`):** Sets `PoseManifold.CARRIER_HOME_MARGIN_DEG = 3.0`, clamping carrier targets **`>= -27.87°`** above `-30.87°` Home and right-sizing carpet step lift from `~61 mm` to **`18–20 mm`** (`above_calibration_mask = 0` and `stalled_joints = 0` on live hardware).
-  - **Terminal stance settling (`executor.py`):** Removed the hardcoded `280 ms` `_detect_stalled_recoils` heuristic (which falsely clamped fast loaded swings) and added **`mid_step_active` terminal stance settling** (`<= 5.5°` stance / `<= 3.5°` shoulder error, safely inside the `7.0°` zero-heat thermal deadband).
-- **Clean `939`-Row Freestyle Library & Prompt-Free `0.8B Q8_0` Specialist Routing:** Event-driven `0.8B` LLM stall/tip replanning (`library_recovery.py`) was retired and **`828` synthetic recovery rows were pruned** (`1,767 → 939` clean choreography rows), while `Bridge` interrupts active jobs **only** on genuine hardware thermal cutoff (`outputs_released: true`; see [7-Layer Phantom-Jam Resolution & Thermal Fuse](/posts/jam-protection-and-thermal-safety/)). Upstream in **[Ainekio OS](/posts/ainekio-os/)**, four prompt-free `Qwen3.5-0.8B Q8_0` LoRAs (`triage-distilled-v36`, `task-distilled-v35b`, `freestyle`, and `tool-loop-distilled-0.8b-v1`) co-reside alongside `32K` `Qwen3.5-9B` in `6.56 GiB` VRAM to route single-step motions in `~310 ms` and multi-step goals with `99.7%` KV-cache reuse ([Milestone #24](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/)).
+1. **Hardware-loop interrupt PC corruption:** Replaces short or vector-terminated `esp.lp.setup` hardware loops in `esp-nn` with scalar `addi + bnez` loops that dual-issue safely across interrupts.
+2. **Lazy FreeRTOS PIE ownership:** Removes direct `CSR_PIE_STATE_REG` writes from `esp-nn` kernels so FreeRTOS's lazy coprocessor trap properly claims and saves vector state across task switches.
+3. **Context-frame register repair:** Saves and restores omitted vector register `q3` and `PIE CFG`, fixes swapped `SAR`/`FFT_BIT_WIDTH` restores, and widens `RV_PIE_XACC` from 4 to 8 bytes.
 
 ---
 
-## 4. System 3: `50 Hz` `NeuralPosePresence` (`experiments/freestyle/neural_pose/presence.py`)
+## 3. System 2: `50 Hz` `NeuralPose v8` & Freestyle choreography
 
-Between walks and explicit emotes, the legacy `20 Hz` `Master/gateway/presence/` network was replaced on November 20, 2026 by **`50 Hz` `NeuralPosePresence`** (`experiments/freestyle/neural_pose/presence.py`), eliminating two subtle floor bugs at the root:
+When Ainekio stops walking to bow, wave, sit, recover from a splay, or perform a Freestyle move, control hands off to **System 2 (`neural-pose-v8-calibrated`)**:
 
-- **Motor-silent listening without cutting off the mic (`vad_open` / wake-word):** Previously, issuing `stop` on `vad_open` could interrupt active capture timing. `NeuralPosePresence` holds **completely motor-silent** throughout `vad_open` and wake-word speech capture without sending `stop`, keeping servo gear noise off the `ES8311` microphone while displaying the `listening` LCD expression.
-- **Pure sagittal speech nods with zero lateral carpet scrub:** During `16 kHz` robot/host TTS playback, `NeuralPosePresence` drives conversational body cadence strictly in the sagittal plane (**`±2.5 mm` vertical Z, `±4.5°` pitch**) while pinning **`0.0°` shoulder targets**—eliminating the sideways carpet-pile scrubbing and shoulder heat caused by earlier lateral presence residuals.
-- **Person-aware `180 s` idle rest:** After `180 s` of room quiet—deferred whenever Apache-2.0 **RT-DETRv2 + OWLv2** (`detector_backend.py`) detects a person in view—the body settles smoothly into rest and disarms `PCA9685 OE`, preempting immediately on the next command or wake event.
+- **Re-locking carpet friction:** Training models how carpet pile grips 3D-printed feet whenever lateral motion pauses (`mu = 0.10..2.05`), forcing the policy to unload weight vertically before sliding a paw.
+- **Stand-before-step & Schmitt-trigger single-leg stepping:** Requires upright carrier convergence (`|ca_err| ≤ 14°`) before lifting a foot, then steps one leg at a time—triggering strictly above `6.5°` shoulder splay and latching until `≤ 3.0°`, eliminating continuous "drunk wobble" hunting.
+- **Tripod weight shift:** Shifts torso mass onto the three planted legs (`±14 mm` lateral, `±9 mm` fore-aft) before lifting the fourth paw—passing `12/12` 3D MuJoCo qualification suites with 0 falls.
+- **Single posture owner & clean `939`-row library:** Firmware yields posture holding (`stand_enabled: false`) while host `NeuralPose` runs, keeping 4th-wire telemetry and the per-joint thermal fuse active ([jam protection & thermal safety guide](/posts/jam-protection-and-thermal-safety/)). Outdated LLM stall-recovery workarounds were retired, leaving `939` clean choreography rows driven by Ainekio OS's local Freestyle specialist ([Ainekio OS guide](/posts/ainekio-os/)).
+
+---
+
+## 4. System 3: `50 Hz` `NeuralPosePresence`
+
+Between commands, **`NeuralPosePresence`** runs on the same `50 Hz` posture manifold to keep the robot lifelike without burning servos or polluting the microphone:
+
+- **Motor-silent listening:** Holds completely still during wake-word and voice capture without sending a disruptive `stop`, keeping servo gear noise off the microphone while displaying the `listening` face.
+- **Zero-scrub speaking nods:** During TTS playback, drives subtle conversational nods strictly in the sagittal plane (`±2.5 mm` vertical, `±4.5°` pitch) with `0.0°` shoulder roll—eliminating sideways carpet scrubbing and shoulder heat.
+- **Person-aware idle rest:** After 3 minutes of room quiet (deferred while a person is visible), the body settles into rest and disables servo PWM until the next command or wake event.

@@ -1,5 +1,646 @@
 ---
-import SharedNavbar from '@merkin/blog-core/components/Navbar.astro'
+import { Icon } from 'astro-icon/components'
+import DisplaySettings from '@merkin/blog-core/components/widget/DisplaySettings.svelte'
+import NavMenuPanel from '@merkin/blog-core/components/widget/NavMenuPanel.astro'
+import type { NavBarIconLink } from '@merkin/blog-core/types'
+import { navBarConfig, siteConfig } from '@/config/config'
+import { LinkPresets } from '@/constants/link-presets'
+import { LinkPreset, type NavBarLink } from '@/types/config'
+import { url } from '@/utils/url-utils'
+import AinekioMark from './AinekioMark.astro'
+import Search from './Search.svelte'
+
+const className = Astro.props.class
+
+const links: NavBarLink[] = navBarConfig.links.map(
+  (item: NavBarLink | LinkPreset): NavBarLink => {
+    if (typeof item === 'number') {
+      return LinkPresets[item]
+    }
+    return item
+  },
+)
+
+const iconLinks: NavBarIconLink[] = navBarConfig.iconLinks ?? []
+
+function normalizePath(rawPath: string): string {
+  const withoutQueryOrHash = rawPath.split(/[?#]/)[0] || '/'
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
+  let path = withoutQueryOrHash
+  if (base && base !== '/' && (path === base || path.startsWith(`${base}/`))) {
+    path = path.slice(base.length) || '/'
+  }
+  if (!path.startsWith('/')) path = `/${path}`
+  return path.length > 1 ? `${path.replace(/\/+$/, '')}/` : '/'
+}
+
+const currentPath = normalizePath(Astro.url.pathname)
+const isHomePage = currentPath === '/'
+
+function hasQueryOrHash(rawUrl: string): boolean {
+  return /[?#]/.test(rawUrl)
+}
+
+function isExactRoute(rawUrl: string, external?: boolean): boolean {
+  if (external || hasQueryOrHash(rawUrl)) return false
+  return normalizePath(rawUrl) === currentPath
+}
+
+function matchesPrefix(prefix: string): boolean {
+  const normalizedPrefix = normalizePath(prefix)
+  if (normalizedPrefix === '/') return currentPath === '/'
+  return currentPath === normalizedPrefix || currentPath.startsWith(normalizedPrefix)
+}
+
+function isLinkActive(link: NavBarLink): boolean {
+  if (link.external) return false
+  if (!hasQueryOrHash(link.url) && normalizePath(link.url) === currentPath) {
+    return true
+  }
+  if (link.matchPaths?.some(matchesPrefix)) {
+    return true
+  }
+  if (
+    link.dropdown?.some(
+      item => !item.external && !hasQueryOrHash(item.url) && normalizePath(item.url) === currentPath,
+    )
+  ) {
+    return true
+  }
+  return false
+}
 ---
 
-<SharedNavbar {...Astro.props} />
+<div id="navbar" class="ainekio-navbar z-50 onload-animation">
+  <div class:list={[className, 'ainekio-dock']}>
+    <!-- Chamfered obsidian glass shell (separate layer so dropdowns never clip) -->
+    <div class="dock-chassis" aria-hidden="true"></div>
+
+    <div class="dock-inner">
+      <!-- Zone 1: Hardware Identity -->
+      <a
+        href={url('/')}
+        data-nav-home="true"
+        aria-current={isHomePage ? 'page' : undefined}
+        class="dock-brand"
+      >
+        <AinekioMark />
+        <span class="dock-wordmark">{siteConfig.title}</span>
+      </a>
+
+      <!-- Zone 2: Primary Hub Navigation -->
+      <nav id="standard-nav" aria-label="Main" class="hidden md:flex items-center">
+        <ul class="dock-nav-list">
+          {links.map((l) => {
+            const exact = isExactRoute(l.url, l.external)
+            const active = isLinkActive(l)
+            const matchPrefixes = l.matchPaths?.join(',') || ''
+            return l.dropdown ? (
+              <li class="relative group">
+                <a
+                  aria-label={l.name}
+                  aria-current={exact ? 'page' : undefined}
+                  data-nav-top="true"
+                  data-nav-url={l.external ? '' : l.url}
+                  data-nav-match={matchPrefixes}
+                  data-nav-active={active ? 'true' : undefined}
+                  href={l.external ? l.url : url(l.url)}
+                  target={l.external ? '_blank' : null}
+                  rel={l.external ? 'noopener noreferrer' : null}
+                  class:list={['dock-nav-link', { 'is-active': active }]}
+                >
+                  <span class="flex items-center gap-1">
+                    {l.name}
+                    {l.external && (
+                      <Icon
+                        name="fa6-solid:arrow-up-right-from-square"
+                        class="text-[0.72rem] opacity-45"
+                      />
+                    )}
+                    <Icon
+                      name="material-symbols:keyboard-arrow-down-rounded"
+                      class="text-[1.1rem] opacity-70 transition-transform duration-150 group-hover:translate-y-[1px]"
+                    />
+                  </span>
+                </a>
+                <div class="dock-dropdown invisible opacity-0 translate-y-1.5 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0">
+                  <ul class="list-none m-0 p-1.5">
+                    {l.dropdown.map((item) => {
+                      const itemExact = isExactRoute(item.url, item.external)
+                      return (
+                        <li>
+                          <a
+                            href={item.external ? item.url : url(item.url)}
+                            target={item.external ? '_blank' : null}
+                            rel={item.external ? 'noopener noreferrer' : null}
+                            data-nav-child="true"
+                            data-nav-url={item.external ? '' : item.url}
+                            aria-current={itemExact ? 'page' : undefined}
+                            class:list={['dock-dropdown-link', { 'is-active': itemExact }]}
+                          >
+                            <span>{item.name}</span>
+                            {item.external && (
+                              <Icon
+                                name="fa6-solid:arrow-up-right-from-square"
+                                class="text-[0.7rem] opacity-45"
+                              />
+                            )}
+                          </a>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </li>
+            ) : (
+              <li>
+                <a
+                  aria-label={l.name}
+                  aria-current={exact ? 'page' : undefined}
+                  data-nav-top="true"
+                  data-nav-url={l.external ? '' : l.url}
+                  data-nav-match={matchPrefixes}
+                  data-nav-active={active ? 'true' : undefined}
+                  href={l.external ? l.url : url(l.url)}
+                  target={l.external ? '_blank' : null}
+                  rel={l.external ? 'noopener noreferrer' : null}
+                  class:list={['dock-nav-link', { 'is-active': active }]}
+                >
+                  <span class="flex items-center gap-1.5">
+                    {l.name}
+                    {l.external && (
+                      <Icon
+                        name="fa6-solid:arrow-up-right-from-square"
+                        class="text-[0.72rem] opacity-45"
+                      />
+                    )}
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      <!-- Zone 3: Utilities -->
+      <div class="dock-utilities">
+        <span class="dock-divider hidden md:block" aria-hidden="true"></span>
+        <Search client:load />
+        {iconLinks.map((item) => (
+          <a
+            aria-label={item.name}
+            title={item.name}
+            href={item.external ? item.url : url(item.url)}
+            target={item.external ? '_blank' : null}
+            rel={item.external ? 'noopener noreferrer' : null}
+            class="dock-icon-btn"
+          >
+            <Icon name={item.icon} class="text-[1.15rem]" />
+          </a>
+        ))}
+        {!siteConfig.themeColor.fixed && (
+          <button
+            aria-label="Display Settings"
+            title="Accent Color"
+            class="dock-icon-btn"
+            id="display-settings-switch"
+          >
+            <Icon name="material-symbols:palette-outline" class="text-[1.18rem]" />
+          </button>
+        )}
+        <button
+          aria-label="Menu"
+          name="Nav Menu"
+          class="dock-icon-btn md:!hidden"
+          id="nav-menu-switch"
+        >
+          <Icon name="material-symbols:menu-rounded" class="text-[1.25rem]" />
+        </button>
+      </div>
+    </div>
+
+    <NavMenuPanel links={links} isAuthenticated={false} />
+    {!siteConfig.themeColor.fixed && <DisplaySettings client:only="svelte" />}
+  </div>
+</div>
+
+<style>
+  .ainekio-navbar {
+    padding-top: 0.55rem;
+  }
+
+  .ainekio-dock {
+    position: relative;
+    max-width: var(--page-width);
+    height: 3.65rem;
+    margin: 0 auto;
+    overflow: visible;
+  }
+
+  /* Dual-layer 45° chamfered hardware frame: 1px crisp border + obsidian matte fill */
+  .dock-chassis {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .dock-chassis::before,
+  .dock-chassis::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+
+  .dock-chassis::before {
+    inset: 0;
+    clip-path: var(--chamfer-outer);
+    background: var(--chamfer-border);
+  }
+
+  .dock-chassis::after {
+    inset: 1px;
+    clip-path: var(--chamfer-inner);
+    background: linear-gradient(
+      180deg,
+      rgb(8 14 19 / 0.96),
+      rgb(5 9 13 / 0.98)
+    );
+  }
+
+  .dock-inner {
+    position: relative;
+    z-index: 10;
+    isolation: isolate;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0 1.05rem;
+    font-family: 'Inter Variable', 'Inter', sans-serif;
+  }
+
+  /* Brand */
+  .dock-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.35rem 0.45rem 0.35rem 0.25rem;
+    border-radius: 0.45rem;
+    text-decoration: none;
+    transition: opacity 160ms ease;
+    flex-shrink: 0;
+  }
+
+  .dock-brand:hover {
+    opacity: 0.96;
+  }
+
+  .dock-wordmark {
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.92rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #e2e8f0;
+    line-height: 1;
+  }
+
+  /* Primary Navigation */
+  .dock-nav-list {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .dock-nav-link {
+    display: inline-flex;
+    align-items: center;
+    height: 2.3rem;
+    padding: 0 0.85rem;
+    border-radius: 0.35rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.005em;
+    color: rgb(203 213 225 / 0.72);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .dock-nav-link:hover,
+  .dock-nav-link:focus-visible {
+    color: #f1f5f9;
+    background: rgb(255 255 255 / 0.05);
+    outline: none;
+  }
+
+  .dock-nav-link.is-active {
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 22%, transparent);
+  }
+
+  /* Hardware Dropdown */
+  .dock-dropdown {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 0.45rem);
+    min-width: 12.75rem;
+    border-radius: 0.55rem;
+    border: 1px solid color-mix(in srgb, var(--primary) 26%, rgb(255 255 255 / 0.12));
+    background: rgb(9 16 22 / 0.97);
+    box-shadow: 0 18px 36px rgb(0 0 0 / 0.55);
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease,
+      visibility 160ms ease;
+    z-index: 60;
+  }
+
+  .dock-dropdown-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.52rem 0.78rem;
+    border-radius: 0.38rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgb(226 232 240 / 0.82);
+    text-decoration: none;
+    transition:
+      color 140ms ease,
+      background-color 140ms ease;
+  }
+
+  .dock-dropdown-link:hover,
+  .dock-dropdown-link:focus-visible {
+    color: #f8fafc;
+    background: rgb(255 255 255 / 0.07);
+    outline: none;
+  }
+
+  .dock-dropdown-link.is-active {
+    color: var(--primary);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--primary) 13%, transparent);
+  }
+
+  /* Utilities */
+  .dock-utilities {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    flex-shrink: 0;
+  }
+
+  .dock-divider {
+    width: 1px;
+    height: 1.25rem;
+    margin-right: 0.35rem;
+    background: rgb(255 255 255 / 0.08);
+  }
+
+  .dock-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: var(--radius-control);
+    color: rgb(203 213 225 / 0.65);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition:
+      color 150ms ease,
+      background-color 150ms ease,
+      transform 120ms ease;
+  }
+
+  .dock-icon-btn:hover,
+  .dock-icon-btn:focus-visible {
+    color: var(--primary);
+    background: rgb(255 255 255 / 0.06);
+    outline: none;
+  }
+
+  .dock-icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  @media (max-width: 767px) {
+    .ainekio-navbar {
+      padding-top: 0.4rem;
+    }
+
+    .ainekio-dock {
+      height: 3.35rem;
+    }
+
+    .dock-inner {
+      padding: 0 0.75rem;
+    }
+
+    .dock-wordmark {
+      font-size: 0.84rem;
+      letter-spacing: 0.14em;
+    }
+  }
+</style>
+
+<script define:vars={{ baseUrl: import.meta.env.BASE_URL }}>
+function initAinekioNavbar() {
+  function normalizeClientPath(rawPath) {
+    const withoutQueryOrHash = (rawPath || '/').split(/[?#]/)[0] || '/';
+    const base = (baseUrl || '/').replace(/\/+$/, '');
+    let path = withoutQueryOrHash;
+    if (base && base !== '/' && (path === base || path.startsWith(`${base}/`))) {
+      path = path.slice(base.length) || '/';
+    }
+    if (!path.startsWith('/')) path = `/${path}`;
+    return path.length > 1 ? `${path.replace(/\/+$/, '')}/` : '/';
+  }
+
+  function matchesQuery(targetSearch, currentSearch) {
+    if (!targetSearch) return !currentSearch;
+    const targetParams = new URLSearchParams(targetSearch);
+    const currentParams = new URLSearchParams(currentSearch);
+    for (const [key, value] of targetParams.entries()) {
+      if (currentParams.get(key) !== value) return false;
+    }
+    return true;
+  }
+
+  function isExactNavMatch(rawUrl, currentPath, currentSearch) {
+    if (!rawUrl || rawUrl.includes('#')) return false;
+    const [pathPart, searchPart = ''] = rawUrl.split('?');
+    return normalizeClientPath(pathPart) === currentPath && matchesQuery(searchPart, currentSearch);
+  }
+
+  function matchesNavPrefix(prefix, currentPath) {
+    const normalized = normalizeClientPath(prefix);
+    return normalized === '/' ? currentPath === '/' : currentPath === normalized || currentPath.startsWith(normalized);
+  }
+
+  function syncActiveNavState() {
+    const currentPath = normalizeClientPath(window.location.pathname);
+    const currentSearch = window.location.search.replace(/^\?/, '');
+
+    const homeLink = document.querySelector('#navbar a[data-nav-home="true"]');
+    if (homeLink) {
+      if (currentPath === '/') {
+        homeLink.setAttribute('aria-current', 'page');
+      } else {
+        homeLink.removeAttribute('aria-current');
+      }
+    }
+
+    const desktopNav = document.getElementById('standard-nav');
+    if (desktopNav) {
+      desktopNav.querySelectorAll('a[data-nav-child="true"]').forEach((child) => {
+        const rawUrl = child.getAttribute('data-nav-url') || '';
+        const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+        if (exact) {
+          child.setAttribute('aria-current', 'page');
+        } else {
+          child.removeAttribute('aria-current');
+        }
+        child.classList.toggle('is-active', exact);
+      });
+
+      desktopNav.querySelectorAll('a[data-nav-top="true"]').forEach((link) => {
+        const rawUrl = link.getAttribute('data-nav-url') || '';
+        const matchList = (link.getAttribute('data-nav-match') || '').split(',').filter(Boolean);
+        const parentLi = link.closest('li');
+        const hasActiveChild = Boolean(parentLi?.querySelector('a[data-nav-child="true"][aria-current="page"]'));
+        const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+        const active = Boolean(
+          rawUrl && (
+            exact ||
+            (!rawUrl.includes('?') && !rawUrl.includes('#') && normalizeClientPath(rawUrl) === currentPath) ||
+            matchList.some((prefix) => matchesNavPrefix(prefix, currentPath)) ||
+            hasActiveChild
+          )
+        );
+
+        if (exact) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+        if (active) {
+          link.setAttribute('data-nav-active', 'true');
+        } else {
+          link.removeAttribute('data-nav-active');
+        }
+        link.classList.toggle('is-active', active);
+      });
+    }
+
+    const mobileNav = document.getElementById('nav-menu-panel');
+    if (mobileNav) {
+      mobileNav.querySelectorAll('a[data-nav-child="true"]').forEach((child) => {
+        const rawUrl = child.getAttribute('data-nav-url') || '';
+        const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+        const label = child.querySelector('[data-nav-label]');
+        if (exact) {
+          child.setAttribute('aria-current', 'page');
+        } else {
+          child.removeAttribute('aria-current');
+        }
+        child.classList.toggle('bg-[var(--btn-plain-bg-hover)]', exact);
+        if (label) {
+          label.classList.toggle('text-[var(--primary)]', exact);
+          label.classList.toggle('font-semibold', exact);
+          label.classList.toggle('text-black/75', !exact);
+          label.classList.toggle('dark:text-white/75', !exact);
+        }
+      });
+
+      mobileNav.querySelectorAll('a[data-nav-top="true"]').forEach((link) => {
+        const rawUrl = link.getAttribute('data-nav-url') || '';
+        const matchList = (link.getAttribute('data-nav-match') || '').split(',').filter(Boolean);
+        const parentLi = link.closest('li');
+        const hasActiveChild = Boolean(parentLi?.querySelector('a[data-nav-child="true"][aria-current="page"]'));
+        const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+        const active = Boolean(
+          rawUrl && (
+            exact ||
+            (!rawUrl.includes('?') && !rawUrl.includes('#') && normalizeClientPath(rawUrl) === currentPath) ||
+            matchList.some((prefix) => matchesNavPrefix(prefix, currentPath)) ||
+            hasActiveChild
+          )
+        );
+        const label = link.querySelector('[data-nav-label]');
+        if (exact) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+        link.classList.toggle('bg-[var(--btn-plain-bg-hover)]', active);
+        if (label) {
+          label.classList.toggle('text-[var(--primary)]', active);
+          label.classList.toggle('text-black/75', !active);
+          label.classList.toggle('dark:text-white/75', !active);
+        }
+      });
+
+      mobileNav.classList.add('float-panel-closed');
+    }
+  }
+
+  function toggleFloatPanel(panel) {
+    if (!panel) return;
+    const isClosed = panel.classList.contains('float-panel-closed');
+    if (isClosed) {
+      panel.hidden = false;
+      requestAnimationFrame(() => {
+        panel.classList.remove('float-panel-closed');
+      });
+    } else {
+      panel.classList.add('float-panel-closed');
+    }
+  }
+
+  const settingBtn = document.getElementById('display-settings-switch');
+  if (settingBtn) {
+    settingBtn.addEventListener('click', () => {
+      toggleFloatPanel(document.getElementById('display-setting'));
+    });
+  }
+
+  const menuBtn = document.getElementById('nav-menu-switch');
+  if (menuBtn) {
+    menuBtn.addEventListener('click', () => {
+      toggleFloatPanel(document.getElementById('nav-menu-panel'));
+    });
+  }
+
+  syncActiveNavState();
+  document.addEventListener('astro:page-load', syncActiveNavState);
+  document.addEventListener('merkin:page-load', syncActiveNavState);
+  window.addEventListener('popstate', syncActiveNavState);
+}
+
+initAinekioNavbar();
+</script>
+
+{import.meta.env.PROD && <script is:inline define:vars={{ scriptUrl: url('/pagefind/pagefind.js') }}>
+async function loadPagefind() {
+  const pagefind = await import(scriptUrl);
+  await pagefind.options({ excerptLength: 20 });
+  pagefind.init();
+  window.pagefind = pagefind;
+  pagefind.search('');
+}
+loadPagefind();
+</script>}

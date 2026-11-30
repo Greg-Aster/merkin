@@ -2,7 +2,7 @@
 title: "Bounded Robot Autonomy: Reactive, Semi Mode, Full Auto & Hardware Safety Boundaries"
 published: 2026-08-27T07:45:00-07:00
 updated: 2026-11-28
-description: "How Ainekio governs self-initiated robot behavior across Reactive, Semi Mode (5-minute [0, 100] thresholded assessments), and Full Auto (15-node 99.7% KV-cached embodied tool loop), why language models never drive raw servo PWM, how fast tip/stall reflexes work, and how mode-exit and bridge-disconnect leases halt motion safely."
+description: "How Ainekio governs self-initiated robot behavior across Reactive, Semi Mode (5-minute [0, 100] thresholded assessments), and Full Auto, why language models never drive raw servo PWM, and how leases and deterministic reflexes keep physical motion safe."
 image: "/assets/ainekio/v2/bounded-autonomy-concept.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
@@ -22,63 +22,63 @@ reading:
   related: ["ainekio-os", "ainekio-companion", "metahuman-integration", "2026-11-11-on-chip-neural-gait-and-ainekio-os"]
 ---
 
-Letting a language model initiate physical motion on a walking robot only works if agency and actuator safety have a hard wall between them. In **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)), every self-initiated action passes through the same [embodied bridge](/posts/metahuman-integration/), trust-tier checks, and onboard `ESP32-P4` geometric/electrical safety gates ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) as a direct human command.
+Letting a language model initiate physical motion on a walking robot only works if agency and actuator safety have a hard wall between them. In **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)), every self-initiated action passes through the same [embodied bridge](/posts/metahuman-integration/), trust-tier checks, and onboard `ESP32-P4` geometric and electrical safety gates ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) as a direct human command.
 
 ## The three robot operating modes
 
-When running in embodied mode, Ainekio offers three distinct autonomy levels—alongside a one-click **Ainekio OS pause switch** in the top bar of the Body Control workbench and Cockpit HUD:
+In embodied mode, Ainekio offers three autonomy levels—alongside a one-click **Ainekio OS pause switch** in the Body Control workbench and [Cockpit HUD](/posts/ainekio-cockpit/):
 
 | Operating Mode | Scheduling & Initiative | When to Use It |
 | --- | --- | --- |
-| **Reactive** | Quiet between external triggers. Responds only when spoken to, messaged, or physically jostled/tipped (`wake`, `tipped`, `rapid_movement`, `servo_stall`). Switching into **Reactive** immediately terminates any active autonomous `ExecutionStore` run and halts in-flight autonomous movement. | Bench calibration, focused desk work, and direct manual control |
-| **Semi Mode** | Initializes all drives at **`0%` on boot** (connecting the body never triggers immediate motion), runs LLM assessments every **5 minutes** (`robot-autonomy-controller-mode.json`), applies signed `[-100, +100]` deltas, and fires **strictly when an operation reaches `100%`**. | Everyday room companionship with occasional unprompted check-ins or posture shifts |
-| **Full Auto** | Continuous companion agency (`selectActivatedOperations` highest `> 0`) across `reflector`, `curiosity`, `dreamer`, `train-of-thought`, `desire-agent`, `mood`, `sleep`, and embodied intentions inside the **`15`-node `99.7%` KV-cached `environment-mode.json` tool loop**. | Supervised floor exploration, multi-step visual searches, and active room companionship |
+| **Reactive** | Quiet between external triggers. Responds only when spoken to, messaged, or physically jostled (`wake`, `tipped`, `rapid_movement`, `servo_stall`). Switching into **Reactive** immediately terminates any active autonomous run and halts in-flight movement. | Bench calibration, focused desk work, and manual teleoperation |
+| **Semi Mode** | Initializes all drives at **`0%` on boot** (connecting the body never triggers immediate motion), runs LLM assessments every **5 minutes**, applies signed `[-100, +100]` deltas, and fires **strictly when an operation reaches `100%`**. | Everyday room companionship with occasional unprompted check-ins or stretches |
+| **Full Auto** | Continuous companion agency across reflection, curiosity, dreaming, desires, mood, sleep, and embodied tool loops ([Ainekio OS architecture](/posts/ainekio-os/)). | Supervised floor exploration, visual searches, and active room companionship |
 
 ### Semi Mode: 5-minute `[0, 100]` thresholded assessments
 
-Rather than polling an LLM in a tight loop while nothing is happening—or startling the room on boot—**Semi Mode** runs on a calm **5-minute (`300 s`) cadence** ([Milestone #24](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/)):
+Rather than polling an LLM in a tight loop while nothing is happening—or startling the room on boot—**Semi Mode** runs on a calm **5-minute (`300 s`) cadence**:
 
-1. **Zero-start boot & signed `[0, 100]` deltas**: All operations initialize at **`0%`** (cold-boot `body_connected` transitions never bypass the timer). Each assessment weighs elapsed quiet time, posture/actuator health, recent `Inner Dialogue`, and open desires, applying model-chosen signed deltas.
-2. **Strict `100%` activation threshold**: Nothing fires until an operation accumulates **`100%`** activation—at which point Ainekio initiates a purposeful companion activity (`sense_environment`, a `939`-row Freestyle / `50 Hz` `NeuralPose v8` stretch, spoken commentary, or an inner reflection while `50 Hz` `NeuralPosePresence` holds quiet stance compliance).
+1. **Zero-start boot & signed deltas**: All operations initialize at **`0%`**, so connecting the robot never bypasses the timer. Each assessment weighs quiet time, posture health, recent inner dialogue, and open desires, applying model-chosen signed deltas.
+2. **Strict `100%` activation threshold**: Nothing fires until an operation reaches **`100%`** activation—at which point Ainekio starts one purposeful activity (scanning the room, stretching via `NeuralPose`, making a brief comment, or running an inner reflection).
 
-### Full Auto, `99.7%` KV-Cached Tool Loops & 3D `MoGe-2` Spatial Affordances
+### Full Auto & 3D spatial affordances
 
-In **Full Auto**, Ainekio acts with unrestricted intentional self-direction inside the refactored **`15`-node `environment-mode.json`** workflow:
+In **Full Auto**, Ainekio pursues multi-step embodied goals across six native tools (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`):
 
-- **8-sector (`8 × 45°`) 3D Spatial Curiosity & Affordances (`spatial_curiosity.py`)**: Body Control fuses Apache-2.0 `RT-DETRv2 + OWLv2` open-vocabulary boxes directly with `MoGe-2` monocular metric depth (`ainekio-depth-grid-v1`), `YuNet`/`SFace` person identities, `9`-point PyrLK optical flow, and `freeFloorMeters` across eight `45°` compass sectors—supporting `0–1,200 ms` target coasting and `1,200–4,000 ms` local yaw-scan reacquisition.
-- **Native 6-Tool KV-Cached Loop & `< 0.30 m` `MoGe-2` Corridor Braking**: Multi-step goals (`sense_environment`, `move_body`, `control_posture_or_expression`, `speak_aloud`, `delegate_operator`, `complete_or_park_objective`) run with **`99.69%–99.73%` `llama.cpp` KV-cache prefix reuse** on `Qwen3.5-9B` (`32K` ctx + dynamic Persona LoRA) or `tool-loop-distilled-0.8b-v1`, driving on-chip `50 Hz` **`microduck-v20-studya-p4`** walking while enforcing `< 0.30 m` `MoGe-2` corridor braking and rejecting blind `approach` calls (`target_not_visible`) if a target is not currently detected.
+- **8-sector (`8 × 45°`) spatial curiosity**: Body Control maintains an 8-sector compass map of open floor (`freeFloorMeters`), 3D depth estimates, and person identities ([vision loop guide](/posts/vision-loop/)) so Ainekio knows which room angles remain unvisited and can reacquire briefly occluded targets.
+- **`< 0.30 m` depth corridor braking**: Walking commands run through onboard `MicroDuck` locomotion while enforcing `< 0.30 m` monocular depth braking and rejecting blind `approach` calls (`target_not_visible`) whenever a target is not currently in view.
 
 <figure className="my-6">
   <img src="/posts/bounded-autonomy/eight-sector-curiosity-and-modes.webp" alt="Bounded robot autonomy diagram comparing Reactive, Semi Mode (300 s [0,100] assessments), Full Auto (15-node 99.7% KV-cached tool loop), and 5 trust tiers alongside the 8-sector (8x45 degree) 3D spatial affordance polar map and <0.30 m MoGe-2 corridor brake ring." width="3200" height="1760" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Bounded autonomy architecture: Reactive, Semi Mode (<code>300 s</code> <code>[0, 100]</code> drives), Full Auto (<code>15</code>-node <code>99.7%</code> KV-cached tool loop), and 5 trust tiers (left) paired with the 8-sector (<code>8 × 45°</code>) 3D spatial affordance polar map and <code>&lt; 0.30 m</code> <code>MoGe-2</code> braking ring (right).</figcaption>
+  <figcaption>Bounded autonomy architecture: Reactive, Semi Mode (<code>300 s</code> <code>[0, 100]</code> drives), Full Auto, and 5 trust tiers (left) paired with the 8-sector (<code>8 × 45°</code>) 3D spatial affordance polar map and <code>&lt; 0.30 m</code> depth braking ring (right).</figcaption>
 </figure>
 
 ## Why the LLM never drives raw servo PWM
 
 Regardless of operating mode, **no language model can write raw pulse widths or unvalidated angles to a servo pin**. Autonomy is bounded by four nested safety layers:
 
-1. **Capability-filtered intent vocabulary**: Ainekio OS can only choose high-level semantic postures, bounded velocity twists, closed-loop locomotion goals, or structured 12-DOF Freestyle target programs (`939`-row clean `Qwen3.5-0.8B` library) that match the connected robot's live readiness state (V2 `ESP32-P4` vs. V1 `ESP32-S3`).
-2. **Onboard Cartesian workspace projection**: Each V2 **Kanzagroth** leg uses the reinforced **Study A (`28/16/31/37/55 mm`)** inverted-leverage four-bar linkage ([Don't Skip Leg Day, Bro](/posts/2026-11-28-dont-skip-leg-day-bro/)). Before converting any foot target or neural offset into servo angles, `ESP32-P4` firmware projects out-of-reach coordinates back onto the valid reachable linkage boundary using analytical inverse kinematics and 8-pass Gauss-Newton refinement—preventing linkage lockups and mechanical bind.
-3. **4th-wire shaft tracking & current staging**: All twelve `MG90S` servos feed potentiometer wiper voltages through `CD74HC4067` channels `C4–C15` (`GPIO27–30`) into `GPIO49` (`ADC2_CH0`) while `PCA9685` PWM pulses are phase-staggered across the `50 Hz` frame to prevent `5 V` rail brownouts. Target sequences wait for bounded (`800 ms`) measured shaft arrival (`2 mm` settle in `Stand`) rather than blindly trusting a timer.
-4. **Command leases, mode-exit cancel & `8.0 s` orphan-walk shutdown**: Spoken human interruptions (`microWakeWord` + WebRTC VAD or Cockpit `Tap to Talk`) and switching into **Reactive** cancel in-flight autonomous executions immediately, while `stop` bypasses language models altogether. On graceful Ainekio OS shutdown, `environment-bridge` cancels active continuous walks explicitly, backed by an `8.0 s` gateway orphan-lease `estop` on open-ended (`steps: 0`) gaits ([protocol guide](/posts/protocol-and-safety/)).
+1. **Capability-filtered intent vocabulary**: Ainekio OS can only pick semantic postures, bounded velocity twists, locomotion goals, or structured Freestyle programs that match the connected robot's live readiness state (V2 `ESP32-P4` vs. V1 `ESP32-S3`).
+2. **Onboard Cartesian workspace projection**: Before converting any foot target or neural offset into servo angles, `ESP32-P4` firmware projects out-of-reach coordinates back onto the valid four-bar linkage boundary via analytical IK and 8-pass Gauss-Newton refinement—preventing mechanical bind ([V2 hardware guide](/posts/ainekio-v2/)).
+3. **4th-wire shaft tracking & current staging**: Firmware monitors all twelve servo wipers at `50 Hz` while staggering `PCA9685` PWM phases across the frame to prevent `5 V` brownouts, waiting on bounded (`800 ms`) shaft arrival rather than blindly trusting a timer.
+4. **Command leases, mode-exit cancel & `8.0 s` orphan-walk shutdown**: Spoken interruptions and switching into **Reactive** cancel active autonomous runs immediately, while `stop` bypasses language models altogether. On graceful Ainekio OS shutdown, the bridge cancels active continuous walks explicitly, backed by an `8.0 s` gateway orphan-lease `estop` on open-ended walks ([protocol & safety guide](/posts/protocol-and-safety/)).
 
-## Deterministic jam, unsnag & thermal reflexes (without LLM stall loops)
+## Deterministic reflexes (without LLM stall loops)
 
 Physical surprises cannot wait for multi-second LLM re-prompting:
 
-- **Millisecond hardware detection**: Comparing `208 Hz` `LSM6DS3` IMU attitude and full-span `[1..4094]` `CD74HC4067` potentiometer velocities against commanded trajectories lets the `ESP32-P4` catch falls, pickups, shakes, and rug snags immediately.
-- **Deterministic carpet alignment, reverse unsnag & `I²t` thermal fuse**: Rather than splicing LLM prompts on every minor contact, **`50 Hz` `NeuralPose v8`** (`neural-pose-v8-calibrated`) shifts torso CoM onto a three-leg tripod (`±14 mm` Y, `±9 mm` X), lifts paws `18–20 mm` vertically (`CARRIER_HOME_MARGIN_DEG = 3.0`), and steps out of re-locking carpet pile via a Schmitt-trigger sequencer (`> 6.5°` / `<= 3.0°`). During walking, **`MicroDuck v20`** (`microduck-v20-studya-p4`) executes a **`1.8 s` (`-0.45 m/s`) autonomous reverse unsnag**, while firmware's **`8–10 s` per-joint `I²t` winding thermal fuse** (`7.0°` gravity-sag deadband) cuts `PCA9685` PWM **only on a locked servo** (`outputs_released: true`) so the 11 healthy servos hold stance ([jam & thermal guide](/posts/jam-protection-and-thermal-safety/)).
-- **Varied 6-turn vocal & facial reactions**: Tip, shake, and stall events trigger one of the **59 animated expressions** on the `1.9"` `ST7789` LCD alongside a quick vocal remark that checks the last 6 reactions to avoid repeating canned lines—all without wiping out a paused multi-step goal.
+- **Millisecond hardware detection**: Comparing `208 Hz` IMU attitude and full-span `[1..4094]` 4th-wire potentiometer readings against commanded trajectories lets the `ESP32-P4` catch falls, pickups, shakes, and rug snags immediately.
+- **Deterministic compliance, reverse unsnag & `I²t` thermal fuse**: Carpet posture alignment (`NeuralPose`), `1.8 s` walking reverse unsnag (`MicroDuck`), and the `8–10 s` per-joint `I²t` winding thermal fuse (`outputs_released: true`) all run deterministically without LLM replanning—cutting power only to a genuinely locked servo so healthy legs hold stance ([jam & thermal safety](/posts/jam-protection-and-thermal-safety/), [3-system neural motion](/posts/three-system-neural-architecture/)).
+- **Varied 6-turn vocal & facial reactions**: Tip, shake, and stall events trigger a matching face on the `1.9"` LCD alongside a quick vocal remark deduplicated against the last 6 reactions—without wiping out a paused multi-step goal.
 
 <figure className="my-6">
   <img src="/posts/2026-11-16-progress/cap-test-strip-shake.webp" alt="Eight-frame sequence of physical Ainekio V2 on carpet booting, stretching, getting picked up and shaken mid-turn, firing a snarky vocal and LCD reaction, and resuming friendly interaction." width="1440" height="810" loading="lazy" />
-  <figcaption>Physical pickup-and-shake reflex check on carpet: <code>LSM6DS3</code> acceleration/gyro thresholds route jostles to the fast 6-turn deduplicated reflex path without wiping active goal context.</figcaption>
+  <figcaption>Physical pickup-and-shake reflex check on carpet: IMU thresholds route jostles to the fast 6-turn deduplicated reflex path without wiping active goal context.</figcaption>
 </figure>
 
 ## How longer goals persist safely
 
-Longer autonomous intentions are kept bounded so an old idea never turns into an infinite loop:
+Longer autonomous intentions stay bounded so an old idea never turns into an infinite loop:
 
-- **Finite `1–10` step Desire plans**: Candidate desires are scored against real outcomes and must be compiled into a finite `1–10` step plan with explicit completion criteria before executing any physical robot commands.
+- **Finite `1–10` step Desire plans**: Candidate desires are scored against real outcomes and must compile into a finite `1–10` step plan with explicit completion criteria before issuing any physical commands.
 - **Verified step checkpoints**: Each step suspends in SQLite until the gateway returns a correlated hardware receipt (`done`, `cancelled`, `nak`, or `outcome_unknown`) and, for visual goals, a fresh post-motion camera frame confirming the result.
-- **Software sleep vs. hardware rest**: Entering the nightly `02:00` software sleep cycle pauses autonomous initiative while memory curation, dreaming, and persona review run; independently, the `ESP32-P4` can relax the legs into a low-power `Rest` posture during extended room quiet.
+- **Software sleep vs. hardware rest**: Entering the nightly `02:00` sleep cycle pauses autonomous initiative while memory curation, dreaming, and persona review run; independently, the `ESP32-P4` relaxes the legs into low-power `Rest` during extended room quiet.

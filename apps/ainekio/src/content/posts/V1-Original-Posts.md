@@ -26,7 +26,7 @@ reading:
 
 ## Preserved July 2026 pre-hardware notes
 
-The pages indexed below are the **unedited July 2026 Google Docs working notes** written before parts arrived while Ainekio V1 was first being conceived, simulated, ordered, and wired around a Freenove `ESP32-S3-WROOM CAM` and an eight-servo quadruped chassis. For the active 8-servo and 12-servo physical robots and the armored `DS3225 PRO` HV + Linux SBC V3 build, see **[Ainekio V1](/posts/ainekio-v1/)**, **[Ainekio V2](/posts/ainekio-v2/)**, **[V1 vs. V2 Comparison](/posts/v1-v2-comparison/)**, and **[Ainekio V3 Preview](/posts/ainekio-v3-preview/)**.
+The pages indexed below are the **unedited July 2026 Google Docs working notes** written before parts arrived while Ainekio V1 was first being conceived, simulated, ordered, and wired around a Freenove `ESP32-S3-WROOM CAM` and an eight-servo quadruped chassis. For the active 8-servo and 12-servo physical robots and the `DS3225 PRO` HV + Linux SBC **V3 "Killdozer"** build, see **[Ainekio V1](/posts/ainekio-v1/)**, **[Ainekio V2](/posts/ainekio-v2/)**, **[V1 vs. V2 Comparison](/posts/v1-v2-comparison/)**, and **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)**.
 
 Copied verbatim from Google Docs on October 12, 2026 with original source links preserved. Publication dates reflect the original July 2026 posts.
 

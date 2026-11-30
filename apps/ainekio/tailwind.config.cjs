@@ -12,9 +12,9 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Roboto", "sans-serif", ...defaultTheme.fontFamily.sans],
+        sans: ["Inter Variable", "Inter", ...defaultTheme.fontFamily.sans],
         sriracha: ["Sriracha", "cursive"],
-        "jetbrains-mono": ["JetBrains Mono", "monospace"],
+        "jetbrains-mono": ["JetBrains Mono Variable", "JetBrains Mono", "monospace"],
       },
     },
   },

@@ -47,9 +47,46 @@
         --text-on-primary: oklch(0.98 0.01 var(--hue));
         --text-color-muted: oklch(0.5 0.01 var(--hue));
 
-        /* 🎯 RESPONSIVE SPACING - Tailwind-aligned */
-        --radius-large: 0.75rem; /* Tailwind lg rounded */
-        --spacing-panel: 4.85rem; /* Snug dropdown offset directly below 4.5rem navbar */
+        /* 🎯 RESPONSIVE SPACING & HARDWARE RADII */
+        --radius-large: 0.5rem; /* Fallback outer radius */
+        --radius-card: 0.3125rem; /* 5px crisp Tier-2 cards & tiles */
+        --radius-control: 0.25rem; /* 4px buttons, inputs, technical tags */
+        --spacing-panel: 4.15rem; /* Snug dropdown offset directly below chamfered hardware dock */
+
+        /* 🎯 45° CHAMFERED SHELL GEOMETRY (matches Navbar dock) */
+        --chamfer-outer: polygon(
+            11px 0,
+            calc(100% - 11px) 0,
+            100% 11px,
+            100% calc(100% - 11px),
+            calc(100% - 11px) 100%,
+            11px 100%,
+            0 calc(100% - 11px),
+            0 11px
+        );
+        --chamfer-inner: polygon(
+            10.5px 0,
+            calc(100% - 10.5px) 0,
+            100% 10.5px,
+            100% calc(100% - 10.5px),
+            calc(100% - 10.5px) 100%,
+            10.5px 100%,
+            0 calc(100% - 10.5px),
+            0 10.5px
+        );
+        --chamfer-border: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--primary) 22%, rgb(255 255 255 / 0.11)),
+            color-mix(in srgb, var(--primary) 10%, rgb(255 255 255 / 0.06))
+        );
+
+        /* 🎯 HARDWARE SURFACE & HAIRLINE TOKENS */
+        --surface-shell: linear-gradient(180deg, rgb(10 17 23 / 0.95), rgb(6 11 15 / 0.98));
+        --surface-elevated: rgb(10 17 23 / 0.94);
+        --surface-inset: rgb(4 9 13 / 0.74);
+        --hairline: rgb(255 255 255 / 0.08);
+        --hairline-accent: color-mix(in srgb, var(--primary) 22%, rgb(255 255 255 / 0.1));
+        --font-mono-tech: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
         /* 🎯 LAYOUT - Unified container width matching navbar and all page shells */
         --page-width: 78rem; /* 1248px max width across all desktop screens */
@@ -154,28 +191,54 @@
     }
 
     /* ===================================================================
-     * CARD SYSTEM - UNIFIED DESIGN COMPONENTS
+     * CARD SYSTEM - UNIFIED HARDWARE SURFACES
      * ===================================================================
      */
+    body {
+        font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
     .card-base {
-        @apply rounded-xl overflow-hidden transition-all duration-300;
-        background-color: color-mix(in srgb, var(--card-surface-bg, var(--card-bg)), transparent calc((1 - var(--bg-opacity)) * 100%));
-        backdrop-filter: blur(3px);
+        @apply transition-colors duration-200;
+        position: relative;
+        isolation: isolate;
+        border-radius: 0;
+        border: 0;
+        background: transparent;
         box-sizing: border-box;
-        border: none;
-        box-shadow:
-            inset 0 0 0 2px transparent,
-            inset 0 0 0 2px color-mix(in srgb, var(--primary) calc(var(--card-border-opacity) * 100%), transparent),
-            inset 0 0 5px 3px color-mix(in srgb, var(--primary) calc(var(--card-border-opacity) * 70%), transparent),
-            inset 0 0 7px 3px color-mix(in srgb, var(--primary) calc(var(--card-border-opacity) * 40%), transparent);
+        clip-path: var(--chamfer-outer);
+    }
+
+    .card-base::before,
+    .card-base::after {
+        content: '';
+        position: absolute;
+        pointer-events: none;
+    }
+
+    .card-base::before {
+        inset: 0;
+        z-index: -2;
+        background: var(--chamfer-border);
+    }
+
+    .card-base::after {
+        inset: 1px;
+        z-index: -1;
+        clip-path: var(--chamfer-inner);
+        background: var(--surface-shell);
     }
 
     .card-base2 {
-        @apply rounded-xl overflow-hidden transition-all duration-300;
-        background-color: color-mix(in srgb, var(--card-surface-bg, var(--card-bg)), transparent calc((1 - var(--bg-opacity)) * 100%));
-        backdrop-filter: blur(3px);
+        @apply overflow-hidden transition-colors duration-200;
+        border-radius: var(--radius-card);
+        background: var(--surface-elevated);
         box-sizing: border-box;
-        border: 1px solid color-mix(in srgb, var(--primary) calc(var(--card-border-subtle-opacity) * 100%), transparent);
+        border: 1px solid var(--hairline);
+    }
+
+    .card-base2:hover {
+        border-color: var(--hairline-accent);
     }
 
     /* ===================================================================

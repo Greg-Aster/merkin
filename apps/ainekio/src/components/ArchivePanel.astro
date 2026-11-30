@@ -68,16 +68,13 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
         {scope && <p class="library-scope">{scope} · <a href={url('/archive/')}>Browse complete library</a></p>}
       </div>
       <nav class="library-shortcuts" aria-label="Library shortcuts">
-        <a href={url('/posts/project-overview/')}>System Overview →</a>
-        <a href={url('/posts/ainekio-v1/')}>Ainekio V1 →</a>
-        <a href={url('/posts/ainekio-v2/')}>Ainekio V2 →</a>
         <a href={url('/updates/')}>Build Journal →</a>
       </nav>
     </header>
 
     <form class="library-filters" method="get" data-library-filters aria-label="Filter articles">
       <label>Subsystem / topic<select name="topic"><option value="">All topics</option>{Object.entries(topics).map(([id,topic]) => <option value={id}>{topic.title}</option>)}</select></label>
-      <label>Robot version<select name="generation"><option value="">All versions</option><option value="v1">Active V1 · 8 servos</option><option value="v2">Active V2 · 12 servos</option><option value="v3">In development V3 · DS3235</option><option value="both">Cross-version guides</option></select></label>
+      <label>Robot version<select name="generation"><option value="">All versions</option><option value="v1">V1 · 8-servo</option><option value="v2">V2 "Kanzagroth" · 12-servo</option><option value="v3">V3 "Killdozer" · DS3225 PRO</option><option value="both">Cross-version guides</option></select></label>
       <label>Document type<select name="kind"><option value="">All documents</option>{Object.entries(kinds).map(([id,label]) => <option value={id}>{label}</option>)}</select></label>
       <label class="library-query">Search title or summary<input name="q" type="search" placeholder="Linkage, battery, LCD, memory…" autocomplete="off" /></label>
       <div class="library-buttons"><button type="submit">Apply</button><button type="reset">Reset</button></div>
@@ -87,7 +84,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 
     <div class="library-status-bar">
       <p class="library-results" aria-live="polite" aria-atomic="true" data-library-results>{posts.length} articles</p>
-      <p class="library-topic-note" data-library-topic-note>Ordered with start-here &amp; active V1/V2/V3 system guides first, followed by dated journal logs and early July 2026 planning notes.</p>
+      <p class="library-topic-note" data-library-topic-note>Reference guides first, followed by dated build journal logs and archived July 2026 planning notes.</p>
     </div>
 
     <div class="library-list">

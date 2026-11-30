@@ -5,6 +5,7 @@ import { url } from '../utils/url-utils'
 const socialImage = await getPageSocialImage(Astro.props)
 const { post, setOGTypeArticle } = Astro.props
 const llmsHref = new URL(url('/llms.txt'), Astro.site ?? 'https://ainek.io').href
+import '@fontsource-variable/inter'
 import '@merkin/blog-core/styles/variables.styl'
 import '../styles/main.css'
 import '../styles/markdown.css'

@@ -6,7 +6,7 @@ import gallery from '../data/gallery.json'
 import { url } from '../utils/url-utils'
 
 const galleryTitle = 'Ainekio Robot Gallery — Photos, Walking Videos, Wiring & CAD'
-const galleryDescription = 'Photos, videos, and hardware diagrams of Ainekio: the 650 g 12-servo V2 quadruped, carpet walking footage, MuJoCo/MJX simulation rollouts, 59 LCD expressions, and ESP32-P4 wiring diagrams.'
+const galleryDescription = 'Workbench photos, floor walking videos, physics simulation rollouts, Blender CAD renders, and wiring diagrams across Ainekio V1, V2 Kanzagroth, and V3 Killdozer.'
 const galleryJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
@@ -24,11 +24,11 @@ const galleryJsonLd = {
   })),
 }
 const groups = [
-  { id: 'photos', shortLabel: 'Workbench photos', title: 'From the workbench', intro: 'Photographs of the physical robots: the 650 g 12-servo V2 feedback build, single-leg linkage prototypes, and the active 8-servo V1 quadruped.', kinds: ['photo'] },
-  { id: 'videos', shortLabel: 'Floor videos', title: 'The physical robot on video', intro: 'Live V2 capability checks (wake-up, greet, 4th-wire jam detection, and IMU shake reflexes), onboard OV5647 camera footage from carpet walking trials, and floor/bench runs.', kinds: ['physical-video'] },
-  { id: 'animation', shortLabel: 'Sim & RL studies', title: 'Simulation, neural gait & motion studies', intro: 'Cross-morphology V3 motion-transfer rollouts showing why each robot body must learn its own motions, MuJoCo quadruped RL rollouts (V2 MicroDuck v18/v19-snag-p4 & NeuralPose v8 alongside V1 v1-microduck-p4 and V3 v3-microduck-p4 neural gaits), and C-gait imitation policy comparisons.', kinds: ['animation'] },
-  { id: 'diagrams', shortLabel: 'Wiring & Studies', title: 'Hardware wiring, kinematic plots & 59-face libraries', intro: 'ESP32-P4 pinouts, PCA9685 PWM and CD74HC4067 4th-wire feedback wiring diagrams, V3 5-link workspace & DS3225 PRO torque-optimization plots, MicroDuck System-ID benchmarks, and full 59-expression face sheets across V2 (ST7789 LCD) and V1 (128×64 SSD1306 OLED).', kinds: ['diagram'] },
-  { id: 'design', shortLabel: 'CAD & Web Sim', title: 'CAD, 3D Web Simulator & MuJoCo MJCF models', intro: 'Blender CAD assemblies and live captures from simulator.ainek.io (V1, V2 & V3 across Yggdrasil & the 19 m Robotics Lab)—Ainekio V3 with Option A-1 4-bar legs, self-leveling ankles, Clip 26 clamshell latches & AINEKIO V-003 hull; Ainekio V1 vertical-knee arms & concentric under-arm 4-wire clock-springs; and the 650 g Ainekio V2 Keeper Bridge & MuJoCo MJCF models.', kinds: ['design'] },
+  { id: 'photos', shortLabel: 'Workbench photos', title: 'From the workbench', intro: 'Workbench photos of the physical robots and 3D-printed leg prototypes.', kinds: ['photo'] },
+  { id: 'videos', shortLabel: 'Floor videos', title: 'The physical robot on video', intro: 'Floor walking runs, reflex tests, and onboard camera footage from the physical robot.', kinds: ['physical-video'] },
+  { id: 'animation', shortLabel: 'Sim & RL studies', title: 'Simulation & motion studies', intro: 'Physics simulation rollouts, trained gait comparisons, and motion studies.', kinds: ['animation'] },
+  { id: 'diagrams', shortLabel: 'Wiring & Diagrams', title: 'Hardware wiring & diagrams', intro: 'Wiring schematics, kinematic plots, benchmarks, and LCD/OLED face sheets.', kinds: ['diagram'] },
+  { id: 'design', shortLabel: 'CAD & Simulator', title: 'CAD & 3D simulator', intro: 'Blender CAD assemblies and browser simulator captures across V1, V2 Kanzagroth, and V3 Killdozer.', kinds: ['design'] },
 ].map(group => ({
   ...group,
   items: gallery.filter(item => group.kinds.includes(item.kind)),
@@ -54,17 +54,11 @@ const labelForKind = (kind: string) =>
         <div>
           <p class="eyebrow">Media library · {gallery.length} items</p>
           <h1>Photos, video &amp; hardware diagrams</h1>
-          <p class="gallery-lead">Hardware photos, onboard camera footage from physical carpet tests, DAgger-distilled on-chip ESP32-P4 neural gait rollouts, 59 LCD facial expressions, and V2 wiring diagrams.</p>
+          <p class="gallery-lead">Workbench photos, floor walking videos, simulation rollouts, CAD renders, and wiring diagrams across V1, V2, and V3.</p>
         </div>
       </div>
 
       <div class="gallery-meta-row">
-        <p class="gallery-milestone">
-          <strong>Latest milestones:</strong>
-          <a href={url('/posts/2026-11-28-dont-skip-leg-day-bro/')}>Nov 28: Don't Skip Leg Day, Bro</a>
-          ·
-          <a href={url('/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/')}>47→23 Node Workflows &amp; 99.7% KV Cache →</a>
-        </p>
         <ShareBar title={galleryTitle} description={galleryDescription} url={Astro.url.href} />
       </div>
     </header>
@@ -127,9 +121,8 @@ const labelForKind = (kind: string) =>
     ))}
 
     <footer class="gallery-bottom-nav">
-      <a href={url('/updates/')}>Read the build journal →</a>
-      <a href={url('/posts/project-overview/')}>System overview &amp; status →</a>
-      <a href={url('/archive/?kind=reference')}>All system reference guides →</a>
+      <a href={url('/updates/')}>Build Journal →</a>
+      <a href={url('/archive/?kind=reference')}>Reference Library →</a>
     </footer>
   </article>
 </MainGridLayout>

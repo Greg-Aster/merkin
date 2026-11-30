@@ -2,6 +2,20 @@
 import { onDestroy, onMount } from 'svelte'
 import { url } from '@utils/url-utils'
 import type * as THREEType from 'three'
+import {
+  STAGE_ENVIRONMENTS,
+  type StageEnvironmentId,
+  type SimulatorLevelPayload,
+  type ExplodeEntry,
+  buildFactoryBayStage,
+  buildFactoryEnvironmentScene,
+  createContactShadowTexture,
+  buildSimulatorLevelGroup,
+  disposeStageGroup,
+  applyStageFade,
+  buildExplodeMap,
+  applyExplodeAmount,
+} from '../lib/studio-stage'
 
 export type ViewerMode = 'v1' | 'v2' | 'v3' | 'lineup'
 export type ShellMode = 'full' | 'xray' | 'core'
@@ -157,8 +171,8 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   },
   v3: {
     id: 'v3',
-    shortLabel: 'V3 (Armored CAD)',
-    title: 'Ainekio V3 · Armored DS3225 PRO & Self-Leveling Ankles',
+    shortLabel: 'V3 Killdozer',
+    title: 'Ainekio V3 "Killdozer" · DS3225 PRO & Self-Leveling Ankles',
     badge: 'Live in Simulator · Physical Print Pending · 12 DOF',
     glbPath: '/models/ainekio-v3.glb',
     clipCount: 0,
@@ -166,7 +180,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     actuators: '12× DS3225 PRO HV · Option A-1 + Self-Leveling Ankles',
     compute: 'Radxa Dragon Q6A + ESP32-P4 · 2.8" Panoramic Cyclops TFT',
     guideHref: '/posts/ainekio-v3-preview/',
-    guideLabel: 'V3 Armored CAD Guide',
+    guideLabel: 'V3 Killdozer Guide',
     lineupX: 0.278,
   },
 }
@@ -174,7 +188,15 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
 let activeMode: ViewerMode = initialModel
 let shellMode: ShellMode = 'full'
 let activePreset: CameraPreset = 'three-quarter'
+let activeEnv: StageEnvironmentId = 'factory'
+let envLoading = false
+let explodeTarget = 0
+let explodeCurrent = 0
+let explodeTween: { from: number; to: number; startMs: number; durationMs: number } | null = null
+let stageEnvBaseIntensity = 0.68
 let autoRotate = true
+let userPausedOrbit = false
+let idleResumeTimer: ReturnType<typeof setTimeout> | null = null
 let wheelZoomArmed = false
 let isTouchDevice = false
 let touchInteractive = false
@@ -223,13 +245,20 @@ let controls: {
   addEventListener: (type: string, listener: () => void) => void
 } | null = null
 let modelGroup: THREEType.Group | null = null
-let gridGroup: THREEType.Group | null = null
+let stageGroup: THREEType.Group | null = null
 let envRT: THREEType.WebGLRenderTarget | null = null
+let contactShadowTex: THREEType.CanvasTexture | null = null
+let contactShadowGeo: THREEType.PlaneGeometry | null = null
+let contactShadowMat: THREEType.MeshBasicMaterial | null = null
+let stageBgBaseColor: THREEType.Color | null = null
+let explodeVoidColor: THREEType.Color | null = null
 
 const modelTemplateCache = new Map<RobotId, THREEType.Group>()
 const modelInflight = new Map<RobotId, Promise<THREEType.Group>>()
 const motionLibCache = new Map<AnimatableRobotId, MotionLibraryPayload>()
 const motionLibInflight = new Map<AnimatableRobotId, Promise<MotionLibraryPayload>>()
+const levelPayloadCache = new Map<StageEnvironmentId, SimulatorLevelPayload>()
+let envRequestToken = 0
 
 let gltfLoaderInstance: {
   parseAsync: (data: ArrayBuffer | string, path: string) => Promise<{ scene: THREEType.Group }>
@@ -243,6 +272,16 @@ let engineInitPromise: Promise<void> | null = null
 let rafId = 0
 let requestToken = 0
 let sampleScratch = new Float32Array(20)
+let needsRender = true
+let isOrbitActive = false
+let inRenderTick = false
+let lastRenderMs = 0
+let dampingCooldownFrames = 0
+
+function requestRenderFrame() {
+  needsRender = true
+  syncRenderLoop()
+}
 
 let camTween: {
   fromPos: THREEType.Vector3
@@ -289,45 +328,68 @@ $: filteredClips = allClips.filter(clip => {
 
 $: activeClipObj = allClips.find(c => c.id === activeClipId) ?? null
 
-function buildGridFloor(T: typeof THREEType): THREEType.Group {
-  const grp = new T.Group()
-  grp.name = 'StudioFloor'
+async function applyEnvironmentToScene(envId: StageEnvironmentId) {
+  if (!scene || !camera || !THREE) return
+  const T = THREE
+  const token = ++envRequestToken
+  const meta = STAGE_ENVIRONMENTS[envId]
 
-  const discGeo = new T.CircleGeometry(1.15, 64)
-  discGeo.rotateX(-Math.PI / 2)
-  const discMat = new T.MeshStandardMaterial({
-    color: new T.Color('#091318'),
-    roughness: 0.92,
-    metalness: 0.05,
-  })
-  const disc = new T.Mesh(discGeo, discMat)
-  disc.position.y = -0.0006
-  disc.receiveShadow = true
-  grp.add(disc)
-
-  const minorGrid = new T.GridHelper(1.2, 60, 0x1e3a46, 0x12242c)
-  minorGrid.position.y = -0.0003
-  const minorMats = Array.isArray(minorGrid.material)
-    ? minorGrid.material
-    : [minorGrid.material]
-  for (const m of minorMats) {
-    m.transparent = true
-    m.opacity = 0.42
+  if (envId === 'factory') {
+    envLoading = false
+    disposeStageGroup(stageGroup)
+    if (stageGroup) scene.remove(stageGroup)
+    stageGroup = buildFactoryBayStage(T)
+    scene.add(stageGroup)
+    stageBgBaseColor = new T.Color(meta.bgHex)
+    stageEnvBaseIntensity = meta.envIntensity
+    scene.background = stageBgBaseColor.clone()
+    scene.fog = new T.Fog(meta.fogHex, meta.fogNear ?? 2.8, meta.fogFar ?? 10.8)
+    scene.environmentIntensity = meta.envIntensity
+    camera.far = meta.cameraFar
+    camera.updateProjectionMatrix()
+    requestRenderFrame()
+    return
   }
-  grp.add(minorGrid)
 
-  const majorGrid = new T.GridHelper(1.2, 12, 0x38bdf8, 0x244c5c)
-  majorGrid.position.y = 0
-  const majorMats = Array.isArray(majorGrid.material)
-    ? majorGrid.material
-    : [majorGrid.material]
-  for (const m of majorMats) {
-    m.transparent = true
-    m.opacity = 0.55
+  envLoading = true
+  try {
+    let payload = levelPayloadCache.get(envId)
+    if (!payload && meta.levelPath) {
+      const res = await fetch(url(meta.levelPath), { credentials: 'same-origin' })
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${meta.levelPath}`)
+      payload = (await res.json()) as SimulatorLevelPayload
+      levelPayloadCache.set(envId, payload)
+    }
+    if (token !== envRequestToken || !scene || !camera || !payload) return
+
+    disposeStageGroup(stageGroup)
+    if (stageGroup) scene.remove(stageGroup)
+    stageGroup = buildSimulatorLevelGroup(T, payload)
+    scene.add(stageGroup)
+
+    const bgHex = payload.backgroundHex ?? meta.bgHex
+    const fogHex = payload.fogHex ?? meta.fogHex
+    const fogDensity = meta.fogDensity ?? payload.fogDensity ?? 0.015
+    stageBgBaseColor = new T.Color(bgHex)
+    stageEnvBaseIntensity = meta.envIntensity
+    scene.background = stageBgBaseColor.clone()
+    scene.fog = new T.FogExp2(fogHex, fogDensity)
+    scene.environmentIntensity = meta.envIntensity
+    camera.far = meta.cameraFar
+    camera.updateProjectionMatrix()
+    requestRenderFrame()
+  } catch (err) {
+    console.error('Stage environment load failed:', err)
+  } finally {
+    if (token === envRequestToken) envLoading = false
   }
-  grp.add(majorGrid)
+}
 
-  return grp
+async function setEnvironment(envId: StageEnvironmentId) {
+  if (activeEnv === envId && stageGroup) return
+  activeEnv = envId
+  await ensureEngine()
+  await applyEnvironmentToScene(envId)
 }
 
 async function ensureEngine() {
@@ -342,13 +404,11 @@ async function ensureEngine() {
       threeMod,
       { GLTFLoader },
       { OrbitControls },
-      { RoomEnvironment },
       { MeshoptDecoder },
     ] = await Promise.all([
       import('three'),
       import('three/examples/jsm/loaders/GLTFLoader.js'),
       import('three/examples/jsm/controls/OrbitControls.js'),
-      import('three/examples/jsm/environments/RoomEnvironment.js'),
       import('three/examples/jsm/libs/meshopt_decoder.module.js'),
     ])
 
@@ -359,43 +419,63 @@ async function ensureEngine() {
       canvas: canvasEl,
       antialias: true,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: 'default',
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5))
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     renderer.toneMappingExposure = 1.08
+    renderer.shadowMap.enabled = false
 
     scene = new THREE.Scene()
-    scene.background = new THREE.Color('#070f14')
-    scene.fog = new THREE.Fog('#070f14', 1.85, 3.6)
+    stageBgBaseColor = new THREE.Color('#090f15')
+    explodeVoidColor = new THREE.Color('#d6dee6')
+    stageEnvBaseIntensity = 0.68
+    scene.background = stageBgBaseColor.clone()
+    scene.fog = new THREE.Fog('#090f15', 2.8, 10.8)
 
     const pmrem = new THREE.PMREMGenerator(renderer)
-    const roomEnv = new RoomEnvironment()
-    roomEnv.rotation.y = Math.PI * 0.75
-    envRT = pmrem.fromScene(roomEnv, 0.04)
+    const factoryEnv = buildFactoryEnvironmentScene(THREE)
+    envRT = pmrem.fromScene(factoryEnv, 0.04)
     scene.environment = envRT.texture
-    scene.environmentIntensity = 0.48
-    roomEnv.dispose()
+    scene.environmentIntensity = 0.68
+    factoryEnv.traverse(obj => {
+      const m = obj as THREEType.Mesh
+      if (m.isMesh) {
+        m.geometry?.dispose?.()
+        ;(m.material as THREEType.Material)?.dispose?.()
+      }
+    })
     pmrem.dispose()
 
-    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 0.75)
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x0b121a, 0.72)
     scene.add(hemi)
 
-    const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.45)
-    keyLight.position.set(0.85, 1.35, 1.15)
+    const keyLight = new THREE.DirectionalLight(0xfff6eb, 1.5)
+    keyLight.position.set(1.1, 1.85, 1.2)
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.65)
-    fillLight.position.set(-1.1, 0.75, 0.65)
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.6)
+    fillLight.position.set(-1.3, 0.85, 0.75)
     scene.add(fillLight)
 
-    const rimLight = new THREE.DirectionalLight(0xfde68a, 0.55)
-    rimLight.position.set(0.15, 0.95, -1.25)
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.85)
+    rimLight.position.set(-0.3, 1.05, -1.45)
     scene.add(rimLight)
 
-    gridGroup = buildGridFloor(THREE)
-    scene.add(gridGroup)
+    contactShadowTex = createContactShadowTexture(THREE)
+    if (contactShadowTex) {
+      contactShadowGeo = new THREE.PlaneGeometry(1, 1)
+      contactShadowGeo.rotateX(-Math.PI / 2)
+      contactShadowMat = new THREE.MeshBasicMaterial({
+        map: contactShadowTex,
+        transparent: true,
+        depthWrite: false,
+      })
+    }
+
+    stageGroup = buildFactoryBayStage(THREE)
+    scene.add(stageGroup)
 
     modelGroup = new THREE.Group()
     modelGroup.name = 'ActiveRobots'
@@ -404,22 +484,55 @@ async function ensureEngine() {
     const rect = stageEl.getBoundingClientRect()
     const w = Math.max(280, Math.floor(rect.width))
     const h = Math.max(260, Math.floor(rect.height))
-    camera = new THREE.PerspectiveCamera(36, w / h, 0.015, 12)
-    camera.position.set(0.34, 0.24, 0.42)
+    camera = new THREE.PerspectiveCamera(32, w / h, 0.01, 24)
+    camera.position.set(0.28, 0.14, 0.36)
     renderer.setSize(w, h, false)
 
     const orbit = new OrbitControls(camera, canvasEl)
     orbit.enableDamping = true
-    orbit.dampingFactor = 0.075
+    orbit.dampingFactor = 0.06
     orbit.enableZoom = isTouchDevice ? true : wheelZoomArmed
-    orbit.minDistance = 0.14
-    orbit.maxDistance = 3.6
-    orbit.maxPolarAngle = Math.PI * 0.495
+    orbit.minDistance = 0.09
+    orbit.maxDistance = 4.2
+    // Full vertical CAD inspection range (straight overhead to straight underneath)
+    orbit.minPolarAngle = 0.02
+    orbit.maxPolarAngle = Math.PI - 0.05
     orbit.autoRotate = autoRotate
-    orbit.autoRotateSpeed = 1.15
+    orbit.autoRotateSpeed = 0.65
     orbit.target.set(0, 0.08, 0)
     orbit.addEventListener('start', () => {
+      isOrbitActive = true
+      dampingCooldownFrames = 24
       camTween = null
+      if (idleResumeTimer) {
+        clearTimeout(idleResumeTimer)
+        idleResumeTimer = null
+      }
+      if (orbit.autoRotate) {
+        orbit.autoRotate = false
+        autoRotate = false
+      }
+      requestRenderFrame()
+    })
+    orbit.addEventListener('change', () => {
+      // Ignore change events triggered synchronously by our own controls.update() inside renderTick
+      if (inRenderTick) return
+      dampingCooldownFrames = Math.max(dampingCooldownFrames, 12)
+      requestRenderFrame()
+    })
+    orbit.addEventListener('end', () => {
+      isOrbitActive = false
+      dampingCooldownFrames = 28
+      requestRenderFrame()
+      if (userPausedOrbit || isPlayingMotion) return
+      if (idleResumeTimer) clearTimeout(idleResumeTimer)
+      idleResumeTimer = setTimeout(() => {
+        if (!userPausedOrbit && !isPlayingMotion && controls) {
+          autoRotate = true
+          controls.autoRotate = true
+          requestRenderFrame()
+        }
+      }, 6000)
     })
     controls = orbit
 
@@ -436,6 +549,7 @@ async function ensureEngine() {
       camera.aspect = rw / rh
       camera.updateProjectionMatrix()
       renderer.setSize(rw, rh, false)
+      requestRenderFrame()
       const nextBucket = rw < rh * 1.35 ? 'narrow' : 'wide'
       if (nextBucket !== prevAspectBucket && !isPlayingMotion) {
         prevAspectBucket = nextBucket
@@ -804,9 +918,22 @@ function cloneWithIsolatedShellMaterials(source: THREEType.Group, id: RobotId): 
     }
   })
 
+  // Ultra-cheap baked contact-shadow decal under feet (zero shadow-map GPU overhead)
+  if (contactShadowGeo && contactShadowMat) {
+    const shadow = new THREE.Mesh(contactShadowGeo, contactShadowMat)
+    const [sx, sz] = id === 'v3' ? [0.46, 0.34] : id === 'v2' ? [0.28, 0.21] : [0.23, 0.2]
+    shadow.scale.set(sx, 1, sz)
+    shadow.position.y = 0.0008
+    shadow.renderOrder = -1
+    shadow.userData.isContactShadow = true
+    instance.userData.contactShadowMesh = shadow
+    instance.add(shadow)
+  }
+
   instance.userData.robotId = id
   instance.userData.extMeshes = extMeshes
   instance.userData.rig = bindRobotRig(instance, id)
+  instance.userData.explodeEntries = buildExplodeMap(THREE, instance, id)
   return instance
 }
 
@@ -860,50 +987,84 @@ function computeCameraFraming(
 ): { pos: THREEType.Vector3; target: THREEType.Vector3 } | null {
   if (!THREE || !modelGroup) return null
   const T = THREE
-  const box = new T.Box3().setFromObject(modelGroup)
+  // Measure only real robot geometry (exclude flat floor contact-shadow decals)
+  const box = new T.Box3()
+  modelGroup.updateMatrixWorld(true)
+  modelGroup.traverse(obj => {
+    const mesh = obj as THREEType.Mesh
+    if (!mesh.isMesh || mesh.userData.isContactShadow) return
+    box.expandByObject(mesh)
+  })
   if (box.isEmpty()) {
     return {
-      pos: new T.Vector3(0.35, 0.24, 0.42),
+      pos: new T.Vector3(0.24, 0.1, 0.3),
       target: new T.Vector3(0, 0.08, 0),
     }
   }
 
   const size = box.getSize(new T.Vector3())
   const center = box.getCenter(new T.Vector3())
-  const target = new T.Vector3(center.x, center.y * 0.88, center.z)
+  // Aim slightly above robot center so a low camera tilts gently upward into the hero silhouette
+  const target = new T.Vector3(
+    center.x,
+    mode === 'lineup' ? center.y * 0.92 : center.y * 1.05,
+    center.z,
+  )
   const maxDim = Math.max(size.x, size.y, size.z)
   const aspect = Math.max(0.55, camera?.aspect || 1.6)
-  const refAspect = mode === 'lineup' ? 1.65 : 1.25
+  const refAspect = mode === 'lineup' ? 1.55 : 1.15
   const aspectScale = Math.max(1, refAspect / aspect)
-  const dist = (mode === 'lineup' ? maxDim * 1.32 : maxDim * 1.72) * aspectScale
+  const dist = (mode === 'lineup' ? maxDim * 0.98 : maxDim * 1.18) * aspectScale
 
   const pos = new T.Vector3()
   if (preset === 'front') {
-    pos.set(target.x, target.y + dist * 0.16, target.z + dist * 1.06)
+    // Low hero face-on shot
+    pos.set(target.x, Math.max(0.026, target.y - dist * 0.04), target.z + dist * 0.96)
   } else if (preset === 'side') {
-    pos.set(target.x + dist * 1.08, target.y + dist * 0.16, target.z + 0.001)
+    // Low eye-level mechanical profile
+    pos.set(target.x + dist * 0.96, Math.max(0.026, target.y - dist * 0.03), target.z + 0.001)
   } else if (preset === 'rear') {
-    pos.set(target.x - dist * 0.42, target.y + dist * 0.42, target.z - dist * 0.96)
+    // Low 3/4 rear mechanical shot
+    pos.set(target.x - dist * 0.44, Math.max(0.032, target.y + dist * 0.04), target.z - dist * 0.88)
   } else if (preset === 'top') {
-    pos.set(target.x, target.y + dist * 1.28, target.z + 0.04)
+    pos.set(target.x, target.y + dist * 1.18, target.z + 0.04)
   } else {
+    // Dramatic low-angle upward hero 3/4 reveal (45° left of prior angle, down near floor level)
     if (mode === 'lineup') {
-      pos.set(target.x + dist * 0.26, target.y + dist * 0.42, target.z + dist * 0.96)
+      pos.set(target.x - dist * 0.46, Math.max(0.042, target.y - dist * 0.11), target.z + dist * 0.86)
     } else {
-      pos.set(target.x + dist * 0.66, target.y + dist * 0.48, target.z + dist * 0.78)
+      pos.set(target.x - dist * 0.62, Math.max(0.024, target.y - dist * 0.09), target.z + dist * 0.78)
     }
   }
 
   return { pos, target }
 }
 
-function moveToPreset(preset: CameraPreset, immediate = false) {
+function moveToPreset(preset: CameraPreset, immediate = false, heroReveal = false) {
   activePreset = preset
   if (!camera || !controls || !THREE) return
   const framing = computeCameraFraming(activeMode, preset)
   if (!framing) return
 
-  if (immediate) {
+  if (heroReveal) {
+    // Low-slung cinematic push-in sweep into the Hero 3/4 framing
+    const revealOffset = framing.pos.clone().sub(framing.target)
+    revealOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.22)
+    revealOffset.multiplyScalar(1.2)
+    const startPos = framing.target.clone().add(revealOffset)
+    startPos.y = Math.max(0.028, framing.pos.y + revealOffset.length() * 0.05)
+    camera.position.copy(startPos)
+    controls.target.copy(framing.target)
+    controls.update()
+    camTween = {
+      fromPos: startPos,
+      toPos: framing.pos,
+      fromTarget: framing.target.clone(),
+      toTarget: framing.target,
+      startMs: performance.now(),
+      durationMs: 850,
+    }
+  } else if (immediate) {
     camTween = null
     camera.position.copy(framing.pos)
     controls.target.copy(framing.target)
@@ -918,6 +1079,7 @@ function moveToPreset(preset: CameraPreset, immediate = false) {
       durationMs: 420,
     }
   }
+  requestRenderFrame()
 }
 
 async function ensureMotionDataForCurrentContext() {
@@ -954,6 +1116,7 @@ function resetPose() {
   for (const child of modelGroup.children) {
     resetRigToNeutral(child.userData.rig as RobotRig | null | undefined)
   }
+  requestRenderFrame()
 }
 
 async function selectAndPlayClip(clip: MotionClip) {
@@ -967,12 +1130,19 @@ async function selectAndPlayClip(clip: MotionClip) {
   isPlayingMotion = true
   lastTickMs = performance.now()
 
-  // Pause turntable auto-orbit so the robot's own gait/emote reads clearly
+  // Pause turntable auto-orbit and reassemble exploded parts so the gait reads clearly
+  if (explodeTween || explodeTarget > 0 || explodeCurrent > 0.001) {
+    explodeTween = null
+    explodeTarget = 0
+    explodeCurrent = 0
+    applyExplodeToScene(0)
+  }
   if (autoRotate && controls) {
     autoRotate = false
     controls.autoRotate = false
   }
   updateSceneMotionPose(0)
+  requestRenderFrame()
 }
 
 function toggleMotionPlayPause() {
@@ -986,6 +1156,7 @@ function toggleMotionPlayPause() {
   }
   isPlayingMotion = !isPlayingMotion
   lastTickMs = performance.now()
+  requestRenderFrame()
 }
 
 function handleScrubInput(e: Event) {
@@ -993,6 +1164,7 @@ function handleScrubInput(e: Event) {
   playbackTimeSec = val
   isPlayingMotion = false
   updateSceneMotionPose(playbackTimeSec)
+  requestRenderFrame()
 }
 
 async function toggleMotionDrawer() {
@@ -1050,6 +1222,7 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
       ] as const) {
         const inst = cloneWithIsolatedShellMaterials(tpl, id)
         inst.position.set(ROBOTS[id].lineupX, 0, 0)
+        inst.userData.restX = ROBOTS[id].lineupX
         modelGroup.add(inst)
       }
     } else {
@@ -1062,15 +1235,23 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
 
       const inst = cloneWithIsolatedShellMaterials(tpl, mode)
       inst.position.set(0, 0, 0)
+      inst.userData.restX = 0
       modelGroup.add(inst)
     }
 
     applyShellModeToScene()
-    if (mode === 'lineup' && controls) {
-      autoRotate = false
-      controls.autoRotate = false
+    if (explodeCurrent > 0.001) {
+      applyExplodeToScene(explodeCurrent)
     }
-    moveToPreset(activePreset, immediateCam)
+    if (controls) {
+      controls.autoRotateSpeed = mode === 'lineup' ? 0.5 : 0.7
+      if (!userPausedOrbit && !isPlayingMotion) {
+        autoRotate = true
+        controls.autoRotate = true
+      }
+    }
+    moveToPreset(activePreset, false, immediateCam)
+    requestRenderFrame()
     isLoading = false
 
     if (motionOpen) {
@@ -1084,16 +1265,83 @@ async function activateMode(mode: ViewerMode, immediateCam = false) {
   }
 }
 
+function applyExplodeToScene(amount: number) {
+  if (!modelGroup) return
+  const clamped = Math.max(0, Math.min(1, amount))
+  const isLineup = activeMode === 'lineup'
+  for (const child of modelGroup.children) {
+    const entries = child.userData.explodeEntries as ExplodeEntry[] | undefined
+    if (entries) applyExplodeAmount(entries, clamped)
+
+    const id = child.userData.robotId as RobotId | undefined
+    const restX = Number(child.userData.restX ?? 0)
+    // Lift exploded assemblies cleanly off the ground and widen Lineup spacing so parts never collide
+    const liftY = id === 'v3' ? 0.095 : 0.052
+    const spreadX = !isLineup
+      ? 0
+      : id === 'v1'
+        ? -0.16
+        : id === 'v3'
+          ? 0.18
+          : -0.02
+    child.position.set(restX + spreadX * clamped, liftY * clamped, 0)
+  }
+  requestRenderFrame()
+}
+
+function toggleExplode() {
+  if (explodeTarget > 0.05) {
+    explodeTarget = 0
+    explodeTween = {
+      from: explodeCurrent,
+      to: 0,
+      startMs: performance.now(),
+      durationMs: 1800,
+    }
+    requestRenderFrame()
+    return
+  }
+  if (isPlayingMotion || activeClipId) {
+    resetPose()
+  }
+  explodeTarget = 1
+  explodeTween = {
+    from: explodeCurrent,
+    to: 1,
+    startMs: performance.now(),
+    durationMs: 2800,
+  }
+  requestRenderFrame()
+}
+
+function handleExplodeInput(e: Event) {
+  const val = Number((e.currentTarget as HTMLInputElement).value) / 100
+  if (val > 0 && (isPlayingMotion || activeClipId)) {
+    resetPose()
+  }
+  explodeTween = null
+  explodeTarget = Math.max(0, Math.min(1, val))
+  explodeCurrent = explodeTarget
+  applyExplodeToScene(explodeCurrent)
+}
+
 function setShellMode(next: ShellMode) {
   shellMode = next
   applyShellModeToScene()
+  requestRenderFrame()
 }
 
 function toggleAutoRotate() {
   autoRotate = !autoRotate
+  userPausedOrbit = !autoRotate
+  if (idleResumeTimer) {
+    clearTimeout(idleResumeTimer)
+    idleResumeTimer = null
+  }
   if (controls) {
     controls.autoRotate = autoRotate
   }
+  requestRenderFrame()
 }
 
 function zoomBy(factor: number) {
@@ -1104,6 +1352,7 @@ function zoomBy(factor: number) {
   offset.setLength(nextLen)
   camera.position.copy(controls.target).add(offset)
   controls.update()
+  requestRenderFrame()
 }
 
 function armWheelZoom() {
@@ -1131,47 +1380,120 @@ function renderTick(now: number) {
     return
   }
 
-  if (isPlayingMotion && activeClipId && activeClipDurationSec > 0) {
+  inRenderTick = true
+  try {
+    const isExploding = Boolean(explodeTween) || Math.abs(explodeTarget - explodeCurrent) > 0.0005
+    const isHighRateActive = Boolean(
+      isPlayingMotion || isExploding || camTween || isOrbitActive || dampingCooldownFrames > 0,
+    )
+
+    // Gentle 30 FPS cap during idle turntable orbit to keep mobile & SBC GPUs cool
+    if (!isHighRateActive && autoRotate && !needsRender && now - lastRenderMs < 33) {
+      if (!rafId) rafId = requestAnimationFrame(renderTick)
+      return
+    }
+
     const dt = lastTickMs > 0 ? Math.min(0.1, (now - lastTickMs) * 0.001) : 0
     lastTickMs = now
-    const nextT = playbackTimeSec + dt * playbackSpeed
-    if (nextT >= activeClipDurationSec) {
-      if (loopMotion) {
-        playbackTimeSec = nextT % activeClipDurationSec
+
+    if (isPlayingMotion && activeClipId && activeClipDurationSec > 0) {
+      const nextT = playbackTimeSec + dt * playbackSpeed
+      if (nextT >= activeClipDurationSec) {
+        if (loopMotion) {
+          playbackTimeSec = nextT % activeClipDurationSec
+        } else {
+          playbackTimeSec = activeClipDurationSec
+          isPlayingMotion = false
+        }
       } else {
-        playbackTimeSec = activeClipDurationSec
-        isPlayingMotion = false
+        playbackTimeSec = nextT
       }
-    } else {
-      playbackTimeSec = nextT
+      updateSceneMotionPose(playbackTimeSec)
     }
-    updateSceneMotionPose(playbackTimeSec)
-  } else {
-    lastTickMs = now
-  }
 
-  if (camTween) {
-    const tRaw = (now - camTween.startMs) / camTween.durationMs
-    if (tRaw >= 1) {
-      camera.position.copy(camTween.toPos)
-      controls.target.copy(camTween.toTarget)
-      camTween = null
-    } else {
-      const ease = 1 - Math.pow(1 - tRaw, 3)
-      camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease)
-      controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, ease)
+    if (isExploding) {
+      if (explodeTween) {
+        const tRaw = Math.min(1, Math.max(0, (now - explodeTween.startMs) / explodeTween.durationMs))
+        // Smooth cubic ease-in-out for a slow, deliberate industrial assembly reveal
+        const ease = tRaw < 0.5 ? 4 * tRaw * tRaw * tRaw : 1 - Math.pow(-2 * tRaw + 2, 3) / 2
+        explodeCurrent = explodeTween.from + (explodeTween.to - explodeTween.from) * ease
+        if (tRaw >= 1) {
+          explodeCurrent = explodeTween.to
+          explodeTween = null
+        }
+      } else {
+        const alpha = 1 - Math.exp(-12 * Math.max(dt, 0.016))
+        explodeCurrent += (explodeTarget - explodeCurrent) * alpha
+        if (Math.abs(explodeTarget - explodeCurrent) <= 0.001) {
+          explodeCurrent = explodeTarget
+        }
+      }
+      applyExplodeToScene(explodeCurrent)
     }
-  }
 
-  controls.update()
-  renderer.render(scene, camera)
-  rafId = requestAnimationFrame(renderTick)
+    if (camTween) {
+      const tRaw = (now - camTween.startMs) / camTween.durationMs
+      if (tRaw >= 1) {
+        camera.position.copy(camTween.toPos)
+        controls.target.copy(camTween.toTarget)
+        camTween = null
+      } else {
+        const ease = 1 - Math.pow(1 - tRaw, 3)
+        camera.position.lerpVectors(camTween.fromPos, camTween.toPos, ease)
+        controls.target.lerpVectors(camTween.fromTarget, camTween.toTarget, ease)
+      }
+    }
+
+    const controlsChanged = controls.update()
+    if (dampingCooldownFrames > 0) dampingCooldownFrames -= 1
+
+    // Smoothly fade away the 3D background environment during Explode + cut away floor when below ground
+    const showFloor = camera.position.y >= 0.014
+    const stageFade = Math.max(0, 1 - explodeCurrent * 1.45)
+    applyStageFade(stageGroup, stageFade, showFloor)
+
+    if (scene.background instanceof THREE.Color && stageBgBaseColor && explodeVoidColor) {
+      const bgBlend = Math.min(1, explodeCurrent * 1.25)
+      scene.background.copy(stageBgBaseColor).lerp(explodeVoidColor, bgBlend)
+      scene.environmentIntensity = stageEnvBaseIntensity + 0.16 * bgBlend
+    }
+    if (contactShadowMat) {
+      contactShadowMat.opacity = stageFade
+    }
+    if (modelGroup) {
+      for (const inst of modelGroup.children) {
+        const shadowMesh = inst.userData.contactShadowMesh as THREEType.Mesh | undefined
+        if (shadowMesh) shadowMesh.visible = showFloor && stageFade > 0.01
+      }
+    }
+
+    renderer.render(scene, camera)
+    lastRenderMs = now
+    needsRender = false
+
+    const stillAnimating = Boolean(
+      autoRotate ||
+        isPlayingMotion ||
+        explodeTween ||
+        Math.abs(explodeTarget - explodeCurrent) > 0.0005 ||
+        camTween ||
+        isOrbitActive ||
+        dampingCooldownFrames > 0 ||
+        controlsChanged,
+    )
+
+    if (stillAnimating && !rafId) {
+      rafId = requestAnimationFrame(renderTick)
+    }
+  } finally {
+    inRenderTick = false
+  }
 }
 
 function syncRenderLoop() {
   if (!engineReady) return
   if (isInViewport && !document.hidden) {
-    if (!rafId) {
+    if (!rafId && !inRenderTick) {
       lastTickMs = performance.now()
       rafId = requestAnimationFrame(renderTick)
     }
@@ -1246,15 +1568,13 @@ onDestroy(() => {
   }
   modelTemplateCache.clear()
 
-  if (gridGroup) {
-    gridGroup.traverse(obj => {
-      const mesh = obj as THREEType.Mesh
-      mesh.geometry?.dispose?.()
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-      for (const m of mats) m?.dispose?.()
-    })
-  }
+  if (idleResumeTimer) clearTimeout(idleResumeTimer)
+  disposeStageGroup(stageGroup)
+  stageGroup = null
 
+  contactShadowGeo?.dispose()
+  contactShadowMat?.dispose()
+  contactShadowTex?.dispose()
   envRT?.dispose()
   renderer?.dispose()
 })
@@ -1272,7 +1592,7 @@ onDestroy(() => {
   <!-- Top Control Bar -->
   <div class="rv-topbar">
     <div class="rv-title-block">
-      <span class="rv-eyebrow">Interactive 3D CAD · 100 mm Major Grid</span>
+      <span class="rv-eyebrow">Interactive 3D Studio · {STAGE_ENVIRONMENTS[activeEnv].label}</span>
       {#if activeMode === 'lineup'}
         <h3 class="rv-heading">1:1 True-Scale Lineup: V1 · V2 · V3</h3>
       {:else if currentMeta}
@@ -1378,8 +1698,8 @@ onDestroy(() => {
           class:is-scroll-passthrough={isTouchDevice && !touchInteractive}
         ></canvas>
 
-        <!-- Shell / Cutaway Mode Pill Overlay (Top-Left) -->
-        <div class="rv-hud-top-left" role="group" aria-label="Shell cutaway mode">
+        <!-- Shell / Cutaway & Exploded Assembly Overlay (Top-Left) -->
+        <div class="rv-hud-top-left" role="group" aria-label="Shell cutaway and exploded view">
           <button
             type="button"
             class="rv-chip"
@@ -1404,6 +1724,30 @@ onDestroy(() => {
           >
             Bare Core
           </button>
+          <span class="rv-hud-sep" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="rv-chip"
+            class:is-active={explodeTarget > 0.05}
+            aria-pressed={explodeTarget > 0.05}
+            on:click={toggleExplode}
+            title="Expand robot parts outward to inspect internals"
+          >
+            {explodeTarget > 0.05 ? 'Assemble' : 'Explode'}
+          </button>
+          {#if explodeTarget > 0 || explodeCurrent > 0.01}
+            <label class="rv-explode-slider" aria-label="Exploded view separation">
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={Math.round(explodeCurrent * 100)}
+                on:input={handleExplodeInput}
+              />
+              <span>{Math.round(explodeCurrent * 100)}%</span>
+            </label>
+          {/if}
         </div>
 
         <!-- Mobile Scroll-Safe 3D Touch Toggle Pill -->
@@ -1418,12 +1762,23 @@ onDestroy(() => {
           </button>
         {/if}
 
-        <!-- Lineup Labels Overlay -->
-        {#if activeMode === 'lineup' && !isLoading && !loadError}
-          <div class="rv-lineup-legend" aria-hidden="true">
-            <span><strong>Left:</strong> V1 (175 mm · Clock-Spring)</span>
-            <span><strong>Center:</strong> V2 Kanzagroth (238 mm · Study A)</span>
-            <span><strong>Right:</strong> V3 (406 mm · Opt A-1 DS3225 PRO)</span>
+        <!-- 3D Environment Switcher (Bottom-Left) -->
+        {#if !isLoading && !loadError}
+          <div class="rv-env-bar" role="group" aria-label="3D stage environment">
+            <span class="rv-env-label">Stage</span>
+            {#each Object.values(STAGE_ENVIRONMENTS) as envItem (envItem.id)}
+              <button
+                type="button"
+                class="rv-chip"
+                class:is-active={activeEnv === envItem.id}
+                on:click={() => void setEnvironment(envItem.id)}
+              >
+                {envItem.label}
+              </button>
+            {/each}
+            {#if envLoading}
+              <span class="rv-env-loading" aria-live="polite">Loading…</span>
+            {/if}
           </div>
         {/if}
 
@@ -1563,7 +1918,7 @@ onDestroy(() => {
           <div class="rv-md-v3-notice">
             <span class="rv-md-v3-badge">Trained &amp; Playable in MuJoCo</span>
             <p>
-              <strong>Ainekio V3</strong> now runs trained <code>v3-microduck-p4</code> neural walking (0.31&nbsp;m/s trot, &le;&nbsp;0.27&deg; ankle level error), 8 <code>neural_pose_v3</code> postures, and its panoramic Cyclops optic live in <strong>simulator.ainek.io</strong> (physical print pending).
+              <strong>Ainekio V3 "Killdozer"</strong> now runs trained <code>v3-microduck-p4</code> neural walking (0.31&nbsp;m/s trot, &le;&nbsp;0.27&deg; ankle level error), 8 <code>neural_pose_v3</code> postures, and its panoramic Cyclops optic live in <strong>simulator.ainek.io</strong> (physical print pending).
             </p>
             <div class="rv-md-v3-actions">
               <a
@@ -1572,7 +1927,7 @@ onDestroy(() => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Drive V3 Live in Simulator →
+                Drive V3 Killdozer Live in Simulator →
               </a>
               {#if allowModelSwitch}
                 <button
@@ -1877,11 +2232,10 @@ onDestroy(() => {
 <style>
   .robot-viewer {
     margin: 1.25rem 0;
-    border-radius: 0.8rem;
+    border-radius: var(--radius-card, 0.3125rem);
     overflow: hidden;
-    background: #070f14;
-    border: 1px solid rgb(255 255 255 / 0.12);
-    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.05);
+    background: #060b10;
+    border: 1px solid var(--hairline-accent, rgb(255 255 255 / 0.1));
     color: #e2e8f0;
   }
 
@@ -1891,7 +2245,7 @@ onDestroy(() => {
     border-left: 0;
     border-right: 0;
     border-bottom: 0;
-    border-top: 1px solid color-mix(in srgb, #38bdf8 22%, rgb(255 255 255 / 0.08));
+    border-top: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
     box-shadow: none;
   }
 
@@ -1901,106 +2255,110 @@ onDestroy(() => {
     align-items: center;
     justify-content: space-between;
     gap: 0.65rem 1rem;
-    padding: 0.8rem 1rem;
-    background: linear-gradient(180deg, #0d1a22, #091319);
-    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+    padding: 0.72rem 1rem;
+    background: linear-gradient(180deg, rgb(9 15 21 / 0.96), rgb(6 10 14 / 0.98));
+    border-bottom: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
   }
 
   .rv-eyebrow {
     display: block;
-    font-size: 0.67rem;
-    font-weight: 750;
-    letter-spacing: 0.08em;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
     text-transform: uppercase;
-    color: #38bdf8;
+    color: var(--primary, #22d3ee);
   }
 
   .rv-heading {
-    margin: 0.12rem 0 0;
-    font-size: 0.98rem;
-    font-weight: 750;
+    margin: 0.14rem 0 0;
+    font-size: 0.94rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     line-height: 1.25;
-    color: #f8fafc;
+    color: #f1f5f9;
   }
 
   .rv-topbar-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   .rv-segmented {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
-    padding: 0.22rem;
-    border-radius: 0.55rem;
-    background: #050b0e;
-    border: 1px solid rgb(255 255 255 / 0.1);
+    gap: 0.18rem;
+    padding: 0.18rem;
+    border-radius: var(--radius-control, 0.25rem);
+    background: rgb(3 7 11 / 0.85);
+    border: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
   }
 
   .rv-segmented button {
-    padding: 0.34rem 0.72rem;
-    border-radius: 0.38rem;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #94a3b8;
+    padding: 0.32rem 0.68rem;
+    border-radius: 3px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: rgb(203 213 225 / 0.72);
     background: transparent;
     border: 0;
     cursor: pointer;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition: background-color 140ms ease, color 140ms ease;
     white-space: nowrap;
   }
 
   .rv-segmented button:hover {
     color: #f1f5f9;
-    background: rgb(255 255 255 / 0.06);
+    background: rgb(255 255 255 / 0.05);
   }
 
   .rv-segmented button.is-active {
-    color: #061015;
-    background: #38bdf8;
+    color: var(--primary, #22d3ee);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary, #22d3ee) 28%, transparent);
   }
 
   .rv-motion-toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.42rem;
-    padding: 0.44rem 0.78rem;
-    border-radius: 0.55rem;
-    font-size: 0.78rem;
-    font-weight: 750;
-    color: #e0f2fe;
-    background: rgb(14 34 45 / 0.9);
-    border: 1px solid rgb(56 189 248 / 0.42);
+    padding: 0.42rem 0.74rem;
+    border-radius: var(--radius-control, 0.25rem);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #e2e8f0;
+    background: rgb(5 10 15 / 0.9);
+    border: 1px solid var(--hairline-accent, rgb(255 255 255 / 0.14));
     cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     white-space: nowrap;
   }
 
   .rv-motion-toggle:hover {
-    background: rgb(18 46 61 / 0.95);
-    border-color: #38bdf8;
+    background: color-mix(in srgb, var(--primary, #22d3ee) 10%, rgb(5 10 15));
+    border-color: var(--primary, #22d3ee);
     color: #ffffff;
   }
 
   .rv-motion-toggle.is-open {
-    background: rgb(56 189 248 / 0.16);
-    border-color: #38bdf8;
-    color: #7dd3fc;
+    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, transparent);
+    border-color: var(--primary, #22d3ee);
+    color: var(--primary, #22d3ee);
   }
 
   .rv-motion-toggle.is-playing {
-    border-color: rgb(52 211 153 / 0.7);
+    border-color: rgb(52 211 153 / 0.65);
     color: #a7f3d0;
   }
 
   .rv-motion-dot {
-    width: 0.46rem;
-    height: 0.46rem;
-    border-radius: 999px;
-    background: #38bdf8;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 2px;
+    background: var(--primary, #22d3ee);
     flex-shrink: 0;
   }
 
@@ -2112,68 +2470,108 @@ onDestroy(() => {
   }
 
   .rv-chip {
-    padding: 0.28rem 0.56rem;
-    border-radius: 0.4rem;
+    padding: 0.27rem 0.54rem;
+    border-radius: var(--radius-control, 0.25rem);
     font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    color: #cbd5e1;
-    background: rgb(7 15 20 / 0.78);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgb(255 255 255 / 0.14);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: rgb(203 213 225 / 0.8);
+    background: rgb(6 11 15 / 0.86);
+    border: 1px solid rgb(255 255 255 / 0.11);
     cursor: pointer;
-    transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
 
   .rv-chip:hover {
-    color: #ffffff;
-    border-color: rgb(56 189 248 / 0.55);
-    background: rgb(14 29 38 / 0.88);
+    color: #f8fafc;
+    border-color: var(--hairline-accent, rgb(255 255 255 / 0.25));
+    background: rgb(11 20 27 / 0.94);
   }
 
   .rv-chip.is-active {
-    color: #fde68a;
-    border-color: rgb(251 191 36 / 0.65);
-    background: rgb(245 158 11 / 0.18);
+    color: var(--primary, #22d3ee);
+    font-weight: 600;
+    border-color: color-mix(in srgb, var(--primary, #22d3ee) 42%, transparent);
+    background: color-mix(in srgb, var(--primary, #22d3ee) 14%, rgb(6 11 15 / 0.92));
+  }
+
+  .rv-hud-sep {
+    width: 1px;
+    height: 1.2rem;
+    align-self: center;
+    margin: 0 0.1rem;
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .rv-explode-slider {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.22rem 0.52rem;
+    border-radius: var(--radius-control, 0.25rem);
+    background: rgb(6 11 15 / 0.9);
+    border: 1px solid color-mix(in srgb, var(--primary, #22d3ee) 32%, transparent);
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.68rem;
+    color: var(--primary, #22d3ee);
+  }
+
+  .rv-explode-slider input[type='range'] {
+    width: 5.5rem;
+    height: 4px;
+    accent-color: var(--primary, #22d3ee);
+    cursor: pointer;
   }
 
   .rv-zoom-btn {
-    padding: 0.28rem 0.52rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 0.27rem 0.5rem;
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
     font-size: 0.82rem;
     line-height: 1;
   }
 
-  .rv-lineup-legend {
+  .rv-env-bar {
     position: absolute;
-    left: 0.75rem;
+    left: 0.7rem;
     bottom: 0.6rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 0.85rem;
-    padding: 0.3rem 0.6rem;
-    border-radius: 0.4rem;
-    background: rgb(7 15 20 / 0.78);
-    border: 1px solid rgb(255 255 255 / 0.1);
-    font-size: 0.71rem;
-    color: #cbd5e1;
-    pointer-events: none;
-    z-index: 2;
+    align-items: center;
+    gap: 0.28rem;
+    z-index: 3;
   }
 
-  .rv-lineup-legend strong {
-    color: #38bdf8;
+  .rv-env-label {
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.64rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(148 163 184 / 0.8);
+    padding: 0.24rem 0.4rem;
+    border-radius: var(--radius-control, 0.25rem);
+    background: rgb(6 11 15 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.08);
+  }
+
+  .rv-env-loading {
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.66rem;
+    color: var(--primary, #22d3ee);
+    padding: 0 0.3rem;
   }
 
   .rv-hint {
     position: absolute;
-    right: 0.75rem;
+    right: 0.7rem;
     bottom: 0.6rem;
-    padding: 0.24rem 0.55rem;
-    border-radius: 0.38rem;
-    background: rgb(7 15 20 / 0.72);
-    font-size: 0.69rem;
-    color: #94a3b8;
+    padding: 0.24rem 0.52rem;
+    border-radius: var(--radius-control, 0.25rem);
+    background: rgb(6 11 15 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.07);
+    font-family: var(--font-mono-tech, ui-monospace, monospace);
+    font-size: 0.65rem;
+    color: rgb(148 163 184 / 0.78);
     pointer-events: none;
     z-index: 2;
   }

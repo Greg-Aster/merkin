@@ -1,15 +1,15 @@
 ---
-title: "Robot Host Gateway, Cockpit HUD, Body Control, simulator.ainek.io 3D Simulator & MuJoCo Twins"
+title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
-updated: 2026-11-28
-description: "How Ainekio's host gateway, Body Control workbench (Automated Servo Calibration, episode telemetry & Virtual Simulation Manager), full-viewport Cockpit HUD, the live simulator.ainek.io 3D simulator (V1, V2 Kanzagroth & V3, PeerJS multiplayer, 6 worlds on 500 Hz MuJoCo WASM), and 4,096-environment GPU twins manage robot sessions and neural gaits."
+updated: 2026-11-30
+description: "How Ainekio's Body Control host gateway, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
 showImageOnPost: false
 showToc: true
-tags: [Ainekio, Gateway, Cockpit HUD, Simulator, MuJoCo, Dashboard, WebSocket, Body Control, Ainekio OS]
+tags: [Ainekio, Gateway, Cockpit HUD, Simulator, MuJoCo, Dashboard, WebSocket, Body Control]
 category: "Robot Runtime"
 draft: false
 lang: "en"
@@ -19,126 +19,103 @@ reading:
   generation: both
   kind: reference
   next: ainekio-cockpit
-  related: ["ainekio-cockpit", "jam-protection-and-thermal-safety", "three-system-neural-architecture", "2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim"]
+  related: ["ainekio-cockpit", "jam-protection-and-thermal-safety", "three-system-neural-architecture", "ainekio-os"]
 ---
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
-<SimulatorCta />
+Four connected pieces in [`Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) and [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine) sit between physical or simulated quadrupeds and **[Ainekio OS](/posts/ainekio-os/)**:
 
-> **Dedicated Cockpit HUD Guide:** For a complete tour of **Ainekio Cockpit** (`#cockpit-section`)—including one-tap **`Tap to Talk`**, the translucent **Ainekio OS live stream** (`POST /api/metahuman-stream`), 10 immediate-apply runtime switches, and the 2D vector joystick—see **[Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk & Live Stream](/posts/ainekio-cockpit/)**.
+1. **Host Gateway:** Maintains the authenticated `protocol-v1` WebSocket link with the active robot, tracks command sequence numbers and connection epochs, streams camera frames and bidirectional `16 kHz` audio, and dispatches locomotion or posture commands.
+2. **Embodied Adapter:** Translates high-level intents from Ainekio OS into capability-checked commands, logs crash-safe SQLite receipts, supports zero-pinning robot auto-following across physical and virtual bodies, and forwards telemetry and bump/tip events upward ([embodied integration guide](/posts/metahuman-integration/)).
+3. **Body Control Workbench & Cockpit HUD:** Provides manual driving, live camera overlays, automated servo calibration, IMU leveling, Freestyle authoring, virtual simulation management, and wireless firmware updates ([Cockpit HUD guide](/posts/ainekio-cockpit/)).
+4. **Live Browser 3D Simulator & GPU Twins:** Runs hot-switchable V1, V2 "Kanzagroth", and V3 "Killdozer" robots on real browser physics with compiled `ESP32-P4` firmware and multiplayer rooms, alongside `4,096` parallel GPU environments for locomotion training.
 
-Four connected subsystems in [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) and [`simulator.ainek.io`](https://simulator.ainek.io/) (wire-compatible with [`game.megameal`](https://game.megameal.org/) and `@ainekio/engine@v0.1.0`) sit between physical or simulated V1, V2, and V3 robots and **[Ainekio OS](/posts/ainekio-os/)** ([embodied integration](/posts/metahuman-integration/)), giving both a real-time session owner and a workbench for calibration, teleoperation, multiplayer 3D simulation, and GPU policy training:
+The gateway runs on a desktop PC or a compact Linux SBC (such as a Radxa Dragon Q6A), supporting local LAN, automatic robot Wi-Fi hotspot fallback, or an optional remote tunnel.
 
-1. **The Host Gateway**: Maintains the authenticated `protocol-v1` WebSocket link (`40` commands, `24` feature flags) with the active robot, tracks command sequence numbers and connection epochs, streams camera frames and bidirectional `16 kHz` PCM audio, commands on-chip `50 Hz` clean-room `MicroDuck` velocity twists, or streams `50 Hz` host neural gait and `NeuralPose v8` posture frames.
-2. **The Embodied Adapter**: Translates high-level intents from Ainekio OS into capability-checked robot commands, persists crash-safe SQLite action receipts, exposes a one-click pause/resume switch for Ainekio OS control, supports **zero-pinning Ainekio OS auto-following (`ce743e7e`)** across physical V1/V2 and virtual `ainekio-v*-sim` robots without bridge restart, echoes **`AIKSPK01`** spoken text into Cockpit and room chat, and forwards structured telemetry and body-contact events upward.
-3. **Body Control & Cockpit HUD**: Serves both a full-viewport **Cockpit HUD** for live driving, direct text chat, and obstacle awareness (with Apache-2.0 **RT-DETRv2 + OWLv2** detection) and engineering workspaces for **Automated Servo Calibration (`auto_calibration.py`)**, IMU leveling, Freestyle authoring, the **Virtual Simulation Manager (`simulation.py`)**, and over-the-air firmware staging.
-4. **Live Browser 3D Simulator ([`simulator.ainek.io`](https://simulator.ainek.io/)) & `4,096`-Env MuJoCo Twins**: Runs hot-switchable **V1, V2, and V3** robots—including compiled real `ESP32-P4` C firmware (`ainekio-v2-firmware.wasm`)—atop `500 Hz` MuJoCo WASM (`mujoco_wasm.js`) directly in a browser Web Worker across 6 playable 3D worlds with **PeerJS WebRTC multiplayer** (see the [live 3D simulator section](#game-megameal-simulator)), alongside `4,096` parallel GPU MuJoCo environments for `MicroDuck` and `NeuralPose v8` training.
+## Body Control workbench overview
 
-The gateway stack runs on a desktop workstation or an offboard `Radxa Dragon Q6A` single-board computer, supporting direct local LAN access, automatic Wi-Fi hotspot fallback when away from a router, or connection through an optional remote tunnel.
+For screenshots and a walkthrough of the live camera HUD, see the **[Ainekio Cockpit HUD Guide](/posts/ainekio-cockpit/)**.
 
-## Cockpit HUD and Body Control workbench
-
-For a visual tour of the Body Control &amp; Cockpit UI panels, see **[Ainekio Cockpit: Full-Screen Camera HUD, Tap-to-Talk &amp; Live Ainekio OS Stream](/posts/ainekio-cockpit/)**.
-
-| Workspace | What It Provides on V2 |
+| Workspace | What It Covers |
 | --- | --- |
-| **Cockpit HUD** | Full-viewport live view from the chin-mounted `OV5647` camera overlaid with **Apache-2.0 `RT-DETRv2` + `OWLv2` (`detector_backend.py`)**, **pyramidal Lucas-Kanade optical-flow + `< 0.30 m` `MoGe-2` forward corridor braking**, one-tap **`Tap to Talk`** (`gate: "open"` wake bypass), direct HUD text input (`#cockpit-stream-form`), a translucent **live Ainekio OS text stream (`environment.text_stream`, `room_chat`, and `AIKSPK01` speech echo)**, compact 12-servo tracking health, `208 Hz` `LSM6DS3` attitude readouts (`battery_available = false` on V2; `2S` battery ADC telemetry is V1-only), an **On-chip MicroDuck vs. Host neural gait** selector, and a top-bar **Ainekio OS control** toggle |
-| **Manual Locomotion & Postures** | Direct triggers and live parameter sliders (`Speed`, `Stride %`, `Motion rate`, steering heading, speed multiplier, and clean gait `Finish`) for `Stand`, `Walk`, `Run`, `Crawl`, 6-direction `Crab`, and 24 named gestures |
-| **12-Channel Servo Feedback & Automated Calibration** | Live commanded-versus-measured shaft angles across `CD74HC4067` channels `C4–C15` (`GPIO27–30` → `GPIO49` / `ADC2_CH0`), One-Euro velocity filter diagnostics, per-servo calibration curves, closed-loop `Stand` (`2 mm` settle) / `Walk` arrival checks, and **Automated Servo Calibration (`Master/gateway/auto_calibration.py`, `/api/calibration/auto`)** offering `floor` (4th-wire sweep + IMU/shaft-load 4-leg balance) and `legs_free` modes with `0.00°` closure-error poses and a `25.0°` tilt abort guard |
-| **IMU Attitude & Leveling** | Live `208 Hz` `LSM6DS3` roll/pitch telemetry, one-click level-reference capture, 256-sample stationary gyro bias calibration, and self-leveling gain/damping tuning |
-| **Freestyle, `50 Hz` NeuralPose v8 & Presence** | SQLite-backed editor over **`939` clean choreography rows** (`828` synthetic recovery rows pruned when `library_recovery.py` retired), `:8794` `Qwen3.5-0.8B` generator, **`50 Hz` `neural-pose-v8-calibrated`** (`2.46M` GPU MuJoCo steps, `826,776` params, Schmitt-trigger single-leg carpet stepping `> 6.5°` / `<= 3.0°`, `CARRIER_HOME_MARGIN_DEG = 3.0` clamping carrier `>= -27.87°`, `18–20 mm` step lift, and `mid_step_active` terminal stance settling `<= 5.5°` / `<= 3.5°`), plus **`50 Hz` `NeuralPosePresence`** (motor-silent during `vad_open`, sagittal speech nods with `0.0°` shoulder scrub) |
-| **Virtual Simulation Manager (`simulation.py`)** | Managed workspace (`Master/gateway/simulation.py`, `/api/simulation`) that replaces the legacy `simulator_bridge.py` / `start-virtual-robot.sh` pipeline: serves `simulator.ainek.io` locally on **`:8792`**, issues scoped virtual tokens (`ainekio-v{1,2,3}-sim`) and **`ainekio-pair:` Quick Pair** / zero-log `#hash` launch links (`ws://127.0.0.1:8790/robot` or Cloudflare relay `wss://robot-gateway.ainek.io/robot`), and runs a **24/7 headless Chromium runner** on the Brain host so virtual robots stay online when browser tabs close |
-| **Neural Gait, Episodes & OTA Maintenance** | Compiles clean-room **`107.8 KB` `int8` `MicroDuck v20`** (`microduck-v20-studya-p4`, `2.61×` E2E speed on V2 Kanzagroth) for Core 1 `50 Hz` on-chip execution, streams host `MicroDuck` RL policies with synchronized telemetry logging, exposes **`gateway.episodes` (`/api/episodes`)** joining receipts, Freestyle metadata, IMU turns, and 4th-wire error, manages microSD video clips, and stages `ESP32-P4` firmware updates over Wi-Fi |
+| **Cockpit HUD** | Full-viewport live camera overlay with object detection, obstacle braking, one-tap Tap-to-Talk, a translucent Ainekio OS message stream, joystick driving, and an instant Ainekio OS pause switch. |
+| **Locomotion & Postures** | Direct controls and speed/stride sliders for Stand, Walk, Run, Crawl, Crab, and 24 named gestures. |
+| **Servo Feedback & Auto-Calibration** | Live commanded-vs-measured joint tracking across all 12 servos, automated floor and legs-free calibration with a `25°` tilt abort guard, and [per-joint thermal jam protection](/posts/jam-protection-and-thermal-safety/). |
+| **IMU & Leveling** | Live roll/pitch telemetry, one-click level-reference capture, stationary gyro bias calibration, and leveling gain tuning. |
+| **Freestyle & Neural Motion** | Editable choreography library, local Freestyle generator, and controls for neural posture and presence ([neural motion guide](/posts/three-system-neural-architecture/)). |
+| **Simulation & Maintenance** | Local browser-simulator hosting, Quick Pair links, headless virtual robot runner, episode diagnostics, microSD clips, and Wi-Fi OTA firmware updates. |
 
-## Command translation and idempotent receipts
+## Command translation & idempotent receipts
 
-When Ainekio OS dispatches an intent across the embodied bridge, the gateway adapter maps it onto the connected robot's verified capabilities:
+When Ainekio OS sends an intent across the bridge, the gateway adapter maps it to checked robot actions:
 
-| Cognitive Intent / Event | Gateway & Adapter Execution Path |
+| Cognitive Intent / Event | Gateway Execution Path |
 | --- | --- |
-| **Postures & Locomotion Goals** | Dispatches a checked posture, gesture, or measured distance/turn/visual walk (analytical solver or on-chip `50 Hz` **`MicroDuck v20`** with `1.8 s` firmware carpet-unsnag reflex, `< 0.30 m` `MoGe-2` corridor braking, `0–1,200 ms` target coasting, `1,200–4,000 ms` local yaw-scan reacquisition, and `8.0 s` orphan-walk shutdown safety) and monitors progress until terminal `Finish` |
-| **Freestyle Programs** | Synthesizes or selects from the `939`-row clean choreography library and tracks 12-DOF targets closed-loop at `50 Hz` via `neural-pose-v8-calibrated` (`stand_enabled: false` single posture owner with `jam_enabled: true` `I²t` fuse active; `Bridge` interrupts active jobs **only** on genuine hardware thermal cutoff `outputs_released: true`) |
-| **Correlated Snapshots** | Captures an explicit still frame—or attaches a post-motion verification photo immediately before `done`—and returns the matched JPEG |
-| **Robot Speech (TTS)** | Paces synthesized Kokoro or Piper `16 kHz` PCM bursts (`AIKSPK01`) to the `ES8311` / `NS4150B` speaker queue while embedding optional chunk-1 `text` (`<= 2,000` chars) so spoken replies echo cleanly into Cockpit and `simulator.ainek.io` room chat, driving `50 Hz` `NeuralPosePresence` pure sagittal nods (`±2.5 mm` Z, `±4.5°` pitch, `0.0°` shoulder scrub) and holding a self-speech suppression window |
-| **Spoken Utterances (STT)** | Packages **`microWakeWord` + WebRTC VAD** (or Cockpit `Tap to Talk`) speech segments as WAV audio while `NeuralPosePresence` holds motor-silent (never cutting off the mic with `stop`) for local or LAN Whisper transcription |
-| **Body-Contact Events** | Forwards thresholded `tipped`, `shaken`, and hardware thermal-cutoff `servo_stall` (`outputs_released: true`, with `correction_failed` retired) events to Ainekio OS's fast 6-turn reflex workflow while absorbing routine health ticks into live status |
+| **Postures & Locomotion** | Dispatches checked stances, gestures, or measured walk/turn goals with obstacle braking, target coasting, and orphan-walk timeout safety until completion. |
+| **Freestyle Programs** | Selects or generates choreography and tracks joint targets closed-loop at `50 Hz`, interrupting active moves only on a genuine hardware thermal cutoff. |
+| **Correlated Snapshots** | Captures an on-demand still—or attaches a post-motion verification photo immediately before `done`—so Ainekio OS checks the real outcome. |
+| **Robot Speech (TTS)** | Paces `16 kHz` speech audio to the robot speaker, echoes spoken text into Cockpit and simulator chat, drives gentle speaking nods, and suppresses self-wake echoes. |
+| **Spoken Utterances (STT)** | Packages wake-word or Tap-to-Talk voice segments for local Whisper transcription while holding motors silent. |
+| **Body-Contact Events** | Forwards thresholded `tipped`, `shaken`, and hardware `servo_stall` events to Ainekio OS's fast reflex path. |
 
-To guarantee that a brief Wi-Fi drop never triggers duplicate physical motion, every dispatched action is recorded in SQLite with its action ID, payload hash, connection epoch, and sequence number before transmission. Late completions settle the waiting task cleanly without re-sending the movement command. Because Ainekio OS uses **zero-pinning auto-following (`ce743e7e`)**, Body Control owns active robot selection and seamlessly hands one continuous bridge stream between physical `V1`/`V2` hardware and virtual `ainekio-v*-sim` bodies without restarting the bridge.
+Every dispatched action is written to SQLite with its action ID, payload hash, epoch, and sequence number *before* transmission—so a brief Wi-Fi drop never replays a physical move twice. Because Ainekio OS uses zero-pinning auto-following, Body Control can switch seamlessly between physical V1/V2 robots and simulated bodies without restarting the bridge.
 
 <a id="game-megameal-simulator"></a>
 
 ## Live 3D Web Simulator (`simulator.ainek.io`)
 
 <SimulatorCta
-  heading="Launch V1, V2 & V3 in the 19 m Robotics Lab, Yggdrasil & 4 More Worlds"
-  description="Hot-switch between Ainekio V1, V2, and V3 directly in your browser on 500 Hz MuJoCo WASM, join PeerJS WebRTC multiplayer rooms with ?room= links, test the 7-zone 19 m Robotics Lab, or connect live to Body Control."
-  buttonLabel="Try the Simulator Now"
+  heading="Drive V1, V2 Kanzagroth & V3 Killdozer in Your Browser"
+  description="Hot-switch between all three robots on 500 Hz MuJoCo WASM and compiled ESP32-P4 firmware across 6 playable 3D worlds with PeerJS multiplayer."
+  buttonLabel="Launch simulator.ainek.io"
 />
 
-This page's URL (`gateway-and-simulator`) originally referred to a July 2026 browser keyframe viewer that lacked contact physics and was retired once physical V1 and V2 bring-up began (early notes remain in [July 2026 Motion Systems](/posts/archive/motion-systems/)). In November 2026 ([Milestone #20](/posts/2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim/)), browser-based 3D simulation returned on top of real rigid-body contact dynamics and compiled `ESP32-P4` C firmware—evolving from a local [`game.megameal`](https://game.megameal.org/) daemon proof-of-concept into the **live, standalone WebAssembly simulator at [`simulator.ainek.io`](https://simulator.ainek.io/)** backed by the extracted **`@ainekio/engine@v0.1.0`** package.
+Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **[simulator.ainek.io](https://simulator.ainek.io/)** compiles a `500 Hz` MuJoCo physics plant and real `ESP32-P4` C firmware (faces, `protocol-v1`, 4th-wire ADC, IMU, and per-joint thermal fuse) directly into a browser Web Worker alongside Three.js:
 
-### Hot-switchable V1/V2/V3 rigs, 6 worlds & PeerJS multiplayer
-
-[`simulator.ainek.io`](https://simulator.ainek.io/) compiles the `500 Hz` MuJoCo physics plant (`mujoco_wasm.js`) and real `ESP32-P4` C firmware (`ainekio-v2-firmware.wasm`, `virtual_body.c`, `face.c`, `protocol-v1`, 4th-wire ADC, `LSM6DS3` IMU, and per-channel `I²t` protection) directly into a client-side Web Worker alongside Three.js:
-
-- **All three robot models hot-switchable live (`?model=v1|v2|v3`)**:
-  - **V1 (8-servo)**: Runs `v1-microduck-p4` neural locomotion and `neural_pose_v1` expressive poses on the eight-servo clock-spring quadruped chassis.
-  - **V2 "Kanzagroth" (12-servo)**: Runs **`microduck-v20-studya-p4`** neural walking, **`neural-pose-v8-calibrated`** expressive poses (`Sit`, `Lay Down`, `Wave`, `Bow`, `Stretch`, `Shake`, `Dance`, `Cute`, `Nod`, `Point`, `Celebrate`, `Push-Up`, `Crouch`), and compiled `ainekio-v2-firmware.wasm` on the `650 g` full-PBR **Crimson Scout** & **Study A (`28/16/31/37 mm`)** four-bar rig (`ainekio-v2.glb`), with a live switch back to analytical native firmware gaits.
-  - **V3 (12-servo Option A-1)**: Runs `v3-microduck-p4` and `neural_pose_v3` on the Option A-1 chassis with rotating self-leveling crawler ankles and the panoramic Cyclops optic.
-- **Six on-demand 3D worlds**:
-  - **19 m Robotics Lab (Obstacle Course)**: Upgraded 7-zone testbed with **128 MuJoCo colliders**, an agility runway, maze, ramp bridge, terrain pit, AprilTags `TAG-00`–`TAG-09`, Macbeth ColorChecker, SLAM checkerboard, and live diagnostic screens.
-  - **Yggdrasil (Tree of Life)**: `27 m` Norse World Tree, Bifrost bridge, cable thresholds, cathedral roots, and **3 spatial audio zones**.
-  - **Observatory**: Distance-streamed terrain chunks + MuJoCo heightfield.
-  - **Miranda Wreck**
-  - **Solitude (Stonehenge Plain)**: MuJoCo heightfield + floating firefly.
-  - **Sci Fi Room (Astral House)**
-- **PeerJS WebRTC Multiplayer Rooms**: Wire-compatible with [`game.megameal`](https://game.megameal.org/) and `@ainekio/engine@v0.1.0`, featuring shareable `?room=` invite links, `10 Hz` articulated V1/V2/V3 remote peer sync, room chat, and a unified **Comms Feed** that also echoes `AIKSPK01` spoken robot replies.
-- **Orbit, Follow & Robot POV controls**: Drag freely in `Orbit` (including full upward look pitch) or drive any loaded model in `Follow` and first-person `Robot POV` via `WASD` / Arrow keys + `Q`/`E` strafe or the 2D HUD joystick.
-- **Standalone or live Body Control WebSocket**: Works standalone in any desktop browser, or connects directly via **`Connect Body Control`** (`ws://` / `wss://` `/robot`) or `ainekio-pair:` Quick Pair speaking authentic `protocol-v1` JSON and binary streams so [Ainekio OS](/posts/ainekio-os/) can pilot the browser robot seamlessly.
+- **All three robots hot-switchable (`?model=v1|v2|v3`):**
+  - **V1 (8-servo):** Runs trained neural walking and postures on the clock-spring quadruped rig.
+  - **V2 "Kanzagroth" (12-servo):** Runs trained walking, expressive poses, and compiled firmware on the Study A four-bar rig, with a live toggle back to analytical gaits.
+  - **V3 "Killdozer" (12-servo):** Runs trained V3 walking and postures on the Option A-1 rig with self-leveling crawler ankles and the panoramic Cyclops optic.
+- **Six 3D worlds:** **19 m Robotics Lab** (7-zone obstacle course with 128 colliders, ramp bridge, terrain pit, and calibration targets), **Yggdrasil** (27 m World Tree, Bifrost bridge, and spatial audio zones), **Observatory** (sloped heightfield terrain), **Miranda Wreck**, **Solitude**, and **Astral House (Sci-Fi Room)**.
+- **Multiplayer & camera modes:** Shareable `?room=` PeerJS WebRTC multiplayer rooms with `10 Hz` peer sync and unified room chat, plus `Orbit`, `Follow`, and first-person `Robot POV` views driven via `WASD`/Arrows or the HUD joystick.
+- **Interactive perturbation & fault testing:** Apply lateral pushes, trigger `Pick Up & Shake` IMU reflexes, toggle individual servo jam faults safely in software, and record rollout logs.
 
 <figure className="my-6">
-  <img src="/posts/gateway-sim/simulator-yggdrasil-follow.webp" alt="Live Follow V2 capture from simulator.ainek.io showing the current red 12-servo Ainekio V2 quadruped standing on the rainbow Bifrost bridge inside Yggdrasil (Tree of Life) facing the cable thresholds and glowing cyan World Tree crystal." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Live <strong>Follow V2</strong> view on <a href="https://simulator.ainek.io/"><code>simulator.ainek.io</code></a> in <strong>Yggdrasil (Tree of Life)</strong>: the real red 12-servo Ainekio V2 four-bar rig on the Bifrost bridge with live <code>ST7789</code> happy eyes, virtual <code>OV5647</code> chin cam, <code>WASD</code>/Arrow keyboard driving, and 12 live servo pin/jam gauges.</figcaption>
+  <img src="/posts/gateway-sim/simulator-yggdrasil-follow.webp" alt="Live Follow view of Ainekio V2 on the Bifrost bridge in Yggdrasil on simulator.ainek.io." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Follow view on <a href="https://simulator.ainek.io/"><code>simulator.ainek.io</code></a> in Yggdrasil with live face display, virtual chin camera, and 12 servo gauges.</figcaption>
 </figure>
 
 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
   <figure>
-    <img src="/posts/gateway-sim/simulator-yggdrasil-pov.webp" alt="First-person Robot POV view from live simulator.ainek.io looking through Ainekio V2's chin-mounted OV5647 camera down the rainbow Bifrost bridge toward the glowing Yggdrasil crystal, with WASD/Arrow driving controls and 12 live servo gauges." width="1600" height="1000" loading="lazy" />
-    <figcaption><strong>Robot POV (Chin Camera):</strong> Looking directly out of Ainekio V2's virtual <code>OV5647</code> camera across the Bifrost cable thresholds toward Yggdrasil.</figcaption>
+    <img src="/posts/gateway-sim/simulator-yggdrasil-pov.webp" alt="First-person Robot POV view looking through Ainekio V2's virtual chin camera across the Bifrost bridge." width="1600" height="1000" loading="lazy" />
+    <figcaption>First-person Robot POV looking directly out of V2's virtual chin camera across the Bifrost bridge.</figcaption>
   </figure>
   <figure>
-    <img src="/posts/gateway-sim/simulator-observatory-live.webp" alt="Live capture from simulator.ainek.io in the Observatory world showing the current red 12-servo Ainekio V2 with curious question-mark ST7789 eyes balancing on sloped MuJoCo heightfield terrain (Roll -3.0 deg, Pitch 1.3 deg)." width="1600" height="1000" loading="lazy" />
-    <figcaption><strong>Observatory MuJoCo Heightfield:</strong> Real-time sloped terrain contact (<code>Roll -3.0°</code>, <code>Pitch 1.3°</code>) with curious <code>ST7789</code> eyes on the 3D faceplate.</figcaption>
+    <img src="/posts/gateway-sim/simulator-observatory-live.webp" alt="Ainekio V2 balancing on sloped MuJoCo heightfield terrain in the Observatory world." width="1600" height="1000" loading="lazy" />
+    <figcaption>Sloped MuJoCo heightfield contact in the Observatory world with live attitude readouts.</figcaption>
   </figure>
 </div>
 
 <figure className="my-6">
-  <img src="/posts/gateway-sim/megameal-sim-bridge-architecture.webp" alt="Architecture diagram of the simulator.ainek.io 3D web robot simulator showing Three.js + @ainekio/engine + PeerJS multiplayer in the browser, the 500 Hz MuJoCo WASM + compiled ESP32-P4 firmware Web Worker and simulation.py manager, and zero-pinning Body Control / Ainekio OS attachment." width="3200" height="1920" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>End-to-end hardware-parity bridge architecture: <code>simulator.ainek.io</code> 3D worlds, V1/V2 Kanzagroth/V3 rigs &amp; PeerJS multiplayer (left) ↔ <code>500 Hz</code> MuJoCo WASM + compiled real <code>ESP32-P4</code> C firmware &amp; <code>simulation.py</code> manager (center) ↔ zero-pinning Body Control &amp; Ainekio OS (right).</figcaption>
+  <img src="/posts/gateway-sim/megameal-sim-bridge-architecture.webp" alt="Architecture diagram connecting simulator.ainek.io Three.js worlds, 500 Hz MuJoCo WASM and compiled ESP32-P4 firmware, and Body Control / Ainekio OS." width="3200" height="1920" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>Hardware-parity simulator architecture: browser 3D worlds and multiplayer (left), <code>500 Hz</code> MuJoCo + compiled firmware (center), and Body Control / Ainekio OS (right).</figcaption>
 </figure>
 
-### Virtual Simulation Manager (`simulation.py`) & full-parity firmware bridge
+### Virtual Simulation Manager & live Body Control pairing
 
-Managed directly from Body Control via **`Master/gateway/simulation.py` (`/api/simulation`)**—which replaces the legacy `simulator_bridge.py` and `start-virtual-robot.sh` scripts—virtual robots run the production C firmware inside a `500 Hz` MuJoCo loop rather than acting as simplified kinematic puppets:
+Body Control includes a built-in **Virtual Simulation Manager** for pairing browser robots identically to physical Wi-Fi hardware:
 
-- **Local `:8792` hosting, Quick Pair & 24/7 headless runner**: `simulation.py` serves `simulator.ainek.io` locally on **`:8792`**, issues scoped virtual tokens (`ainekio-v{1,2,3}-sim`) and **`ainekio-pair:` Quick Pair** / zero-log `#hash` launch links targeting either local `ws://127.0.0.1:8790/robot` or the Cloudflare relay `wss://robot-gateway.ainek.io/robot`, and manages a **24/7 headless Chromium runner** on the Brain host so virtual robots remain online even after desktop browser tabs close.
-- **Compiled `ESP32-P4` C firmware (`ainekio-v2-firmware.wasm`, `full_parity=True`)**: Compiles real `ESP32-P4` firmware modules (`face.c`, `face_timeline.c`, `protocol-v1` `40` commands and `24` feature flags, the 12-channel 4th-wire ADC model, `LSM6DS3` IMU, and the per-joint `I²t` winding thermal fuse) directly atop the **`500 Hz` MuJoCo** closed-chain four-bar plant (`collision_profile="locomotion"`).
-- **Zero-pinning single-stream Body Control attachment**: Connecting as `ainekio-v1-sim`, `ainekio-v2-sim`, or `ainekio-v3-sim` attaches to Body Control identically to a physical Wi-Fi robot, and Ainekio OS's zero-pinning auto-following (`ce743e7e`) tracks switches between physical and simulated bodies seamlessly without restarting the bridge.
-- **Bidirectional `50 Hz` pose, LCD, virtual camera & Web Audio multiplex**:
-  - Streams `50 Hz` closed-loop leg poses (`virtualRobotRig.ts`) to articulate the 3D browser rig and syncs remote multiplayer peers at `10 Hz`.
-  - Streams `0x01` `320 × 170` RGBA `ST7789` procedural LCD face frames directly onto the 3D robot's faceplate.
-  - Renders `0x02` virtual `OV5647` chin-camera JPEGs *inside the 3D Three.js world* and streams them **back** into Body Control, `RT-DETRv2 + OWLv2` object tracking, `MoGe-2` corridor braking, and Ainekio OS multimodal vision.
-  - Bridges `0x03` / `0x04` `16 kHz` Web Audio speaker playback (`AIKSPK01`, with chunk-1 `text` echoing into the unified Comms Feed / room chat) and browser microphone `Tap to Talk` PCM end-to-end.
-- **Interactive perturbation & fault-injection HUD**: Switch between `Orbit`, `Follow`, and `Robot POV` views; trigger `Push +X / +Y / -Y` lateral/fore-aft wrenches or `Pick Up & Shake` (vertical lift + torque impulse to trigger IMU `rapid_movement` / `tipped` reflexes); toggle **per-servo `J0–J11` pin/jam faults** (verifying 4th-wire stall sensing and selective `8–10 s` `I²t` thermal cutoff safely in software); and record `50 Hz` `.jsonl` RL rollouts.
+- **Local hosting & Quick Pair:** Serves the simulator locally on `:8792`, issues scoped virtual tokens and Quick Pair links (over local WebSocket or Cloudflare relay), and can run a 24/7 headless Chromium instance on the host so virtual robots stay online when browser tabs close.
+- **Full bidirectional hardware parity:** Streams `50 Hz` leg poses and live procedural LCD frames to the 3D rig, renders virtual chin-camera JPEGs *inside* the 3D world back into Body Control's vision pipeline, and bridges `16 kHz` speaker playback and browser microphone Tap-to-Talk end-to-end.
 
-## MuJoCo GPU hardware twins (`4,096` parallel environments)
+## GPU MuJoCo training twins (`4,096` parallel environments)
 
-Alongside interactive single-robot testing in [`simulator.ainek.io`](https://simulator.ainek.io/) and `game.megameal`, massive-scale policy training for Ainekio V2 runs headless in **MuJoCo (`MJCF`) and GPU-batched rollout workers** across **`4,096` parallel hardware-twin environments**:
+Large-scale locomotion and posture training runs headless across **`4,096` parallel GPU MuJoCo environments** exported directly from Blender CAD:
 
 <figure className="my-6">
-  <img src="/posts/gateway-sim/simulator-v2-mujoco-twin.webp" alt="Clean HUD-hidden close-up from simulator.ainek.io showing the current red 650 g 12-servo Ainekio V2 MuJoCo hardware twin with glowing cyan happy ST7789 eyes, red 4-bar linkages, and 500 Hz MuJoCo WASM telemetry." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Current <code>650 g</code> red <strong>Ainekio V2</strong> MuJoCo hardware twin (<code>12</code> servo actuators, <code>8</code> passive hinges, and <code>4</code> planar four-bar equality constraints) running live at <code>500 Hz</code> on <a href="https://simulator.ainek.io/"><code>simulator.ainek.io</code></a> and batched across <code>4,096</code> parallel GPU environments for RL training.</figcaption>
+  <img src="/posts/gateway-sim/simulator-v2-mujoco-twin.webp" alt="Close-up of the 650 g Ainekio V2 MuJoCo hardware twin showing four-bar linkages and face display." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>The 650 g Ainekio V2 MuJoCo hardware twin with closed-loop four-bar equality constraints used for GPU policy training.</figcaption>
 </figure>
 
-- **Exact CAD & Study A four-bar physics**: Exports the `650 g` **V2 Kanzagroth** assembly directly from Blender (`354` parts across `27` articulated groups, `5,896` CoACD collision hulls) with closed-loop **Study A (`28/16/31/37/55 mm`)** equality constraints, cogged `Part_022` boots, and Conjugate Gradient contact solving (`500 Hz` physics / `50 Hz` control).
-- **Sensor, carpet-pile & actuator fidelity**: Replicates the `MG90S` speed-torque ceiling, `PCA9685` `4.07 µs` PWM quantization, 12-bit `CD74HC4067` ADC scan with rail sag and One-Euro filtering, `208 Hz` `LSM6DS3` attitude projection, re-locking carpet pile (`mu = 0.10..2.05`), and `21–40 mm` cable/rug ledges—matched against the C firmware so distilled `110,432 B` (`107.8 KB`) `MicroDuck` and `826,776`-parameter `NeuralPose v8` policies transfer straight onto physical hardware. See the [Gait Development Guide](/posts/gait-development/) for training results and floor videos.
+- **Closed-chain CAD fidelity:** Models all 12 actuators, passive hinges, and planar Study A four-bar equality constraints (`500 Hz` physics / `50 Hz` control).
+- **Realistic hardware & floor physics:** Replicates micro-servo torque/speed ceilings, PWM quantization, 12-bit ADC feedback with rail sag, IMU projection, high-friction carpet pile, and cable ledges so distilled policies transfer directly onto physical hardware ([Gait Development Guide](/posts/gait-development/)).

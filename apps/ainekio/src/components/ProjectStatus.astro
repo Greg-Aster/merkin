@@ -52,10 +52,9 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 <style>
   .project-status {
     padding: clamp(1.1rem, 2.2vw, 1.45rem) clamp(1.15rem, 2.5vw, 1.65rem);
-    border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
-    border-left: 4px solid var(--primary);
-    border-radius: 0.5rem var(--radius-large) var(--radius-large) 0.5rem;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 7%, var(--card-bg)), color-mix(in srgb, var(--card-bg) 94%, black));
+    border: 1px solid var(--hairline, rgb(148 163 184 / 0.16));
+    border-radius: var(--radius-card, 5px);
+    background: var(--surface-elevated, color-mix(in srgb, var(--card-bg) 94%, black));
     color: var(--text-color);
     scroll-margin-top: 6rem;
   }

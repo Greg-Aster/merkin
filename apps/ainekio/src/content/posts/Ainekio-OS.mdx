@@ -1,8 +1,8 @@
 ---
-title: "Ainekio OS Architecture: Local-First Personal AI, Cognitive Graphs & Overnight Consolidation"
+title: "Ainekio OS Architecture: Local-First Personal AI, Visual Workflows & Overnight Sleep"
 published: 2026-11-09T09:00:00-08:00
-updated: 2026-11-28
-description: "Canonical architectural reference for Ainekio OS (Greg-Aster/ainekio-os, formerly MetaHuman OS): standalone and zero-pinning embodied modes, 23 consolidated cognitive graphs (-50.4% nodes), 15-node 99.7% KV-cached native GGUF tool loop, O(N) chunked SQLite ExecutionStore durability, 6.56 GiB co-resident 0.8B Q8_0 + 32K Qwen3.5-9B LoRA stack, and the 02:00 sleep cycle."
+updated: 2026-11-30
+description: "Canonical architectural guide to Ainekio OS (Greg-Aster/ainekio-os): Standing Persona, four cognitive modes, provenance-tagged memory, crash-safe SQLite execution, 23 visual workflows, local model stack, and overnight consolidation."
 image: "/posts/ainekio-os/ainekio-os-architecture-nov28.webp"
 authorName: "Greg the Mechanic"
 authorBio: "Builder of Ainekio & Ainekio OS"
@@ -21,101 +21,100 @@ reading:
   related: ["project-overview", "ainekio-cockpit", "bounded-autonomy", "2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists"]
 ---
 
-While [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) contains the quadruped hardware assets, `ESP32-P4` C firmware, MuJoCo reinforcement-learning pipelines, and the Python Body Control gateway, the robot's mind lives in its own repository: **[Ainekio OS (`Greg-Aster/ainekio-os`)](https://github.com/Greg-Aster/ainekio-os)** (formerly MetaHuman OS).
+While [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) owns the robot hardware, firmware, locomotion training, and Body Control gateway, the robot's mind lives in **[Ainekio OS (`Greg-Aster/ainekio-os`)](https://github.com/Greg-Aster/ainekio-os)** (formerly MetaHuman OS).
 
-Ainekio OS is a **local-first operating system for a persistent personal AI identity**. Instead of wrapping a stateless chat prompt around robot commands, it provides a shared runtime for identity, attributed episodic memory, node-based cognitive workflows, crash-safe SQLite task execution, voice synthesis/recognition, LoRA adapter training, and background reflection—capable of running **standalone on a workstation** or **embodied inside the physical Ainekio V2 quadruped** (and the active 8-servo V1 quadruped, plus virtual V1/V2/V3 bodies in [`simulator.ainek.io`](https://simulator.ainek.io/)).
+Ainekio OS is a **local-first operating system for a persistent personal AI identity**. Rather than wrapping a stateless chat prompt around robot commands, it provides one shared runtime for identity, provenance-tagged memory, visual cognitive workflows, crash-safe task execution, voice I/O, LoRA training, and background reflection—running standalone on a PC or embodied inside physical and simulated robots.
 
-![Ainekio OS system architecture connecting client surfaces, 23 consolidated cognitive workflows, 99.7% KV-cached tool loop, O(N) SQLite execution, 6.56 GiB LoRA/voice plane, and the embodied robot runtime](/posts/ainekio-os/ainekio-os-architecture-nov28.webp)
+![Ainekio OS system architecture connecting client surfaces, visual cognitive workflows, durable SQLite execution, local model and voice routing, and the embodied robot bridge](/posts/ainekio-os/ainekio-os-architecture-nov28.webp)
 
 <figure className="my-6">
-  <img src="/posts/ainekio-os/ainekio-os-ui.webp" alt="Ainekio OS web workbench in Environment Mode showing conversation turns, live Body Control bridge status, and the right-hand ServerStatus drawer with llama.cpp, remote compute node, Big Brother Gemini ACP, and Hybrid cognitive role routing." width="1717" height="934" loading="lazy" />
-  <figcaption>Ainekio OS web workbench in <code>Environment Mode</code>, showing multi-turn embodied conversation, the live <code>Body Control</code> link indicator, and the right-hand <code>Servers &amp; Placement</code> control plane (<code>llama.cpp</code>, LAN compute node, pre-warmed <code>Big Brother</code> Gemini ACP, and <code>Hybrid</code> specialist routing).</figcaption>
+  <img src="/posts/ainekio-os/ainekio-os-ui.webp" alt="Ainekio OS web workbench in Environment Mode showing conversation turns, live Body Control bridge status, and local model server placement." width="1717" height="934" loading="lazy" />
+  <figcaption>Ainekio OS web workbench in Environment Mode showing multi-turn conversation, live Body Control bridge status, and model server placement.</figcaption>
 </figure>
 
 ---
 
 ## 1. Standalone vs. embodied roles
 
-Splitting the project across two repositories keeps hard real-time motor loops decoupled from language-model latency and lets Ainekio OS keep running on a desktop, laptop, or edge computer even when no physical robot is switched on:
+Keeping the mind in a separate repository decouples hard real-time motor safety from language-model latency and lets Ainekio OS keep running on a desktop or local server even when no physical robot is powered on:
 
 | System | Repository | Core Responsibilities |
 | --- | --- | --- |
-| **Ainekio OS (Mind)** | [`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os) | Standing Persona, local web workbench, CLI, and Android clients, visual cognitive graphs, durable SQLite workflow execution, provenance-tagged episodic memory, background reflection & desire agents, local/hybrid model & voice routing, LoRA training pipelines, and the embodied bridge |
-| **Ainekio-bot (Body & Gateway)** | [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) | Active 8-servo V1 and `650 g` 12-servo V2 **Kanzagroth** robots (plus `Option A-1` V3 CAD & `simulator.ainek.io` 3D simulator for V1/V2/V3), `ESP32-S3` & `ESP32-P4` C firmware (`50 Hz` on-chip **`MicroDuck v20`** neural gait, `CD74HC4067` `C4–C15` via `GPIO27–30` → `GPIO49` feedback, `8–10 s` `I²t` winding fuse, `208 Hz` IMU, 59 LCD & OLED expressions, `microWakeWord` + WebRTC VAD), Body Control gateway & Cockpit HUD (`RT-DETRv2 + OWLv2` + `MoGe-2` 3D affordances), **`50 Hz` `NeuralPose v8` (`939` clean Freestyle rows)**, and **`50 Hz` `NeuralPosePresence`** |
+| **Ainekio OS (Mind)** | [`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os) | Standing Persona, web/CLI/Android clients, visual cognitive workflows, crash-safe SQLite execution, episodic memory, background reflection, local/hybrid model and voice routing, LoRA training, and the embodied robot bridge. |
+| **Ainekio-bot (Body & Gateway)** | [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) | Physical V1, V2 "Kanzagroth", and V3 "Killdozer" hardware, microcontroller firmware, on-chip walking and safety interlocks, Body Control Cockpit, and browser simulation ([hardware overview](/posts/project-overview/)). |
 
-Every client surface—the local Astro/Svelte web workbench (including an interactive system architecture map with read-aloud subsystem tours), the terminal CLI, the Android mobile client, and the embodied robot bridge—talks to a single unified core engine and profile store, with optional AES encryption for personal profile data.
+Every client—web workbench, terminal CLI, Android app, and embodied robot bridge—talks to one shared core engine and profile store, with optional AES encryption for private profile data.
 
 ---
 
-## 2. Standing Persona, cognitive modes, and trust tiers
+## 2. Standing Persona, cognitive modes & trust tiers
 
-Because Ainekio OS can operate both as a personal digital counterpart and as a physical robot companion, it separates **who the system is modeling** from **how much autonomy it is granted**.
+Ainekio OS separates **who the system is** from **how much autonomy it has**.
 
 ### Standing Persona
 
-Identity is anchored by a single **Standing Persona** record holding core traits (including Big Five dimensions), values, communication style, and long-term goals. To prevent personality drift or accidental self-modification during everyday conversation, ordinary chat and task workflows treat the Standing Persona as read-only; only the scheduled overnight **Psychotherapist** review (or a direct edit by the human owner) can update it. Short-term intentions and candidate activities live separately in an **Agency / Desire** store where their strengths rise or decay based on real outcomes.
+Core identity lives in a single **Standing Persona** record containing traits (including Big Five dimensions), values, voice style, and long-term goals. Everyday chats and task loops treat this record as read-only so casual turns cannot cause personality drift; only the scheduled overnight Psychotherapist review or a direct owner edit can update it. Short-term goals live separately in an Agency/Desire store where priorities rise or decay based on actual outcomes.
 
-### Four cognitive modes & five trust tiers
+### Four cognitive modes & trust tiers
 
-| Cognitive Mode | Memory & Learning Behavior | Typical Trust Tier & Role |
+| Cognitive Mode | Memory & Learning Behavior | Role & Typical Trust Tier |
 | --- | --- | --- |
-| **Dual Consciousness** | Full episodic memory writes, proactive background agents, and personalization adapters that learn the *human owner's* voice and thought patterns | `adaptive_auto` — Long-term personal mirror and digital counterpart |
-| **Agent Mode** | Task-scoped memory writes; direct engineering and desktop assistant that can delegate heavy coding or terminal jobs | `suggest` — Focused workbench and coding assistant |
-| **Emulation Mode** | Read-only memory and frozen persona/adapter state with zero background mutation | `observe` — Safe demonstrations, snapshots, and historical replay |
-| **Environment Mode** | Connects multimodal robot observations to bounded physical actions while training Ainekio's *companion* replies and action routing | Paired with **Reactive**, **Semi Mode**, or **Full Auto** ([autonomy guide](/posts/bounded-autonomy/)) across `observe` → `supervised_auto` → `bounded_auto` → `adaptive_auto` |
+| **Dual Consciousness** | Full episodic writes, background reflection, and personalization adapters learning the owner's voice and style | Long-term personal digital counterpart (`adaptive_auto`) |
+| **Agent Mode** | Task-scoped memory with direct engineering, research, and coding delegation | Focused desktop and coding assistant (`suggest`) |
+| **Emulation Mode** | Read-only memory and frozen persona/adapter state with zero mutation | Safe demos, snapshots, and replay (`observe`) |
+| **Environment Mode** | Connects live robot perception to bounded physical actions and companion speech | Embodied robot companion across Reactive, Semi, or Full Auto ([autonomy guide](/posts/bounded-autonomy/)) |
 
 ---
 
-## 3. Episodic memory & SQLite durable execution
+## 3. Episodic memory & crash-safe SQLite execution
 
-Long-running companions fail in two predictable ways: hallucinated memories get mixed up with real events, and multi-step physical tasks lose their place whenever a movement takes several seconds or Wi-Fi hiccups. Ainekio OS addresses both in storage:
+Long-running companions fail in two common ways: imagined thoughts get mixed up with real events, and multi-step physical tasks lose track when a walk takes several seconds or Wi-Fi hiccups. Ainekio OS solves both at the storage layer:
 
-- **Provenance-tagged episodic memory**: Every stored memory carries explicit origin metadata—human chat, room voice transcript, robot camera observation, verified action outcome, internal reflection, or symbolic dream (`indexContentMode: "all"`). Semantic search runs on **CPU-only embedding models** (`Qwen3-Embedding-0.6B` and `Nomic-Embed-Text-v1.5`) so vector retrieval never competes with conversational or vision models for GPU VRAM.
-- **Crash-safe $O(N)$ SQLite durable execution (`ExecutionStore` v2)**: Multi-step turns and autonomous goals execute inside a write-ahead-logged SQLite state machine (`EXECUTION_SCHEMA_VERSION = 2`) with synchronous `JsonPlus` serialization, prepared-statement caching (`store.stmt()`), active-lease `scheduleResume()` guards (`-78.7%` redundant queue churn), and **chunked SHA-256 content-addressed `stageDocument()` + `NodeEntriesDelta` incremental checkpoints** (`O(N)` scaling across multi-step tool loops). Durable `waitForEvent` checkpoints reconcile sequence receipts so physical robot motions are **never replayed twice**.
-- **Visible two-stage `TTS Output`, `Inner Dialogue Buffer` & Cockpit live-stream projection**: Outward conversation and companion muttering flow exclusively through visible Green (`#4ade80`) `TTS Output` nodes (`tts-out`, plus a dev-time `tts-thinking-out` node wired from `Inner Dialogue Buffer` that can be disconnected in the node editor without code changes) across a two-stage destination switch (`Ainekio OS: Off / Browser / Body Control` → `Body Control: robot I2S / computer speakers`). Unified cognitive graphs (`dual-mode`, `environment-conversation-mode`, `big-brother-tool-mode`, and `robot-wake-up-mode`) wire into `environment_send_text` (`alias: body_control_text_out`), streaming live replies onto **[Ainekio Cockpit](/posts/ainekio-cockpit/)** without claiming a physical `bodyLease`, while outbound `AIKSPK01` chunk-1 `speechText` (`<= 2,000` chars) echoes spoken replies straight into Cockpit and `simulator.ainek.io` room chat.
-
----
-
-## 4. 23 Consolidated Node Workflows & `99.7%` KV-Cached Embodied Tool Loop
-
-Rather than burying prompt chains inside imperative server code—or letting duplicate middleman graphs sprawl unchecked—conversational turns, robot reflexes, curiosity loops, desire planners, and sleep stages were refactored in [Milestone #24](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/) from `47` graphs down to **23 single-owner, color-standardized cognitive graphs (`176` nodes / `321` edges, `-50.4%` nodes)** enforced mechanically by `./bin/audit check`:
-
-1. **Unified Interactive & Embodied Modes (`dual-mode.json` & `15`-node `environment-mode.json`)**: `dual-mode.json` unifies Dual Consciousness, Agent, Emulation, and structured card replies with zero keyword routers. `environment-mode.json` (`15` nodes, down from `43`) pairs a `~310 ms` `0.8B` 1-shot fast lane with a **native GGUF / OpenAI 6-tool reasoning loop** (`embodied_tool_dispatch` + `embodied_tool_wait`, `maxLoopIterations: 0`) that maintains byte-identical `messages[0]` prefixes for **`99.69%–99.73%` `llama.cpp` slot KV-cache reuse** across multi-step searches.
-2. **Robot Embodiment, Zero-Pinning Auto-Following & 3D Spatial Affordances**: Zero-pinning robot auto-following (`ce743e7e`) lets Body Control solely own robot selection (`V1` ↔ `V2 Kanzagroth` ↔ virtual `ainekio-v*-sim`), backed by `12`-node LLM-assessed `robot-autonomy-controller-mode.json` (`Semi-Auto` `[0, 100]` deltas starting at `0%` on boot vs. continuous `Full Auto`), `< 0.30 m` `MoGe-2` forward corridor braking, `0–1,200 ms` target coasting + `1,200–4,000 ms` local yaw-scan reacquisition, and `gateway.episodes` telemetry ([embodied bridge guide](/posts/metahuman-integration/)).
-3. **3D `RT-DETRv2 + OWLv2 + MoGe-2` Spatial Curiosity**: Consumes Body Control's **8-sector (`8 × 45°`) metric spatial curiosity & affordance map** (`spatial_curiosity.py` fusing open-vocabulary 2D boxes with `MoGe-2` `ainekio-depth-grid-v1` depth, `YuNet + SFace` `PersonID`, and `freeFloorMeters`) inside the continuous embodied reasoning loop and unified **`curiosity-mode.json`** (`outward` / `inner` / `research`).
-4. **Inner Life, Desires & Dreams**: Associative `train-of-thought.json`, `reflector-mode.json`, unified `dreamer-mode.json` (`dream` / `daydream`), and consolidated 3-graph Desire lifecycle (`desire-generator`, `desire-planner`, `desire-executor`).
-5. **Memory Curation, Therapy & Coding Escalation**: Non-durable `organizer-agent.json`, `curator-mode.json`, `environment-training-curator-mode.json`, `mood-review.json`, `psychoanalyzer.json`, persona interview graphs, and `big-brother-tool-mode.json` / `system-code-review-mode.json`.
+- **Provenance-tagged episodic memory:** Every memory records its origin—human chat, room voice transcript, camera sighting, verified action result, reflection, or symbolic dream. Semantic embeddings run on CPU (`Qwen3-Embedding-0.6B` / `Nomic-Embed-Text`) so memory search never competes with chat or vision models for GPU VRAM.
+- **Crash-safe SQLite execution:** Multi-step turns and autonomous plans run inside a write-ahead-logged SQLite state machine with incremental, content-addressed checkpoints. Wait-for-event checkpoints reconcile command sequence receipts so a reconnect **never replays a physical robot motion twice**.
+- **Explicit speech & stream routing:** Outward speech flows only through visible `TTS Output` nodes in the workflow editor (with an optional dev-only thinking voice node you can disconnect visually), routing audio to the browser, host speakers, or robot speaker while projecting live replies onto [Ainekio Cockpit](/posts/ainekio-cockpit/) and simulator chat.
 
 ---
 
-## 5. `6.56 GiB` Co-Resident `0.8B Q8_0` + `9B 32K` LoRA & Voice Stack
+## 4. Visual cognitive workflows & cached tool loop
 
-Instead of binding the entire operating system to one monolithic model, Ainekio OS routes specialist cognitive roles across a **`6.56 GiB` co-resident `llama-server` (`:8080`) configuration** plus LAN/edge and optional cloud backends:
+Rather than burying prompt logic in opaque scripts, Ainekio OS models every behavior as an editable visual node graph in the browser. A recent consolidation trimmed 47 sprawling graphs down to **23 focused, color-coded workflows**:
 
-- **Co-resident `Qwen3.5-0.8B Q8_0` (`1.22 GiB`) + `Qwen3.5-9B 32K` (`5.34 GiB`) with `:0` hot-swapped LoRAs**: Quantizing `Qwen3.5-0.8B` to `Q8_0` (`811.8 MB`) hosts **four prompt-free `:0` F16 LoRAs** in `1.22 GiB` VRAM—**`triage-distilled-v36`** (`99.09%` route accuracy; `-93.4%` regression prompt tokens), **`task-distilled-v35b`** (`100.0%` eval schema validity, `-68.0%` prompt tokens, `0` false completions), **`freestyle`** (`939` clean choreography rows driving `50 Hz` `NeuralPose v8-calibrated` & `NeuralPosePresence`), and **`tool-loop-distilled-0.8b-v1`** (`99.81%` XML validity, `12/12` closed-loop rollouts for edge SBCs)—right alongside **`Qwen3.5-9B` (`Q4_K_M`, `n_ctx = 32,768`)** with per-request dynamic **`9B` Persona/Autonomy LoRA** scaling (`includePersonaSummary: false`). In-flight generations cancel immediately when a human speaks or switches to `Reactive`.
-- **LAN-shared edge compute**: When the robot gateway runs on a compact SBC such as a `Radxa Dragon Q6A`, it can keep sub-100 ms intent routing local or point heavy vision and speech roles at a desktop GPU workstation on the same LAN.
-- **Voice pipeline (`Whisper` STT + VRAM-aware `Kokoro` / `Piper` TTS)**: Speech-to-text (**Whisper** `:9883`, booting with `local_files_only=True` first so cached local checkpoints start cleanly offline or with an expired HF token) and expressive text-to-speech (**Kokoro** `:9882` with custom voicepacks) can each switch live between local execution and a remote LAN workstation. During local LoRA or RL training (`< 2,560 MiB` free VRAM or active training processes detected via `nvidia-smi`), `kokoro_server.py` automatically shifts from its cached CUDA session to CPU ONNX without dropping speech, backed by atomic async WAV caching and a local **Piper ONNX** fallback ([voice loop guide](/posts/voice-loop/)).
-- **Pre-warmed "Big Brother" coding delegates & direct Gemini API**: For heavy software debugging, repository analysis, or desktop terminal workflows, Ainekio OS escalates tasks to persistent CLI coding sessions (**Codex**, **Claude Code**, or a startup-warmed 2-session **`GeminiAcpServer`** pool defaulting to `gemini-4-hydrogen-low` with automatic session artifact purging) alongside direct Google Gemini REST vision/JSON providers.
+1. **Interactive & Embodied Modes:** One graph handles Dual Consciousness, Agent, and Emulation turns without keyword hacks; a streamlined **15-node embodied graph** pairs a fast ~310 ms single-shot lane for simple commands (*"wave"*, *"stop"*) with a native 6-tool reasoning loop (`sense`, `move`, `posture/face`, `speak`, `delegate`, `complete`) that preserves byte-identical prompt prefixes for **~99.7% KV-cache reuse** across multi-step searches.
+2. **Zero-pinning robot following:** Body Control owns which robot is active (V1, V2, or simulated), so Ainekio OS automatically follows whichever body connects without manual re-pairing ([embodied bridge guide](/posts/metahuman-integration/)).
+3. **3D spatial curiosity:** Feeds Body Control's 8-sector metric curiosity and obstacle map into autonomous exploration so the robot turns toward unseen areas instead of staring at walls.
+4. **Inner life, desires & maintenance:** Dedicated graphs handle associative thought, reflection, symbolic dreaming, desire planning/execution, memory curation, therapy review, and coding escalation.
 
 ---
 
-## 6. The nightly `02:00` consolidation sleep cycle
+## 5. Compact local model & voice stack
 
-Inside a configurable overnight window (defaulting to **`02:00 AM`**), Ainekio OS pauses autonomous robot motion and runs an **8-stage software sleep cycle**—waking immediately and cancelling remaining stages if someone speaks to it:
+Instead of relying on one giant model, Ainekio OS routes specialist tasks across a **`6.56 GiB` co-resident `llama.cpp` stack** plus optional LAN or cloud delegates:
 
-1. **Organize Memories**: Enriches the day's raw episodic turns and observations with entities and semantic tags.
-2. **Curate Dialogue**: Distills clean conversational training pairs while filtering out transient command noise.
-3. **Curate Robot Decisions**: Surfaces candidate `0.8B / 2B` action-routing examples from real physical robot runs for human review.
-4. **Fit Personalization Adapters**: Trains candidate LoRA weights on reviewed interaction history.
-5. **Update Desires**: Adjusts autonomous desire strengths across `[0, 1]` from actual outcomes, archives completed desires, and drafts bounded `1–10` step plans.
-6. **Dream**: Samples **15 lifetime memories** along a **227-day decay curve** into symbolic dreams and nightmares, stored with explicit `dream` provenance so imagined scenes are never mistaken for real room events.
-7. **Psychotherapist Persona Review**: Conducts reflective interviewing over recent experiences and dreams to make careful, auditable adjustments to the Standing Persona.
-8. **Rebuild Vector Index**: Refreshes CPU embeddings across the consolidated memory store for the next day.
+- **Co-resident `0.8B` specialists + `9B` main model:** A quantized `Qwen3.5-0.8B Q8_0` worker (`1.22 GiB`) hot-swaps four lightweight specialist LoRAs (triage, one-shot tasks, Freestyle choreography, and compact tool loops) right beside a `32K`-context `Qwen3.5-9B` planner (`5.34 GiB`) with dynamic Persona LoRA scaling. Any in-flight generation cancels immediately when a person speaks or switches to Reactive mode.
+- **LAN edge offloading:** When Body Control runs on a compact SBC like a Radxa Dragon Q6A, fast routing can stay local while heavier vision, speech, or reasoning roles offload to a workstation on the same LAN.
+- **Offline-first voice pipeline:** **Whisper** handles speech-to-text from cached local checkpoints, while **Kokoro** (with local **Piper** fallback) handles text-to-speech—automatically shifting Kokoro from GPU to CPU if VRAM runs tight during local training ([voice loop guide](/posts/voice-loop/)).
+- **"Big Brother" coding & research escalation:** Heavy debugging, repository analysis, or terminal tasks can escalate to pre-warmed CLI coding sessions (**Codex**, **Claude Code**, or **Gemini**) alongside direct API providers.
+
+---
+
+## 6. Nightly `02:00 AM` consolidation sleep cycle
+
+During a configurable overnight window (default `02:00 AM`), Ainekio OS pauses autonomous robot motion and runs an **8-stage sleep cycle**—waking immediately if someone speaks to it:
+
+1. **Organize Memories:** Tags the day's raw conversations and sightings with entities and context.
+2. **Curate Dialogue:** Distills clean conversational training examples while filtering command noise.
+3. **Curate Robot Decisions:** Surfaces candidate action-routing examples from real robot runs for review.
+4. **Fit Personalization Adapters:** Trains candidate LoRA weights on reviewed interaction history.
+5. **Update Desires:** Adjusts desire strengths from real outcomes, archives completed goals, and drafts bounded multi-step plans.
+6. **Dream:** Samples lifetime memories along a decay curve into symbolic dreams tagged strictly with `dream` provenance so they are never mistaken for physical events.
+7. **Persona Review:** Runs a reflective interview over recent experiences to make careful, auditable adjustments to the Standing Persona.
+8. **Rebuild Index:** Refreshes CPU vector embeddings across the updated memory store.
 
 ---
 
 ## Related guides
 
-- **[Embodied Robot Integration](/posts/metahuman-integration/)**: How camera frames, IMU/servo telemetry, voice transcripts, and bounded motion/face/speech intents cross the bridge between Ainekio OS and the physical V2 robot.
-- **[Bounded Autonomy Modes](/posts/bounded-autonomy/)**: Reactive, Semi Mode, and Full Auto operation, plus the hardware safety boundaries between language models and servos.
-- **[Ainekio as a Companion](/posts/ainekio-companion/)**: Day-to-day voice interaction, 59 LCD expressions, pickup/tip reactions, and standalone vs. host capabilities.
+- **[Embodied Robot Integration](/posts/metahuman-integration/)** — How observations, telemetry, and bounded intents cross the bridge between Ainekio OS and the robot.
+- **[Bounded Autonomy Modes](/posts/bounded-autonomy/)** — Reactive, Semi, and Full Auto modes plus hardware safety boundaries.
+- **[Ainekio as a Companion](/posts/ainekio-companion/)** — Day-to-day voice interaction, expressions, and standalone vs. embodied use.

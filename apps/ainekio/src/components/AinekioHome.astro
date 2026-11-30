@@ -3,7 +3,6 @@ import { getCollection, getEntry } from 'astro:content'
 import gallery from '../data/gallery.json'
 import GalleryImage from './GalleryImage.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
-import SimulatorCta from './SimulatorCta.astro'
 import { topics, getReading, validateReadingPaths } from '../lib/reading'
 import { url } from '../utils/url-utils'
 
@@ -23,18 +22,18 @@ const recent = latestUpdates.map(entry => {
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 const featuredVideo = gallery.find(item => item.id === 'ainekio-v2-neural-walk-first-run')!
 const stageTiles = [
-  { item: gallery.find(item => item.id === 'ainekio-v2-physical-front')!, badge: 'Front CSI Cam & LCD', label: 'Front profile on carpet', fit: 'cover' },
-  { item: gallery.find(item => item.id === 'megameal-v2-lab-simulator')!, badge: 'Live 3D Simulator', label: 'simulator.ainek.io · V1/V2/V3 & Yggdrasil', fit: 'cover' },
-  { item: gallery.find(item => item.id === 'lcd-face-contact-sheet')!, badge: '59 LCD Faces', label: 'Procedural 1.9" LCD face sheet', fit: 'cover' },
-  { item: gallery.find(item => item.id === 'diagram-assembly-reference')!, badge: 'V2 Wiring & Buses', label: 'ESP32-P4 & 4th-wire schematic', fit: 'contain' },
+  { item: gallery.find(item => item.id === 'ainekio-v2-physical-front')!, badge: 'Physical Hardware', label: 'Front profile on carpet', fit: 'cover' },
+  { item: gallery.find(item => item.id === 'megameal-v2-lab-simulator')!, badge: '3D Simulator', label: 'Drive V1, V2 & V3 in the browser', fit: 'cover' },
+  { item: gallery.find(item => item.id === 'lcd-face-contact-sheet')!, badge: '59 LCD Faces', label: 'Procedural visor expressions', fit: 'cover' },
+  { item: gallery.find(item => item.id === 'diagram-assembly-reference')!, badge: 'V2 Wiring', label: 'Electronics & bus schematic', fit: 'contain' },
 ]
 
 const referenceCount = posts.filter(p => getReading(p).kind === 'reference').length
 const directoryCards = [
   {
     num: '01',
-    title: 'Overview, Capabilities & Lineup',
-    description: 'What Ainekio can do in the room, how the ~$85 hardware and local AI mind fit together, and how it compares to other quadrupeds.',
+    title: 'Overview & Capabilities',
+    description: 'What Ainekio can do in a room, how the body and mind fit together, and how it compares to other robots.',
     primaryHref: '/posts/project-overview/',
     primaryLabel: 'System Overview',
     secondaryHref: '/posts/what-ainekio-can-do/',
@@ -43,10 +42,10 @@ const directoryCards = [
   },
   {
     num: '02',
-    title: 'Legs & 3-System Neural Motion',
-    description: 'Study A 28/16/31/37 mm four-bar linkages, on-chip 50 Hz MicroDuck v20 locomotion, 50 Hz NeuralPose v8 calibrated carpet recovery, and 50 Hz NeuralPosePresence.',
+    title: 'Legs & Neural Motion',
+    description: 'How the four-bar legs work and how trained neural policies handle walking, posture, and recovery.',
     primaryHref: '/posts/three-system-neural-architecture/',
-    primaryLabel: '3-System Neural Stack',
+    primaryLabel: 'Neural Motion',
     secondaryHref: '/posts/gait-development/',
     secondaryLabel: 'Gait Guide',
     count: posts.filter(p => getReading(p).topic === 'legs').length,
@@ -54,27 +53,27 @@ const directoryCards = [
   {
     num: '03',
     title: 'Chassis, Shell & Power',
-    description: 'The redesigned V2 "Kanzagroth" Crimson Scout shell & Study A legs, V1 vertical-knee clock-spring arms, and V3 armored DS3225 PRO Option A-1 + self-leveling ankles.',
+    description: 'Mechanical design, 3D-printed enclosures, power systems, and wiring across all three generations.',
     primaryHref: '/posts/ainekio-v2/',
-    primaryLabel: 'V2 Hardware & Wiring',
+    primaryLabel: 'V2 Hardware',
     secondaryHref: '/posts/ainekio-v3-preview/',
-    secondaryLabel: 'V3 Armored CAD',
+    secondaryLabel: 'V3 Killdozer',
     count: posts.filter(p => getReading(p).topic === 'body').length,
   },
   {
     num: '04',
-    title: 'Cockpit, Web Sim & Jam Fuse',
-    description: 'Full-screen Cockpit HUD, live simulator.ainek.io (V1/V2/V3 + multiplayer), auto-calibration, and per-channel I²t thermal fuse.',
+    title: 'Control, Simulator & Safety',
+    description: 'The Body Control cockpit, live browser simulator, auto-calibration, and servo jam protection.',
     primaryHref: '/posts/gateway-and-simulator/',
-    primaryLabel: 'Gateway & 3D Web Sim',
+    primaryLabel: 'Gateway & Simulator',
     secondaryHref: '/posts/jam-protection-and-thermal-safety/',
-    secondaryLabel: 'Jam & Thermal Fuse',
+    secondaryLabel: 'Jam Protection',
     count: posts.filter(p => getReading(p).topic === 'control').length,
   },
   {
     num: '05',
     title: 'Vision, Face & Voice',
-    description: 'Chin-mounted OV5647 camera + Apache-2.0 RT-DETRv2/OWLv2 detection, 59 procedural LCD/OLED expressions, wake-word listening, and room speech.',
+    description: 'Camera perception, expressive LCD and OLED faces, wake-word listening, and spoken replies.',
     primaryHref: '/posts/vision-loop/',
     primaryLabel: 'Vision & Face',
     secondaryHref: '/posts/voice-loop/',
@@ -84,64 +83,57 @@ const directoryCards = [
   {
     num: '06',
     title: 'Ainekio OS (The Mind)',
-    description: 'Local-first personal AI OS: 23 consolidated node workflows, 99.7% KV-cached autonomous tool loops, 6.56 GiB dual-model LoRA stack, and nightly sleep consolidation.',
+    description: 'The local-first AI runtime handling persistent memory, autonomous tools, and voice conversation.',
     primaryHref: '/posts/ainekio-os/',
     primaryLabel: 'Ainekio OS Guide',
-    secondaryHref: '/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/',
-    secondaryLabel: '23-Graph Refactor',
+    secondaryHref: '/archive/?topic=metahuman',
+    secondaryLabel: 'All AI notes',
     count: posts.filter(p => getReading(p).topic === 'metahuman').length,
   },
-]
-
-const specs = [
-  { label: 'Physical bodies', value: 'V1 (8-DOF) · V2 (650 g 12-DOF)' },
-  { label: 'Onboard brain', value: 'ESP32-P4 · 50 Hz RL + NeuralPose v8' },
-  { label: '3D Web Simulator', value: 'simulator.ainek.io · V1/V2/V3 + Multiplayer' },
-  { label: 'Companion mind', value: 'Ainekio OS · Local memory & voice' },
 ]
 
 const generationCards = [
   {
     id: 'v1',
-    badge: 'V1 · Active 8-Servo + Unified P4',
+    badge: 'V1 · Active · 8-Servo',
     tone: 'v1',
-    title: 'Ainekio V1: Active 8-Servo Quadruped',
+    title: 'Ainekio V1',
     image: '/posts/ainekio-v1/v1-cad-three-quarter.webp',
-    imageAlt: '3D CAD render of Ainekio V1 showing its vertical-knee R2V10 arms, concentric under-arm 4-wire clock-springs, cobalt-blue sculpted spiked lower legs, Frame8 clock-spring bays, and 0.96-inch OLED eyes.',
-    specLine: '8× MG90S · Unified P4 (body_v1.c) · v1-microduck-p4 (53.7 KB) · 0.96" SSD1306',
-    description: 'Active 8-DOF quadruped (174.8 × 155.5 × 84.1 mm) with squared R2V10 vertical-knee arms, under-arm 4-wire clock-springs, and unified ESP32-P4 firmware (body_v1.c, direct 8-ch ADC, 0.96" SSD1306 OLED). Runs trained v1-microduck-p4 (53.7 KB) walking + neural_pose_v1 emotes and is playable live in simulator.ainek.io.',
+    imageAlt: '3D CAD render of Ainekio V1 showing its vertical-knee arms, under-arm clock-springs, cobalt-blue lower legs, and OLED eyes.',
+    specLine: '8× MG90S · Clock-spring legs · OLED eyes',
+    description: 'Compact, low-cost 8-servo quadruped with concealed leg wiring and an OLED face, built as an approachable starting point.',
     primaryHref: '/posts/ainekio-v1/',
-    primaryLabel: 'V1 Systems Guide',
+    primaryLabel: 'V1 Guide',
     secondaryHref: '/posts/body-design-and-hardware/',
-    secondaryLabel: 'V1 Hardware & BOM',
+    secondaryLabel: 'Hardware & BOM',
   },
   {
     id: 'v2',
-    badge: 'V2 "Kanzagroth" · Study A & Crimson Scout',
+    badge: 'V2 · Active · 12-Servo',
     tone: 'v2',
-    title: 'Ainekio V2 "Kanzagroth": Study A 12-Servo ESP32-P4 Body',
+    title: 'Ainekio V2 "Kanzagroth"',
     image: '/posts/2026-11-25-kanzagroth/kanzagroth-crimson-scout-hero.webp',
-    imageAlt: 'Studio CAD render of Ainekio V2 Kanzagroth in its oxblood crimson, satin graphite, and ivory-badged Crimson Scout carapace with raised 1.9-inch ST7789 visor display, Study A 28/16/31/37 mm four-bar legs, and cogged Part_022 boots.',
-    specLine: 'ESP32-P4 · 28/16/31/37 mm Study A · MicroDuck v20 · NeuralPose v8',
-    description: 'Evolved from original V2 "Berkowitz" (35/20/28/38 mm) into "Kanzagroth": 28/16/31/37 mm Study A inverted-leverage linkages (+65% knee reduction), cogged Part_022 boots, Crimson Scout multi-plate shell with raised ST7789 visor, MicroDuck v20 (2.61× E2E speed), NeuralPose v8, and live 500 Hz MuJoCo twin on simulator.ainek.io.',
+    imageAlt: 'Studio CAD render of Ainekio V2 Kanzagroth in its crimson and graphite shell with raised visor display and four-bar legs.',
+    specLine: '12× MG90S · Four-bar legs · 1.9" visor LCD',
+    description: 'Our primary 650 g floor robot—walking on carpet with a trained neural gait, chin camera, and expressive visor.',
     primaryHref: '/posts/ainekio-v2/',
-    primaryLabel: 'V2 Hardware Guide',
+    primaryLabel: 'V2 Guide',
     secondaryHref: '/posts/2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy/',
-    secondaryLabel: 'Berkowitz → Kanzagroth',
+    secondaryLabel: 'Kanzagroth Redesign',
   },
   {
     id: 'v3',
-    badge: 'V3 · Live in Simulator · Print Pending',
+    badge: 'V3 · Live in Simulator',
     tone: 'v3',
-    title: 'Ainekio V3: Armored DS3225 PRO & Self-Leveling Ankles',
+    title: 'Ainekio V3 "Killdozer"',
     image: '/posts/ainekio-v3/v3-armored-three-quarter.webp',
-    imageAlt: 'Blender CAD render of Ainekio V3 showing its safety-yellow and gunmetal AINEKIO V-003 shell, symmetric front fender arches, panoramic 2.8-inch ILI9341 Cyclops eye, and Option A-1 DS3225 PRO legs with self-leveling pivoting crawler feet.',
-    specLine: '12× DS3225 PRO HV · Option A-1 + Self-Leveling Ankles · 2.8" Cyclops · Q6A + P4',
-    description: 'Armored quadruped (406.4 × 236.5 × 385.6 mm) with 12× DS3225 PRO HV coreless servos, Option A-1 4-bar + 2-stage double-parallelogram self-leveling pivoting crawler feet, panoramic 2.8" ILI9341 Cyclops eye, and unified ESP32-P4 firmware (body_v3.c). Trained v3-microduck-p4 + neural_pose_v3 are playable live in simulator.ainek.io (physical print pending).',
+    imageAlt: 'CAD render of Ainekio V3 Killdozer showing its safety-yellow and gunmetal shell, panoramic Cyclops display, and self-leveling crawler feet.',
+    specLine: '12× DS3225 PRO · Self-leveling feet · Onboard Q6A',
+    description: 'Larger heavy-duty quadruped designed to carry its own Linux computer onboard, with self-leveling crawler feet and a panoramic display.',
     primaryHref: '/posts/ainekio-v3-preview/',
-    primaryLabel: 'V3 Armored CAD',
+    primaryLabel: 'V3 Killdozer Guide',
     secondaryHref: '/archive/?generation=v3',
-    secondaryLabel: 'V3 Filter',
+    secondaryLabel: 'V3 Notes',
   },
 ]
 ---
@@ -149,36 +141,26 @@ const generationCards = [
 <div class="ainekio-home">
   <!-- ZONE 1: ABOVE-THE-FOLD WORKBENCH HERO + LIVE 1:1 3D ROBOT STUDIO -->
   <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-surface">
     <div class="hero-main">
       <div class="hero-copy">
-        <p class="home-eyebrow">Quadruped Robotics, Local AI &amp; Web Simulation</p>
-        <h1 id="home-title">Ainekio: 3D-printed quadrupeds with a persistent mind</h1>
+        <p class="home-eyebrow">Quadruped Robotics &amp; Local AI</p>
+        <h1 id="home-title">3D-printed quadrupeds with a persistent mind.</h1>
         <p class="home-intro">
-          Ainekio pairs custom 3D-printed walking quadrupeds—the active eight-servo clock-spring <strong><a href={url('/posts/ainekio-v1/')}>V1</a></strong> and <strong>650&nbsp;g</strong> twelve-servo <strong><a href={url('/posts/ainekio-v2/')}>V2</a></strong>, plus armored <strong><a href={url('/posts/ainekio-v3-preview/')}>V3</a></strong> (<a href="https://github.com/Greg-Aster/Ainekio-bot" target="_blank" rel="noreferrer">Ainekio-bot</a>) and the <strong><a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">live 3D web robot simulator</a></strong>—with <strong><a href={url('/posts/ainekio-os/')}>Ainekio OS</a></strong> (<a href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noreferrer">ainekio-os</a>), a local-first AI runtime for persistent memory, voice, and physical reflexes.
+          Custom walking robots paired with a local-first AI runtime for memory, voice, and physical presence.
         </p>
-
-        <div class="home-actions">
-          <a class="home-primary-link" href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">
-            <span>Try the Simulator Now</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17 17 7" />
-              <path d="M8 7h9v9" />
-            </svg>
-          </a>
-          <a class="home-secondary-link" href={url('/posts/project-overview/')}>Start with the Overview →</a>
-          <a class="home-secondary-link" href={url('/posts/what-ainekio-can-do/')}>What It Can Do →</a>
-          <a class="home-secondary-link" href={url('/gallery/')}>Photos &amp; Videos →</a>
-        </div>
       </div>
 
-      <dl class="hero-specs" aria-label="At-a-glance specifications">
-        {specs.map(spec => (
-          <div>
-            <dt>{spec.label}</dt>
-            <dd>{spec.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div class="home-actions">
+        <a class="home-primary-link" href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer">
+          <span>Launch 3D Simulator</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7" />
+            <path d="M8 7h9v9" />
+          </svg>
+        </a>
+        <a class="home-secondary-link" href={url('/posts/project-overview/')}>Read the Overview →</a>
+      </div>
     </div>
 
     <RobotModelViewer
@@ -186,7 +168,7 @@ const generationCards = [
       eager={true}
       heroEmbed={true}
       initialModel="lineup"
-      caption="Live Blender CAD exports at 1:1 millimeter scale on a 100 mm major / 20 mm minor reference grid. Inspect the V1 clock-spring arms, 650 g V2 four-bar walker, and V3 DS3225 PRO self-leveling crawler side by side, open Motions & Gaits to animate V1 and V2 (or launch V3 live in simulator.ainek.io), or toggle X-Ray / Bare Core to inspect internal linkages and electronics."
+      caption="Interactive 1:1 CAD studio for V1, V2, and V3. Drag to orbit, toggle Explode or X-Ray to inspect internal linkages, switch between the 3D Factory Bay and live simulator environments, or preview Motions & Gaits."
     />
 
     <div class="hero-status-bar" aria-label="Current workbench status">
@@ -197,11 +179,8 @@ const generationCards = [
       </div>
       <a class="hero-status-link" href={url('/posts/project-overview/#project-status')}>Full status &amp; next steps →</a>
     </div>
+    </div>
   </section>
-
-  <div class="home-sim-cta">
-    <SimulatorCta />
-  </div>
 
   <!-- ZONE 2: THREE ROBOT GENERATIONS (V1 · V2 · V3) -->
   <section id="generations" class="home-generations" aria-labelledby="home-generations-title">
@@ -264,7 +243,7 @@ const generationCards = [
             <a class="stage-video-more" href={url('/gallery/#videos')}>All floor videos →</a>
           </div>
           <h3>{featuredVideo.title}</h3>
-          <p>{featuredVideo.caption}</p>
+          <p>The physical 650 g Ainekio V2 walking forward across carpet and reversing under its trained neural gait.</p>
         </figcaption>
       </figure>
 
@@ -313,9 +292,9 @@ const generationCards = [
     </div>
   </section>
 
-  <!-- ZONE 4: 2x2 ILLUSTRATED BUILD JOURNAL GRID -->
+  <!-- ZONE 5: 2x2 ILLUSTRATED BUILD JOURNAL GRID -->
   <section class="home-journal" aria-labelledby="home-updates-title">
-    <div class="panel-section-header">
+    <div class="open-section-header">
       <div>
         <p class="home-eyebrow">Chronological Workbench Log</p>
         <h2 id="home-updates-title">Recent build journal entries</h2>
@@ -353,8 +332,7 @@ const generationCards = [
     </div>
     <div class="library-bar-links">
       <a class="home-primary-link" href={url('/archive/')}>Search &amp; filter all {posts.length} articles →</a>
-      <a class="home-secondary-link" href={url('/posts/ainekio-v1/')}>Ainekio V1 guide →</a>
-      <a class="home-secondary-link" href={url('/about/')}>About &amp; GitHub repos →</a>
+      <a class="home-secondary-link" href={url('/about/')}>About &amp; GitHub →</a>
     </div>
   </footer>
 </div>
@@ -368,77 +346,112 @@ const generationCards = [
     margin: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.65rem;
+    gap: 2.25rem;
     color: var(--text-color);
   }
   .ainekio-home > * { min-width: 0; }
-  .home-sim-cta :global(.sim-cta) { margin: 0; }
 
-  h1 { font-size: clamp(1.85rem, 3.3vw, 2.65rem); line-height: 1.12; font-weight: 780; margin: 0.45rem 0 0.75rem; letter-spacing: -0.015em; }
-  h2 { font-size: clamp(1.3rem, 2vw, 1.55rem); font-weight: 750; line-height: 1.24; }
-  h3 { font-size: 1.02rem; font-weight: 700; line-height: 1.34; }
-  p { line-height: 1.6; }
+  h1 {
+    font-size: clamp(1.85rem, 3.2vw, 2.55rem);
+    line-height: 1.12;
+    font-weight: 700;
+    margin: 0.45rem 0 0.75rem;
+    letter-spacing: -0.025em;
+  }
+  h2 {
+    font-size: clamp(1.28rem, 1.9vw, 1.5rem);
+    font-weight: 650;
+    line-height: 1.24;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  p { line-height: 1.62; }
   a { color: var(--primary); text-underline-offset: 0.2em; }
   a:hover { text-decoration: underline; }
-  .home-eyebrow { color: var(--primary); text-transform: uppercase; font-size: 0.72rem; font-weight: 750; letter-spacing: 0.08em; }
+  .home-eyebrow {
+    font-family: var(--font-mono-tech);
+    color: var(--primary);
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
 
-  /* ZONE 1: WORKBENCH HERO + INTEGRATED STATUS FOOTER */
+  /* ZONE 1: CHAMFERED OBSIDIAN WORKBENCH HERO */
   .home-hero {
-    border-radius: var(--radius-large);
-    overflow: hidden;
+    padding: 1px;
+    clip-path: var(--chamfer-outer);
+    background: var(--chamfer-border);
+  }
+  .home-hero-surface {
+    clip-path: var(--chamfer-inner);
     background:
-      radial-gradient(circle at 92% 12%, color-mix(in srgb, var(--primary) 13%, transparent), transparent 46%),
-      var(--card-bg);
-    border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
-    box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.65);
+      radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 44%),
+      var(--surface-shell);
+    overflow: hidden;
   }
   .hero-main {
-    display: grid;
-    grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.62fr);
-    gap: clamp(1rem, 2.2vw, 1.65rem);
-    align-items: center;
-    padding: clamp(1.15rem, 2.2vw, 1.65rem) clamp(1.25rem, 2.6vw, 2rem);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.15rem 2rem;
+    padding: clamp(1.4rem, 2.8vw, 2.1rem) clamp(1.25rem, 2.6vw, 2rem);
   }
-  .hero-copy { min-width: 0; }
-  .home-intro { font-size: 0.96rem; }
-  .home-intro strong { font-weight: 700; color: var(--text-color); }
-  .hero-specs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem 0.65rem;
-    margin: 0;
+  .hero-copy {
     min-width: 0;
+    max-width: 40rem;
+    flex: 1 1 24rem;
   }
-  .hero-specs > div {
-    padding: 0.55rem 0.72rem;
-    border-radius: 0.45rem;
-    background: rgb(0 0 0 / 0.24);
-    border: 1px solid rgb(255 255 255 / 0.08);
+  .home-intro {
+    font-size: 1rem;
+    line-height: 1.58;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    max-width: 54ch;
   }
-  .hero-specs dt { font-size: 0.67rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-color-muted); font-weight: 700; }
-  .hero-specs dd { margin-top: 0.12rem; font-size: 0.83rem; font-weight: 680; color: var(--text-color); }
 
-  .home-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.95rem; }
+  .home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    flex-shrink: 0;
+  }
   .home-primary-link {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.58rem 1rem;
-    border-radius: 0.45rem;
+    padding: 0.56rem 0.95rem;
+    border-radius: var(--radius-control);
     background: var(--primary);
-    color: #06191e;
-    font-weight: 750;
-    font-size: 0.89rem;
+    color: #05161b;
+    font-weight: 600;
+    font-size: 0.875rem;
+    transition: filter 140ms ease;
   }
   .home-primary-link:hover { text-decoration: none; filter: brightness(1.08); }
   .home-secondary-link {
-    display: inline-block;
-    padding: 0.58rem 0.9rem;
-    border-radius: 0.45rem;
-    border: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
-    background: rgb(0 0 0 / 0.18);
-    font-weight: 650;
-    font-size: 0.89rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.56rem 0.88rem;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.88);
+    font-weight: 500;
+    font-size: 0.865rem;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .home-secondary-link:hover {
+    text-decoration: none;
+    color: var(--primary);
+    border-color: var(--hairline-accent);
+    background: color-mix(in srgb, var(--primary) 8%, var(--surface-inset));
   }
 
   .hero-status-bar {
@@ -448,9 +461,9 @@ const generationCards = [
     justify-content: space-between;
     gap: 0.5rem 1.25rem;
     padding: 0.78rem clamp(1.25rem, 2.6vw, 2rem);
-    border-top: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 8%, rgb(0 0 0 / 0.25)), rgb(0 0 0 / 0.28));
-    font-size: 0.85rem;
+    border-top: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    font-size: 0.84rem;
   }
   .hero-status-left {
     display: flex;
@@ -460,61 +473,69 @@ const generationCards = [
     min-width: 0;
   }
   .status-dot {
-    width: 0.48rem;
-    height: 0.48rem;
-    border-radius: 999px;
+    width: 0.44rem;
+    height: 0.44rem;
+    border-radius: 2px;
     background: #34d399;
-    box-shadow: 0 0 0 3px rgb(52 211 153 / 0.18);
+    box-shadow: 0 0 0 3px rgb(52 211 153 / 0.16);
     flex-shrink: 0;
   }
   .status-tag {
-    font-size: 0.71rem;
-    font-weight: 750;
+    font-family: var(--font-mono-tech);
+    font-size: 0.68rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.08em;
     color: var(--primary);
     white-space: nowrap;
   }
   .status-headline {
-    font-weight: 650;
-    color: color-mix(in srgb, var(--text-color) 92%, transparent);
+    font-weight: 500;
+    color: color-mix(in srgb, var(--text-color) 90%, transparent);
   }
   .hero-status-link {
-    font-weight: 700;
-    font-size: 0.83rem;
+    font-weight: 600;
+    font-size: 0.82rem;
     white-space: nowrap;
   }
 
   /* SECTION HEADERS */
-  .open-section-header,
-  .panel-section-header {
+  .open-section-header {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.5rem 1.25rem;
-  }
-  .open-section-header {
-    padding: 0 0.15rem 0.65rem;
-    margin-bottom: 0.9rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
-  }
-  .panel-section-header {
-    padding-bottom: 0.75rem;
+    padding: 0 0.1rem 0.7rem;
     margin-bottom: 1rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    border-bottom: 1px solid var(--hairline);
   }
-  .open-section-header h2,
-  .panel-section-header h2 { margin-top: 0.2rem; }
-  .section-link { font-size: 0.88rem; font-weight: 680; white-space: nowrap; }
+  .open-section-header h2 { margin-top: 0.22rem; }
+  .section-link { font-size: 0.86rem; font-weight: 550; white-space: nowrap; }
 
-  /* ZONE 2: DARK RECESSED MEDIA STAGE */
+  /* ZONE 3: CHAMFERED OBSIDIAN MEDIA STAGE */
   .home-stage {
-    padding: clamp(1.2rem, 2.4vw, 1.7rem);
-    border-radius: var(--radius-large);
-    background: #070f13;
-    border: 1px solid rgb(255 255 255 / 0.1);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    position: relative;
+    isolation: isolate;
+    padding: clamp(1.25rem, 2.4vw, 1.75rem);
+    clip-path: var(--chamfer-outer);
+  }
+  .home-stage::before,
+  .home-stage::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+  .home-stage::before {
+    inset: 0;
+    z-index: -2;
+    background: var(--chamfer-border);
+  }
+  .home-stage::after {
+    inset: 1px;
+    z-index: -1;
+    clip-path: var(--chamfer-inner);
+    background: var(--surface-shell);
   }
   .stage-header {
     display: flex;
@@ -523,12 +544,19 @@ const generationCards = [
     flex-wrap: wrap;
     gap: 0.5rem 1.25rem;
     padding-bottom: 0.75rem;
-    margin-bottom: 0.95rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+    margin-bottom: 1rem;
+    border-bottom: 1px solid var(--hairline);
   }
-  .stage-eyebrow { text-transform: uppercase; letter-spacing: 0.09em; font-size: 0.71rem; font-weight: 750; color: #fcd34d; }
-  .stage-header h2 { margin-top: 0.18rem; }
-  .stage-all-link { font-size: 0.88rem; font-weight: 680; white-space: nowrap; }
+  .stage-eyebrow {
+    font-family: var(--font-mono-tech);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .stage-header h2 { margin-top: 0.22rem; }
+  .stage-all-link { font-size: 0.86rem; font-weight: 550; white-space: nowrap; }
   .stage-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
@@ -538,10 +566,10 @@ const generationCards = [
   .stage-feature-video {
     display: flex;
     flex-direction: column;
-    border-radius: 0.65rem;
+    border-radius: var(--radius-card);
     overflow: hidden;
-    background: #0f191e;
-    border: 1px solid rgb(255 255 255 / 0.09);
+    background: var(--surface-inset);
+    border: 1px solid var(--hairline);
     min-width: 0;
   }
   .stage-feature-video video {
@@ -552,7 +580,7 @@ const generationCards = [
     object-fit: cover;
   }
   .stage-feature-video figcaption {
-    padding: 0.85rem 1.05rem;
+    padding: 0.9rem 1.05rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -565,20 +593,22 @@ const generationCards = [
     gap: 0.5rem;
     flex-wrap: wrap;
   }
-  .stage-video-more { font-size: 0.78rem; font-weight: 680; }
+  .stage-video-more { font-size: 0.78rem; font-weight: 550; }
   .stage-pill {
     display: inline-block;
-    padding: 0.16rem 0.5rem;
-    border-radius: 999px;
-    background: rgb(245 158 11 / 0.16);
-    color: #fcd34d;
-    font-size: 0.68rem;
-    font-weight: 750;
-    letter-spacing: 0.05em;
+    padding: 0.16rem 0.45rem;
+    border-radius: 3px;
+    font-family: var(--font-mono-tech);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+    color: var(--primary);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
-  .stage-feature-video h3 { margin: 0.38rem 0 0.22rem; font-size: 1.02rem; }
-  .stage-feature-video p { font-size: 0.84rem; color: var(--text-color-muted); line-height: 1.5; }
+  .stage-feature-video h3 { margin: 0.42rem 0 0.24rem; font-size: 1rem; }
+  .stage-feature-video p { font-size: 0.84rem; color: var(--text-color-muted); line-height: 1.52; }
 
   .stage-tile-grid {
     display: grid;
@@ -590,24 +620,24 @@ const generationCards = [
   .stage-tile {
     display: flex;
     flex-direction: column;
-    border-radius: 0.6rem;
+    border-radius: var(--radius-card);
     overflow: hidden;
-    background: #0f191e;
-    border: 1px solid rgb(255 255 255 / 0.08);
+    background: var(--surface-inset);
+    border: 1px solid var(--hairline);
     color: inherit;
     text-decoration: none;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: border-color 150ms ease, background-color 150ms ease;
     min-width: 0;
   }
   .stage-tile:hover {
     text-decoration: none;
-    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
-    background: #132128;
+    border-color: var(--hairline-accent);
+    background: var(--surface-elevated);
   }
   .stage-tile-thumb {
-    background: #070d10;
+    background: #050a0e;
     overflow: hidden;
-    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    border-bottom: 1px solid var(--hairline);
   }
   .stage-tile-thumb :global(img) {
     display: block;
@@ -617,13 +647,13 @@ const generationCards = [
   }
   .stage-tile.is-contain .stage-tile-thumb {
     padding: 0.25rem;
-    background: #0b1419;
+    background: #070e13;
   }
   .stage-tile.is-contain .stage-tile-thumb :global(img) {
     object-fit: contain;
   }
   .stage-tile-copy {
-    padding: 0.55rem 0.75rem 0.6rem;
+    padding: 0.58rem 0.78rem 0.64rem;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -631,20 +661,21 @@ const generationCards = [
     min-width: 0;
   }
   .stage-tile-badge {
-    font-size: 0.65rem;
-    font-weight: 750;
+    font-family: var(--font-mono-tech);
+    font-size: 0.64rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.07em;
     color: var(--primary);
   }
   .stage-tile h3 {
     font-size: 0.85rem;
-    line-height: 1.3;
-    margin: 0.16rem 0 0;
+    line-height: 1.32;
+    margin: 0.18rem 0 0;
     color: var(--text-color);
   }
 
-  /* ZONE 3: OPEN 3x2 SUBSYSTEM DIRECTORY */
+  /* ZONE 4: OPEN 3x2 SUBSYSTEM DIRECTORY */
   .directory-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -653,79 +684,91 @@ const generationCards = [
   .directory-card {
     display: flex;
     flex-direction: column;
-    padding: 1.1rem 1.2rem;
-    border-radius: 0.65rem;
-    background: var(--card-bg);
-    border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
-    border-top: 3px solid color-mix(in srgb, var(--primary) 70%, transparent);
+    padding: 1.15rem 1.2rem;
+    border-radius: var(--radius-card);
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline);
+    transition: border-color 150ms ease;
     min-width: 0;
+  }
+  .directory-card:hover {
+    border-color: var(--hairline-accent);
   }
   .directory-card-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.5rem;
   }
   .directory-num {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.74rem;
-    font-weight: 750;
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    font-weight: 600;
     color: var(--primary);
-    padding: 0.1rem 0.42rem;
-    border-radius: 0.28rem;
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    padding: 0.12rem 0.42rem;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--primary) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
   }
-  .directory-count { font-size: 0.72rem; color: var(--text-color-muted); }
+  .directory-count {
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    color: var(--text-color-muted);
+  }
   .directory-card h3 a { color: var(--text-color); }
   .directory-card h3 a:hover { color: var(--primary); }
-  .directory-card p { margin: 0.42rem 0 0.85rem; font-size: 0.87rem; line-height: 1.56; color: color-mix(in srgb, var(--text-color) 84%, transparent); flex-grow: 1; }
+  .directory-card p {
+    margin: 0.45rem 0 0.9rem;
+    font-size: 0.865rem;
+    line-height: 1.56;
+    color: color-mix(in srgb, var(--text-color) 82%, transparent);
+    flex-grow: 1;
+  }
   .directory-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3rem 0.5rem;
-    padding-top: 0.65rem;
-    border-top: 1px solid rgb(255 255 255 / 0.08);
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--hairline);
     font-size: 0.82rem;
   }
-  .directory-primary { font-weight: 700; white-space: nowrap; }
+  .directory-primary { font-weight: 600; white-space: nowrap; }
   .directory-dot { color: var(--text-color-muted); }
   .directory-secondary { color: var(--text-color-muted); font-size: 0.8rem; white-space: nowrap; }
   .directory-secondary:hover { color: var(--primary); }
 
-  /* ZONE 4: 2x2 ILLUSTRATED BUILD JOURNAL GRID */
-  .home-journal {
-    padding: clamp(1.2rem, 2.4vw, 1.7rem);
-    border-radius: var(--radius-large);
-    background: var(--card-bg);
-    border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
-  }
+  /* ZONE 5: OPEN 2x2 ILLUSTRATED BUILD JOURNAL GRID */
   .logbook-grid {
     list-style: none;
     padding: 0;
     margin: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
+    gap: 0.9rem;
   }
   .logbook-card {
     display: grid;
     grid-template-columns: 8.75rem minmax(0, 1fr);
-    gap: 0.9rem;
+    gap: 0.95rem;
     align-items: center;
-    padding: 0.85rem 0.95rem;
-    border-radius: 0.6rem;
-    background: rgb(0 0 0 / 0.2);
-    border: 1px solid rgb(255 255 255 / 0.08);
+    padding: 0.9rem 1rem;
+    border-radius: var(--radius-card);
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline);
+    transition: border-color 150ms ease;
     min-width: 0;
+  }
+  .logbook-card:hover {
+    border-color: var(--hairline-accent);
   }
   .logbook-thumb img {
     display: block;
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 0.42rem;
-    border: 1px solid rgb(255 255 255 / 0.09);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--hairline);
   }
   .logbook-body { min-width: 0; }
   .logbook-meta {
@@ -733,28 +776,29 @@ const generationCards = [
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.73rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.69rem;
     color: var(--text-color-muted);
   }
-  .logbook-meta time { font-weight: 750; color: var(--primary); }
+  .logbook-meta time { font-weight: 600; color: var(--primary); }
   .logbook-body h3 {
-    margin: 0.22rem 0 0.28rem;
-    font-size: 0.96rem;
-    line-height: 1.32;
+    margin: 0.25rem 0 0.3rem;
+    font-size: 0.95rem;
+    line-height: 1.34;
   }
   .logbook-body h3 a { color: var(--text-color); }
   .logbook-body h3 a:hover { color: var(--primary); }
   .logbook-body p {
     font-size: 0.84rem;
-    line-height: 1.48;
-    color: color-mix(in srgb, var(--text-color) 82%, transparent);
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--text-color) 80%, transparent);
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  /* ZONE 2: THREE ROBOT GENERATIONS (V1 · V2 · V3) */
+  /* ZONE 2: OPEN THREE ROBOT GENERATIONS (V1 · V2 · V3) */
   .generations-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -763,23 +807,23 @@ const generationCards = [
   .gen-card {
     display: flex;
     flex-direction: column;
-    border-radius: 0.7rem;
+    border-radius: var(--radius-card);
     overflow: hidden;
-    background: var(--card-bg);
-    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline);
+    transition: border-color 150ms ease;
     min-width: 0;
   }
-  .gen-card.is-v2 {
-    border-color: color-mix(in srgb, var(--primary) 48%, transparent);
-    box-shadow: 0 12px 28px -20px color-mix(in srgb, var(--primary) 50%, transparent);
+  .gen-card:hover {
+    border-color: var(--hairline-accent);
   }
-  .gen-card.is-v3 {
-    border-color: rgb(245 158 11 / 0.38);
+  .gen-card.is-v2 {
+    border-color: var(--hairline-accent);
   }
   .gen-thumb {
     display: block;
-    background: #0a1218;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    background: #060c11;
+    border-bottom: 1px solid var(--hairline);
     overflow: hidden;
   }
   .gen-thumb img {
@@ -791,7 +835,7 @@ const generationCards = [
   }
   .gen-card:hover .gen-thumb img { transform: scale(1.02); }
   .gen-body {
-    padding: 0.95rem 1.15rem 1.05rem;
+    padding: 1rem 1.15rem 1.05rem;
     display: flex;
     flex-direction: column;
     flex-grow: 1;
@@ -799,62 +843,80 @@ const generationCards = [
   }
   .gen-badge {
     align-self: flex-start;
-    font-size: 0.66rem;
-    font-weight: 750;
+    font-family: var(--font-mono-tech);
+    font-size: 0.64rem;
+    font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    padding: 0.15rem 0.5rem;
-    border-radius: 999px;
-    margin-bottom: 0.45rem;
-    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    padding: 0.16rem 0.45rem;
+    border-radius: 3px;
+    margin-bottom: 0.5rem;
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
     color: var(--primary);
-    border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
   }
   .gen-badge.is-v1 {
-    background: rgb(148 163 184 / 0.14);
+    background: rgb(148 163 184 / 0.1);
     color: #cbd5e1;
-    border-color: rgb(148 163 184 / 0.32);
+    border-color: rgb(148 163 184 / 0.24);
   }
   .gen-badge.is-v3 {
-    background: rgb(245 158 11 / 0.15);
+    background: rgb(245 158 11 / 0.11);
     color: #fcd34d;
-    border-color: rgb(245 158 11 / 0.38);
+    border-color: rgb(245 158 11 / 0.28);
   }
   .gen-body h3 a { color: var(--text-color); }
   .gen-body h3 a:hover { color: var(--primary); }
   .gen-specs {
-    margin-top: 0.32rem;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.73rem;
-    font-weight: 650;
+    margin-top: 0.36rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.71rem;
+    font-weight: 500;
     color: var(--primary);
   }
   .gen-card.is-v3 .gen-specs { color: #fcd34d; }
   .gen-desc {
-    margin: 0.45rem 0 0.85rem;
+    margin: 0.5rem 0 0.9rem;
     font-size: 0.85rem;
-    line-height: 1.54;
-    color: color-mix(in srgb, var(--text-color) 84%, transparent);
+    line-height: 1.56;
+    color: color-mix(in srgb, var(--text-color) 82%, transparent);
     flex-grow: 1;
   }
 
-  /* ZONE 6: COMPACT ARCHIVE & REPO FOOTER BAR */
+  /* ZONE 6: CHAMFERED DOCUMENTATION LIBRARY FOOTER STRIP */
   .home-library-bar {
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.85rem 1.5rem;
-    padding: 1.05rem 1.35rem;
-    border-radius: var(--radius-large);
-    border: 1px dashed color-mix(in srgb, var(--primary) 32%, transparent);
-    background: color-mix(in srgb, var(--card-bg) 78%, rgb(0 0 0 / 0.22));
+    gap: 0.9rem 1.5rem;
+    padding: 1.15rem 1.4rem;
+    clip-path: var(--chamfer-outer);
+  }
+  .home-library-bar::before,
+  .home-library-bar::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+  }
+  .home-library-bar::before {
+    inset: 0;
+    z-index: -2;
+    background: var(--chamfer-border);
+  }
+  .home-library-bar::after {
+    inset: 1px;
+    z-index: -1;
+    clip-path: var(--chamfer-inner);
+    background: var(--surface-shell);
   }
   .library-bar-copy { min-width: 0; flex: 1 1 24rem; }
-  .library-bar-text { margin-top: 0.22rem; font-size: 0.88rem; color: var(--text-color-muted); }
+  .library-bar-text { margin-top: 0.25rem; font-size: 0.88rem; color: var(--text-color-muted); }
   .library-bar-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-  section[id], nav[id], div[id], footer[id] { scroll-margin-top: 6rem; }
+  section[id], nav[id], div[id], footer[id] { scroll-margin-top: 5.25rem; }
 
   @media (max-width: 980px) {
     .hero-main, .stage-grid, .logbook-grid, .generations-grid { grid-template-columns: 1fr; }
@@ -862,8 +924,8 @@ const generationCards = [
   }
 
   @media (max-width: 640px) {
-    .ainekio-home { gap: 1.25rem; }
-    .hero-specs, .directory-grid { grid-template-columns: 1fr; }
+    .ainekio-home { gap: 1.5rem; }
+    .directory-grid { grid-template-columns: 1fr; }
     .stage-tile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
     .logbook-card { grid-template-columns: 1fr; gap: 0.55rem; }
     .logbook-thumb img { aspect-ratio: 16 / 9; max-height: 10.5rem; }

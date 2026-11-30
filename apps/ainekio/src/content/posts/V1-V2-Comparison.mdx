@@ -2,7 +2,7 @@
 title: "8-Servo ESP32-S3 vs. 12-Servo ESP32-P4 Quadruped Robot Comparison (V1 vs. V2)"
 published: 2026-09-24
 updated: 2026-11-28
-description: "Side-by-side technical comparison of both active Ainekio quadrupeds—the 8-servo Ainekio V1 (ESP32-S3 floor build + unified ESP32-P4 stationary-servo clock-spring reaper CAD & live simulator RL) and the 650 g 12-servo ESP32-P4 V2 Kanzagroth (Study A legs & MicroDuck v20)—plus how both inform the DS3225 PRO HV rotating-ankle Ainekio V3."
+description: "Side-by-side technical comparison of Ainekio V1 (8-servo ESP32-S3 floor build & Frame8 ESP32-P4 upgrade) and Ainekio V2 Kanzagroth (650 g 12-servo ESP32-P4 closed-loop quadruped)."
 image: "/posts/2026-09-24-progress/v1-physical.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
@@ -22,74 +22,69 @@ reading:
   related: ["ainekio-v1", "ainekio-v2", "ainekio-v3-preview", "gait-development", "v1-original-posts"]
 ---
 
-Ainekio ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) runs across **two active, functioning physical quadruped generations**—with all three generations (V1, V2, and V3) now also running unified `ESP32-P4` firmware and trained RL policies live in **[`simulator.ainek.io`](https://simulator.ainek.io/)** ([Milestone #21](/posts/2026-11-23-unified-p4-firmware-v1-v3-simulator-multiplayer-and-auto-calibration/)):
-
-- **[Ainekio V1](/posts/ainekio-v1/)** (Active 8-Servo Robot) runs a functioning eight-servo `ESP32-S3` spider-stance floor body with onboard `OV3660` vision, I2S room audio, a `0.96"` `SSD1306` OLED (**`59` V2-derived procedural faces / `303` frames**), 38 `.amot` motions, and **[Ainekio OS](/posts/ainekio-os/)** ([`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)) over `protocol-v1`—and advances in **`Scene 'v1'`** (`174.8 × 155.5 × 84.1 mm`, **stationary upper-arm knee servos driving `4.5 g` reaper blades**, a single wire-moving hip pivot protected on all four legs by enclosed 4-wire clock-springs, unified `ESP32-P4` firmware with direct 8-ch ADC, and trained **`v1-microduck-p4`** + **`neural_pose_v1`** live in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v1)).
-- **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** *(evolved from original V2 "Berkowitz")* is the active `650 g` twelve-servo build around the **`Waveshare ESP32-P4-WIFI6`**, combining the **Crimson Scout** multi-plate shell (`237.6 × 141.5 × 125.9 mm`), raised `1.9"` **59-expression** color LCD, beefed-up **Study A (`28/16/31/37/55 mm`, `+65%` knee reduction)** four-bar legs with cogged `Part_022` boots, 4th-wire potentiometer feedback (`CD74HC4067`), `208 Hz` IMU, open **`microWakeWord` + WebRTC VAD** audio, an **`8–10 s` `I²t` winding thermal fuse**, Automated Servo Calibration, and a commercial-clean **3-system neural motion stack (`50 Hz` on-chip `MicroDuck v20` + `50 Hz` `NeuralPose v8` across `939` clean Freestyle rows + `50 Hz` `NeuralPosePresence`)**.
-- **[Ainekio V3](/posts/ainekio-v3-preview/)** (In Development · Live in Simulator) scales up into a reconciled industrial armored **`DS3225 PRO` HV coreless** CAD & firmware platform (**`406.4 × 236.5 × 385.6 mm`** neutral envelope, `~2.97 kg` est., physical print pending) with **`Option A-1` (`54 / 22 / 46 / 56 / 135 mm`)** legs + an **experimental 1:1 double-parallelogram rotating crawler ankle** (`±27.5°` with dual PETG bow-spring dampers, `<= 0.27°` level error), panoramic **`face_cyclops.c`** on the recessed `2.8"` `MSP2807` vault TFT, trained **`v3-microduck-p4`** (`0.31 m/s`) + **`neural_pose_v3`** live in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v3), and an **onboard `Radxa Dragon Q6A` Linux SBC + `ESP32-P4-WIFI6`** inside the hull.
+Ainekio ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)) spans two active physical quadruped generations—the eight-servo **[Ainekio V1](/posts/ainekio-v1/)** and the `650 g` twelve-servo **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)**—both sharing the same **[Ainekio OS](/posts/ainekio-os/)** brain and live simulator at **[`simulator.ainek.io`](https://simulator.ainek.io/)**. For the heavy-duty `~3 kg` `DS3225 PRO` HV third generation with an onboard Linux SBC, see **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)**.
 
 <div className="grid grid-cols-2 gap-3">
   <figure>
     <img src="/posts/2026-09-24-progress/v1-physical.webp" alt="Physical V1 with an open black chassis, eight servos, red feet and exposed wiring." width="700" height="933" loading="lazy" className="w-full aspect-square object-contain" />
-    <figcaption><strong>V1 · Eight-Servo S3 Prototype (+ Unified P4 &amp; <code>Scene 'v1'</code> CAD).</strong> Summer 2026 2-DOF floor build with <code>0.96"</code> OLED (<code>59</code> derived faces) &amp; <code>OV3660</code>; modernized to <code>174.8 × 155.5 × 84.1 mm</code> vertical-knee + clock-spring <code>ESP32-P4</code> direct-ADC architecture.</figcaption>
+    <figcaption><strong>V1 · Eight-Servo Prototype.</strong> Summer 2026 <code>ESP32-S3</code> 2-DOF floor build with <code>0.96"</code> OLED and <code>OV3660</code> camera; modernized in <code>Frame8</code> CAD for unified <code>ESP32-P4</code> control.</figcaption>
   </figure>
   <figure>
     <img src="/gallery/20261021_081343-1600.webp" alt="Side profile of physical Ainekio V2 on the workbench showing its red carapace, 35/20/28/38/55 mm closed-chain four-bar linkages, curved rocking soles, and 4th-wire servo harness." width="1588" height="1191" loading="lazy" className="w-full aspect-square object-contain" />
-    <figcaption><strong>V2 · Twelve-Servo P4 Prototype.</strong> Custom <code>650 g</code> enclosed shell, <code>1.9"</code> <code>ST7789</code> LCD (59 faces), chin-mounted <code>OV5647</code> camera, and 4th-wire feedback linkages.</figcaption>
+    <figcaption><strong>V2 · Twelve-Servo Kanzagroth.</strong> <code>650 g</code> enclosed shell, <code>1.9"</code> color LCD, chin-mounted <code>OV5647</code> camera, and 4th-wire feedback linkages.</figcaption>
   </figure>
 </div>
 
-## Mechanical & motion architecture (V1 vs. V2)
+## Mechanical & motion architecture
 
 <figure className="my-6">
   <img src="/posts/comparison/v1-vs-v2-cad-kinematic-comparison.webp" alt="Matched 1:1 isometric Blender CAD comparison between 8-DOF Ainekio V1 (vertical-knee R2V10 arms and coaxial 4-wire clock-springs) and 12-DOF Ainekio V2 (shoulder roll + closed-chain four-bar linkages)." width="1600" height="880" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Matched 1:1 isometric CAD scale comparison: 8-DOF spider-stance <strong>Ainekio V1</strong> (left, <code>174.8 × 155.5 × 84.1 mm</code>) versus 12-DOF four-bar <strong>Ainekio V2</strong> (right, <code>245.9 × 182.8 × 109.1 mm</code>).</figcaption>
+  <figcaption>Matched 1:1 isometric CAD scale comparison: 8-DOF spider-stance <strong>Ainekio V1</strong> (left, <code>174.8 × 155.5 × 84.1 mm</code>) vs. 12-DOF four-bar <strong>Ainekio V2</strong> (right, <code>245.9 × 182.8 × 109.1 mm</code>).</figcaption>
 </figure>
 
-| Feature | V1 · Active 8-Servo Quadruped & `Scene 'v1'` Upgrade | V2 · Active 12-Servo Closed-Loop Body |
+| Feature | V1 (8-Servo + `Frame8` Upgrade) | V2 "Kanzagroth" (12-Servo) |
 | --- | --- | --- |
-| **Actuators** | 8× `MG90S` (2 per leg; open-loop PWM on S3 physical build; vertically mounted knees + 8× 4th-wire `J0–J7` via coaxial under-arm clock-springs in Nov 20 `Scene 'v1'` CAD) | 12× Miuzei `MG90S` (3 per leg) modified with 4th-wire potentiometer wiper feedback |
-| **Leg mechanism & bearings** | Planar hip sweep (`4× 683ZZ` counter-bearings) + stationary knee servos inside `R2V10` arms (`4.5 g` swinging reaper blades) and enclosed 4-wire hip clock-springs on all four legs | Shoulder roll (`±h`) + beefed-up **Kanzagroth Study A** four-bar linkage (`28 mm` carrier, `16 mm` crank, `37 mm` pickup, `31 mm` rod, `55 mm` shin, `2.31:1` knee reduction) + cogged `Part_022` boots *(evolved from Berkowitz `35/20/28/38/55 mm`)* |
-| **Assembled mass & envelope** | Micro 8-servo quadruped (`174` active meshes, `174.8 × 155.5 × 84.1 mm` neutral CAD envelope in `Scene 'v1'`) | `650 g` complete; **`237.6 × 141.5 × 125.9 mm`** Crimson Scout CAD on **Kanzagroth** (`245.85 × 182.79 × 109.06 mm` on original Berkowitz build) |
-| **Foot workspace** | Coupled horizontal hip arc + vertical knee fold per leg | 3D Cartesian workspace per leg with 8-pass Gauss-Newton boundary projection and adjustable stance width |
-| **Position verification & jam safety** | None on Summer 2026 S3 floor build · Unified `ESP32-P4` (`sdkconfig.v1-8servo`): **8 direct ADC channels (no analog mux)** (`ADC1 CH4..7` / `GPIO20..23` + `ADC2 CH0..3` / `GPIO49..52`) coiled inside under-arm clock-springs | `CD74HC4067` multiplexer **`C4–C15`** → `ESP32-P4` **`GPIO49` (`ADC2_CH0`)** (`S0–S3` on `GPIO27–30`); `2 mm` `Stand` settle + **[`8–10 s` per-joint `I²t` thermal fuse](/posts/jam-protection-and-thermal-safety/)** |
-| **Inertial sensing** | None on Summer 2026 S3 floor build (`GY-LSM6DS3` on `I2C0` in `Scene 'v1'` / `body_v1.c`) | Onboard `LSM6DS3` 6-axis IMU (`208 Hz`), stationary gyro bias calibration, local attitude self-leveling, and tip/shake events |
-| **Motion repertoire** | 38 fixed `.amot` keyframe assets + `motion_plan_v1` (S3) · **`v1-microduck-p4`** (`53,696 B` `int8`, `0.144 m/s`, `±1.21 rad/s`) & **`neural_pose_v1`** (`8/8` postures) on unified P4 / [`simulator.ainek.io`](https://simulator.ainek.io/#model=v1) | **On-chip `50 Hz` `MicroDuck v20`** (`microduck-v20-studya-p4`, `107.8 KB` L2-cached RL gait, `2.61×` E2E speed), **`50 Hz` `NeuralPose v8`** (`neural-pose-v8-calibrated` + **`939`-row** clean Freestyle library), **`50 Hz` `NeuralPosePresence`**, continuous analytic gaits (`Walk`, `Run`, `Crawl`, `Crab`), and `8–10 s` `I²t` jam protection |
+| **Actuators** | 8× `MG90S` (2/leg): open-loop on S3 build; vertical knees + 4th-wire taps via under-arm clock-springs in `Frame8` CAD | 12× Miuzei `MG90S` (3/leg) modified with 4th-wire potentiometer wiper feedback |
+| **Leg mechanism** | Planar hip yaw (`4× 683ZZ` counter-bearings) + stationary knee servo inside `R2V10` arm driving a `4.5 g` spiked lower leg | Shoulder roll + **Study A** four-bar linkage (`28/16/31/37/55 mm`, `2.31:1` knee reduction) and cogged boots |
+| **Mass & envelope** | Micro 8-servo body (`174.8 × 155.5 × 84.1 mm` neutral CAD) | `650 g` complete; `237.6 × 141.5 × 125.9 mm` Crimson Scout CAD |
+| **Foot workspace** | Coupled horizontal hip arc + vertical knee lift | 3D Cartesian workspace per leg with Gauss-Newton boundary projection and adjustable stance width |
+| **Position sense & jam safety** | None on S3 floor build; 8 direct ADC channels (no analog mux) on unified `ESP32-P4` upgrade | `CD74HC4067` 16-ch analog mux (`12` servo pots), `2 mm` `Stand` settle, and [`8–10 s` `I²t` thermal fuse](/posts/jam-protection-and-thermal-safety/) |
+| **Inertial sensing** | None on S3 floor build (`GY-LSM6DS3` in `Frame8` CAD) | Onboard `LSM6DS3` 6-axis IMU (`208 Hz`), stationary gyro bias calibration, self-leveling, and tip/shake detection |
+| **Motion repertoire** | 38 `.amot` keyframes + `motion_plan_v1` (S3); `v1-microduck-p4` (`0.144 m/s`) & `neural_pose_v1` on unified P4 / simulator | On-chip `50 Hz` `MicroDuck v20` (`107.8 KB` L2-cached RL gait), `50 Hz` `NeuralPose v8` (`939` Freestyle poses), `NeuralPosePresence`, and analytic gaits (`Walk`, `Run`, `Crawl`, `Crab`) |
 
 ## Controller, compute, and peripherals
 
-| Subsystem | V1 (Summer 2026 `ESP32-S3` · `Scene 'v1'` CAD) | V2 "Kanzagroth" (`ESP32-P4` + `C6`) |
+| Subsystem | V1 (`ESP32-S3` · `Frame8` P4 CAD) | V2 "Kanzagroth" (`ESP32-P4` + `C6`) |
 | --- | --- | --- |
-| **Controller board** | Physical: Freenove `ESP32-S3-WROOM CAM` (`N16R8`) · `Scene 'v1'` CAD: `Waveshare ESP32-P4-WIFI6` | `Waveshare ESP32-P4-WIFI6` (Rev 1.3) |
-| **Main CPU & cache** | Dual-core Xtensa LX7 @ `160 MHz` (S3 build) / Dual-core RISC-V @ `360 MHz` (`Scene 'v1'` CAD) | Dual-core RISC-V @ `360 MHz` (`128 KB` L2 cache running Core 1 `50 Hz` `int8` `MicroDuck v20`) |
-| **Flash / PSRAM** | `16 MiB` Flash / `8 MiB` Octal PSRAM (`GPIO33–37` reserved on S3) | `32 MB` NOR Flash / `32 MB` PSRAM |
-| **Wireless** | Integrated 2.4 GHz Wi-Fi (S3) / `ESP32-C6` Wi-Fi 6 (`Scene 'v1'` CAD) | Dedicated onboard `ESP32-C6` Wi-Fi 6 / Bluetooth coprocessor over SDIO |
-| **Servo PWM generation** | 8× direct `MCPWM` GPIO outputs on S3 build (`PCA9685` on `I2C1+OE` in `Scene 'v1'` CAD) | `PCA9685` 16-channel 12-bit I2C PWM driver with staggered phase offsets & selective jam cutoff |
-| **Face display** | `0.96"` `SSD1306` monochrome I2C OLED (`128 × 64`, **`59` V2-derived 1-bit expressions / `303` frames (`faces-v1.json`)** via `derive_v1_oled.py` `2.5×` isotropic crop + `talk` overlay) | `1.9"` `ST7789` color IPS SPI LCD (`320 × 170`, **59 animated expressions**) |
-| **Camera** | Physical: `OV3660` DVP camera (`XGA` `1024×768` stills, `1/60 s`) · `Scene 'v1'` CAD: `Arducam B0066` MIPI-CSI | Chin-mounted `OV5647` MIPI-CSI camera below the LCD (`180°` inverted mount, `10,000 µs` motion-safe exposure ceiling, microSD clip recording) |
-| **Audio & wake word** | Physical: `INMP441` mic + `MAX98357A` I2S amp + **`vadnet1_medium`** VAD (`20×30 mm` speaker + cradle in `Scene 'v1'` CAD) | Onboard `ES8311` codec + `NS4150B` amp, `20 × 30 mm` speaker, open **`microWakeWord` (`int8` TFLite Micro) + WebRTC VAD**, `15 s` window, self-speech suppression |
-| **Host gateway & mind** | Desktop running `Master/gateway` + **[Ainekio OS](/posts/ainekio-os/)** | Desktop or **Radxa Dragon Q6A** running Body Control / Cockpit HUD + **[Ainekio OS](/posts/ainekio-os/)** (`Greg-Aster/ainekio-os`) |
+| **Controller board** | Freenove `ESP32-S3-WROOM CAM` (`N16R8`) · `Frame8` CAD: `Waveshare ESP32-P4-WIFI6` | `Waveshare ESP32-P4-WIFI6` (Rev 1.3) |
+| **CPU & memory** | Dual Xtensa LX7 @ `160 MHz`, `16 MiB` Flash / `8 MiB` PSRAM (S3) · Dual RISC-V @ `360 MHz` (`Frame8` CAD) | Dual RISC-V @ `360 MHz` (`128 KB` L2 cache), `32 MB` Flash / `32 MB` PSRAM |
+| **Wireless** | Integrated 2.4 GHz Wi-Fi (S3) · `ESP32-C6` Wi-Fi 6 (`Frame8` CAD) | Dedicated `ESP32-C6` Wi-Fi 6 / Bluetooth coprocessor over SDIO |
+| **Servo PWM** | 8× direct `MCPWM` pins (S3) · `PCA9685` (`Frame8` CAD) | `PCA9685` 16-ch 12-bit I2C PWM driver with staggered phase offsets and per-channel jam cutoff |
+| **Face display** | `0.96"` `SSD1306` monochrome OLED (`128 × 64`, `59` 1-bit expressions / `303` frames + speech mouth) | `1.9"` `ST7789` color IPS LCD (`320 × 170`, `59` animated expressions) |
+| **Camera** | `OV3660` DVP (`1024 × 768` JPEG, `1/60 s`) · `Arducam B0066` MIPI-CSI (`Frame8` CAD) | Chin-mounted `OV5647` MIPI-CSI (`180°` mount, `10 ms` exposure cap, microSD clips) |
+| **Audio & wake word** | `INMP441` mic + `MAX98357A` I2S amp + `vadnet1_medium` VAD (`8 Ω 2 W` speaker) | Onboard `ES8311` codec + `NS4150B` amp, `20 × 30 mm` speaker, open `microWakeWord` + WebRTC VAD, self-speech suppression |
+| **Host gateway & mind** | Desktop running `Master/gateway` + [Ainekio OS](/posts/ainekio-os/) | Desktop or **Radxa Dragon Q6A** running Body Control / Cockpit + [Ainekio OS](/posts/ainekio-os/) |
 
 ## Power, battery, and charging
 
-Both generations isolate high-current `5 V` motor power from logic power while sharing a common ground reference:
+Both generations isolate high-current `5 V` motor power from logic power while sharing a common ground:
 
 | Power Component | V1 Configuration | V2 Wireless Keeper Bridge |
 | --- | --- | --- |
-| **Battery pack** | Sea Jump `2S` (`7.4 V` nominal), `1000 mAh` `10C` **Li-ion** (`2× 14500`, `SM-3P`; dual flank packs in `Scene 'v1'` CAD) | `2S` (`8.4 V` max) **Li-ion** pack (`73.6 × 46 × 22 mm` envelope) seated beneath the battery-mounted **Wireless Keeper Bridge** |
-| **Voltage regulation** | Physical S3 build: dual `MINI560 PRO` `5 V / 5 A` bucks (`1000 µF` servo cap + logic rail) · `Scene 'v1'` CAD: `Mini560` `5 V / 5 A` buck feeding `PCA9685` | `Mini560` `5 V / 5 A` step-down converter feeding the `PCA9685` servo rail |
-| **Charging & retention** | `HiLetgo` `2S` USB-C boost charger + master rocker switch (`KCD1` physical / `19×12 mm` in `Scene 'v1'`) + `GPIO3` telemetry-only ADC divider | Integrated `HiLetgo` `2S` USB-C boost charger + snap-in `ESP32-P4`, `PCA9685`, `HiLetgo`, and `LSM6DS3` PCB clips (retiring earlier Anker and SHARGE power banks) |
+| **Battery pack** | Sea Jump `2S` (`7.4 V` nom) `1000 mAh` `10C` Li-ion (`2× 14500`, `SM-3P`; dual flank packs in `Frame8` CAD) | `2S` (`8.4 V` max) Li-ion pack (`73.6 × 46 × 22 mm`) seated under the battery-mounted Wireless Keeper Bridge |
+| **Voltage regulation** | Dual `MINI560 PRO` `5 V / 5 A` bucks (`1000 µF` servo cap + logic rail) on S3; `Mini560` feeding `PCA9685` in `Frame8` CAD | `Mini560` `5 V / 5 A` buck converter feeding the `PCA9685` servo rail |
+| **Charging & retention** | `HiLetgo` `2S` USB-C boost charger + master rocker switch + `GPIO3` voltage divider | Integrated `HiLetgo` `2S` USB-C charger + snap-in clips for `ESP32-P4`, `PCA9685`, `HiLetgo`, and `LSM6DS3` |
 
 ## Commanded joint range comparison
 
-Because V1 uses logical `0–180°` direct servo targets and V2 uses signed Blender geometric angles (`h`, `alpha`, `theta`) mapped through coupled four-bar linkages, their raw angle spans represent different physical coordinates:
+V1 uses logical `0–180°` servo targets while V2 uses signed Blender geometric angles (`h`, `alpha`, `theta`) mapped through coupled four-bar linkages, so their raw spans represent different physical coordinates:
 
 | Metric | V1 (8 Logical Channels) | V2 (12 Coupled Linkage Channels) |
 | --- | --- | --- |
 | **Angle convention** | Logical `0–180°` around `90°` (`1500 µs`) neutral | Signed geometric offsets (`h`, `alpha`, `theta`) from CAD neutral, mapped via per-joint calibration |
-| **Full gesture/gait envelope** | `0–180°` across all 38 stored `.amot` assets | Shoulder `h`: `-96.99° to +17.57°`; Carrier `alpha`: `-79.02° to +135.37°`; Crank `theta`: `-128.11° to +101.29°` |
-| **Forward walk excursion** | `45–90°` channel excursions (`920 ms` 6-group `.amot` cycle; `0.144 m/s` & `±1.21 rad/s` under `v1-microduck-p4` in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v1)) | Analytical: `Walk` **`61.95 mm`** sweep (`6–10 mm` lift), `Run` **`37–44 mm`**, `Crawl` **`32 mm`**; neural: up to **`+0.213 m/s`** under on-chip `50 Hz` `MicroDuck` |
-| **Lateral travel** | None (2-DOF planar legs) | Analytical `Crab`: **`50 mm`** fore/aft, **`40 mm`** lateral strafe (`160 mm` width, `-12 mm` Z); neural: **`±0.08 m/s`** strafe + dynamic roll leveling |
+| **Full motion envelope** | `0–180°` across all 38 stored `.amot` clips | Shoulder `h`: `-96.99° to +17.57°`; Carrier `alpha`: `-79.02° to +135.37°`; Crank `theta`: `-128.11° to +101.29°` |
+| **Forward walk excursion** | `45–90°` excursions (`920 ms` `.amot` cycle; `0.144 m/s` under `v1-microduck-p4` in simulator) | Analytic: `Walk` `61.95 mm` sweep (`6–10 mm` lift), `Run` `37–44 mm`, `Crawl` `32 mm`; neural: up to `+0.213 m/s` under `50 Hz` `MicroDuck` |
+| **Lateral travel** | None (2-DOF planar legs) | Analytic `Crab`: `50 mm` fore/aft, `40 mm` strafe (`160 mm` width); neural: `±0.08 m/s` strafe + dynamic roll leveling |
 
-- **Downloadable comparison data**: [Per-recording V1 & V2 motion ranges (CSV)](/posts/2026-09-24-progress/motion-ranges.csv) · [Range extraction script (`extract-motion-ranges.py`)](/posts/2026-09-24-progress/extract-motion-ranges.py).
-- **Generation hardware guides**: **[Ainekio V1 Systems Guide](/posts/ainekio-v1/)** · [V1 Body & Hardware](/posts/body-design-and-hardware/) · [V1 Controller Firmware](/posts/controller-firmware/) · **[Ainekio V2 Hardware & Wiring](/posts/ainekio-v2/)** · **[Ainekio V3 Preview (In Development)](/posts/ainekio-v3-preview/)** · [Milestone #21](/posts/2026-11-23-unified-p4-firmware-v1-v3-simulator-multiplayer-and-auto-calibration/) · [Milestone #20](/posts/2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim/).
+- **Downloadable data:** [Per-recording V1 & V2 motion ranges (CSV)](/posts/2026-09-24-progress/motion-ranges.csv) · [Range extraction script (`extract-motion-ranges.py`)](/posts/2026-09-24-progress/extract-motion-ranges.py)
+- **Next reads:** [Ainekio V1 Systems Guide](/posts/ainekio-v1/) · [V1 Body & Hardware](/posts/body-design-and-hardware/) · [Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/) · [Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)

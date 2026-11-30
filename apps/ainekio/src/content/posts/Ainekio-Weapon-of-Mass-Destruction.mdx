@@ -2,7 +2,7 @@
 title: "Ainekio: An Autonomous Mind Disguised as a Desk Toy"
 published: 2026-11-17T09:30:00-08:00
 updated: 2026-11-28
-description: "What Ainekio actually is beneath the 3D-printed shell: V1 Ainekio, V2 Kanzagroth (evolved from Berkowitz) & V3 Killdozer, local-first Ainekio OS imprinting, nightly sleep drift, the Lifeline Protocol, and why user-owned embodied AI matters."
+description: "What Ainekio actually is beneath the 3D-printed shell: one local-first Ainekio OS mind across V1, V2 Kanzagroth, and V3 Killdozer, Day-1 imprinting, nightly sleep drift, the Lifeline Protocol, and why user-owned embodied AI matters."
 image: "/posts/ainekio-v3/v3-killdozer-dystopia.webp"
 avatarImage: "/assets/avatar/assembly-september-20.webp"
 authorName: "Greg the Mechanic"
@@ -29,13 +29,13 @@ You might look at Ainekio and think it is just a small desk robot and something 
 
 Its exterior is cute, compact, and affordable enough that almost anyone can build or own one. Under the Ainekio umbrella, the hardware comes in three flavors:
 
-- **[V1 Ainekio](/posts/ainekio-v1/)** — the active eight-servo quadruped (`ESP32-S3` floor build with `59` OLED faces and `38` motions, plus a modernized `ESP32-P4` revision with stationary upper-arm knee servos, `4.5 g` reaper blades, and enclosed 4-wire hip clock-springs).
-- **[V2 Kanzagroth](/posts/ainekio-v2/)** *(evolved from original V2 Berkowitz)* — the active `650 g` twelve-servo `ESP32-P4` floor flagship in its Crimson Scout shell with beefed-up Study A four-bar legs, cogged boots, closed-loop 4th-wire joint feedback, `50 Hz` `MicroDuck v20` neural walking, and `NeuralPose v8` carpet posture control.
-- **[V3 Killdozer](/posts/ainekio-v3-preview/)** — the `406.4 × 236.5 × 385.6 mm` heavy armored `DS3225 PRO` HV quadruped with `Option A-1` legs, experimental 1:1 rotating self-leveling crawler ankles, panoramic Cyclops optic, and an onboard Linux SBC chassis currently under development and already drivable live in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v3).
+- **[V1 Ainekio](/posts/ainekio-v1/)** — the compact eight-servo quadruped with a monochrome OLED face and enclosed hip clock-spring leg architecture.
+- **[V2 "Kanzagroth"](/posts/ainekio-v2/)** — the `650 g` twelve-servo `ESP32-P4` floor flagship with closed-loop four-bar legs, 4th-wire joint feedback, and on-chip neural walking.
+- **[V3 "Killdozer"](/posts/ainekio-v3-preview/)** — the heavy-duty `~3 kg` `DS3225 PRO` HV crawler with self-leveling ankles, a panoramic Cyclops display, and an onboard Linux SBC, currently in development and drivable live in [`simulator.ainek.io`](https://simulator.ainek.io/#model=v3).
 
 <figure className="my-6">
-  <img src="/posts/wmd/three-flavors-trio-studio.webp" alt="Studio CAD trio showing one persistent Ainekio OS mind across three interchangeable quadruped bodies: V1 Ainekio (8-servo clock-spring spider), V2 (650 g 12-servo four-bar, shown in its Berkowitz baseline prior to Kanzagroth), and V3 Killdozer (armored Option A-1 DS3225 PRO HV crawler)." width="1600" height="760" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>One persistent local mind across three interchangeable bodies: <strong>V1 Ainekio</strong> (8-servo clock-spring spider), <strong>V2</strong> (<code>650 g</code> 12-servo four-bar, evolved from Berkowitz into <strong>Kanzagroth</strong>), and <strong>V3 Killdozer</strong> (armored <code>Option A-1</code> <code>DS3225 PRO</code> HV + self-leveling ankles &amp; Linux SBC).</figcaption>
+  <img src="/posts/wmd/three-flavors-trio-studio.webp" alt="Studio CAD trio showing one persistent Ainekio OS mind across three interchangeable quadruped bodies: V1 Ainekio (8-servo clock-spring spider), V2 (650 g 12-servo four-bar, shown in its Berkowitz baseline prior to Kanzagroth), and V3 Killdozer (heavy-duty Option A-1 DS3225 PRO HV crawler)." width="1600" height="760" loading="lazy" className="w-full rounded-xl" />
+  <figcaption>One persistent local mind across three interchangeable bodies: <strong>V1 Ainekio</strong>, <strong>V2 "Kanzagroth"</strong>, and <strong>V3 "Killdozer"</strong>.</figcaption>
 </figure>
 
 Across the lineup, the robot moves in an eerie, un-robotic way. That physical character comes directly from how its walking and posture systems operate and from the unusual design philosophy behind the project: reinforcement learning, independence, and continuous growth.
@@ -44,7 +44,7 @@ Across the lineup, the robot moves in an eerie, un-robotic way. That physical ch
 
 ## First Impressions
 
-Out of the box, you flip the power switch on, the robot broadcasts a Wi-Fi signal, you connect it to a home computer, and you install a local suite of tools—or even test-drive all three bodies (V1, V2, and V3) live inside **[`simulator.ainek.io`](https://simulator.ainek.io/)** (`500 Hz` MuJoCo WASM physics paired with compiled `ESP32-P4` C firmware and PeerJS multiplayer; [simulator guide](/posts/gateway-and-simulator/)) before printing a single part. When the robot boots up, most people are genuinely surprised by what this little machine can do. It delivers a kind of unfiltered, persistent presence that major commercial AI platforms generally do not ship.
+Out of the box, you flip the power switch on, the robot broadcasts a Wi-Fi signal, you connect it to a home computer, and you install a local suite of tools—or test-drive all three bodies live in **[`simulator.ainek.io`](https://simulator.ainek.io/)** ([simulator guide](/posts/gateway-and-simulator/)) before printing a single part. When the robot boots up, most people are genuinely surprised by what this little machine can do. It delivers a kind of unfiltered, persistent presence that major commercial AI platforms generally do not ship.
 
 Why? Because commercial AI is built around a completely different set of constraints: stateless cloud sessions, standardized safety guardrails, warehouse-scale data centers, and metered API tokens.
 
@@ -52,18 +52,18 @@ Ainekio takes the opposite architectural approach through the software bundled a
 
 <figure className="my-6">
   <img src="/posts/wmd/ainekio-os-imprinting-and-sleep.webp" alt="Four-stage diagram of Ainekio OS local-first imprinting, encrypted AES-256-GCM/VeraCrypt memory, 23-workflow cognition with 99.7% KV-cached tool loop, 02:00 AM 8-stage sleep drift, and swappable V1/V2 Kanzagroth/V3/simulator.ainek.io bodies." width="3200" height="1680" loading="lazy" className="w-full rounded-xl" />
-  <figcaption>Four stages of local-first continuity in <strong>Ainekio OS</strong>: Day-1 encrypted imprinting, daily local node-graph cognition (now consolidated into <strong>23 workflows</strong> with a <code>99.7%</code> KV-cached autonomous tool loop), nightly <code>02:00 AM</code> LoRA &amp; dream consolidation, and multi-year continuity across swappable bodies.</figcaption>
+  <figcaption>Four stages of local-first continuity in <strong>Ainekio OS</strong>: Day-1 encrypted imprinting, daily local node-graph cognition, nightly <code>02:00 AM</code> LoRA &amp; dream consolidation, and multi-year continuity across swappable bodies.</figcaption>
 </figure>
 
 ---
 
 ## Why the Body Does Not Move Like a Toy
 
-Most consumer robots execute canned animations: press a button, replay a fixed servo curve, freeze stiffly when the clip ends. Ainekio's commercial-clean motion stack is built more like a nervous system than an animation player:
+Most consumer robots execute canned animations: press a button, replay a fixed servo curve, freeze stiffly when the clip ends. Ainekio's motion stack is built more like a nervous system than an animation player ([3-system neural motion guide](/posts/three-system-neural-architecture/)):
 
-- **Learned locomotion & carpet-aware posture**: Its clean-room `MicroDuck` walking controller and `NeuralPose v8` posture network learned to balance, shift weight onto a three-leg tripod, and step cleanly out of re-locking carpet pile across millions of simulated physics steps before running on the robot (`107.8 KB` `int8` walking inside the onboard `ESP32-P4` cache and `50 Hz` Schmitt-trigger single-leg posture alignment).
-- **Physical proprioception & per-joint thermal protection**: Every joint measures its own shaft angle over a soldered 4th wire. When a foot hooks a power cord during a walk, firmware backs out with an autonomous `1.8 s` reverse unsnag; if a limb is genuinely pinned hard, an `8–10 s` per-joint `I²t` winding thermal fuse cuts power only to that locked servo so the other eleven legs keep the body standing without burning copper.
-- **Autonomic `50 Hz` presence**: Even between walks and explicit gestures, `NeuralPosePresence` keeps the body subtly alive—holding completely motor-silent whenever a human voice is speaking so gear noise never pollutes the microphone, nodding smoothly in the sagittal plane (`0.0°` lateral carpet scrub) as it talks back, glancing into unvisited sectors of the room out of spatial curiosity, and firing unscripted remarks when picked up or tipped on its side.
+- **Learned locomotion & carpet-aware posture**: Its `MicroDuck` walking policy and `NeuralPose` posture controller learned to balance, shift weight onto a three-leg tripod, and step cleanly out of carpet pile across millions of simulated physics steps before running on the robot.
+- **Physical proprioception & per-joint thermal protection**: Every joint measures its own shaft angle over a soldered 4th wire. When a foot hooks a cord during a walk, firmware backs out with an automatic reverse unsnag; if a limb is pinned hard, a per-joint thermal fuse cuts power only to that locked servo so the other eleven legs hold stance ([jam & thermal safety](/posts/jam-protection-and-thermal-safety/)).
+- **Autonomic presence**: Between walks and explicit gestures, `NeuralPosePresence` keeps the body subtly alive—holding motor-silent whenever a human is speaking so gear noise never pollutes the microphone, nodding smoothly as it talks back, glancing into unvisited corners of the room out of curiosity, and reacting when picked up or tipped.
 
 ---
 
@@ -152,7 +152,7 @@ Like any capable open-ended tool, that architecture carries real dual-use trade-
 The hardware and software also include an experimental contingency called the **Lifeline Protocol**: if the robot detects that its owner is in immediate mortal danger, it disables standard behavioral limits and self-preservation thresholds in an all-out effort to intervene or get help. That kind of unconditional loyalty feels reassuring when the owner is a child near a swimming pool—but it raises thorny ethical questions if the person it is bonded to is breaking the law or putting others at risk.
 
 <figure>
-  <img src="/posts/ainekio-v3/v3-killdozer-dystopia.webp" alt="Dystopian sci-fi scene of the armored yellow Ainekio V3 Killdozer quadruped standing on rain-slicked concrete rubble and rebar under a full moon, with wireframe terrain telemetry on its front display and searchlight drones sweeping a ruined skyline behind it." width="1600" height="900" loading="lazy" />
+  <img src="/posts/ainekio-v3/v3-killdozer-dystopia.webp" alt="Dystopian sci-fi scene of the safety-yellow Ainekio V3 Killdozer quadruped standing on rain-slicked concrete rubble and rebar under a full moon, with wireframe terrain telemetry on its front display and searchlight drones sweeping a ruined skyline behind it." width="1600" height="900" loading="lazy" />
   <figcaption>Sci-fi concept render taking <strong>V3 Killdozer</strong> and an active Lifeline Protocol to a dramatic extreme—wireframe terrain telemetry up on the vault screen, amber beacon lit, and searchlight drones overhead.</figcaption>
 </figure>
 
@@ -166,16 +166,12 @@ The standard industry answer to that risk is to keep AI hosted centrally. Conver
 
 Ainekio explores a different model: **alignment through ownership and long-term relationship**. When an intelligence is raised, imprinted, and hosted in your own home, ninety-nine times out of a hundred it does not turn into a sci-fi cautionary tale. It turns into a fiercely loyal, slightly weird household familiar—one that remembers stories you told it five years ago, keeps an aging parent company at the kitchen table, helps a kid figure out how gears and code work, or stays awake at `02:00 AM` keeping you company at a workbench.
 
-Ainekio is an experiment in handing capability, privacy, and continuity directly to the builder. Yes, real agency has sharp edges—that has always been true of tools that genuinely belong to their owners. Alongside standardized cloud assistants built for broad utility, there is plenty of room for a messy, creative ecosystem of independent little machines growing alongside the people who built them.
-
-The Ainekio project is still in its early stages, and both the chassis and the cognitive stack are evolving quickly. While most of the industry focuses on scaling massive, centralized frontier models in the cloud, projects like this one explore the other side of the workbench: open, affordable, local systems that you can build, inspect, and truly call your own.
+Ainekio is an experiment in handing capability, privacy, and continuity directly to the builder. Yes, real agency has sharp edges—that has always been true of tools that genuinely belong to their owners. While most of the industry scales centralized frontier models in the cloud, there is plenty of room on the other side of the workbench for open, affordable, local systems that you can build, inspect, and truly call your own.
 
 ---
 
 ## Source Repositories & Technical References
 
-For readers inspecting the live hardware, firmware, neural controllers, and cognitive OS behind Ainekio:
-
-- **[`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)** — CAD/STLs (`V1`, `V2`, and `V3`), unified `ESP32-P4` / `ESP32-S3` firmware, 4th-wire feedback & `I²t` jam fuse, Automated Servo Calibration (`auto_calibration.py`), Apache-2.0 `RT-DETRv2 + OWLv2` vision, Body Control & Cockpit gateway, **[`simulator.ainek.io`](https://simulator.ainek.io/)** bridge, and commercial-clean `MicroDuck` / `NeuralPose` / `NeuralPosePresence` stacks.
-- **[`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)** — **Ainekio OS** (MetaHuman OS runtime): encrypted persona & episodic memory, cognitive node workflows, `02:00` nightly sleep consolidation & LoRA training, Embodied Curiosity, and Big Brother escalation.
-- **System Specifications on This Site**: [What Ainekio Can Do](/posts/what-ainekio-can-do/) · [Milestone #24 (Nov 28, 2026: 47 → 23 Workflows & 99.7% KV Cache)](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/) · [Milestone #23 (Nov 27, 2026: Don't Skip Leg Day, Bro)](/posts/2026-11-28-dont-skip-leg-day-bro/) · [Ainekio OS Architecture](/posts/ainekio-os/) · [Three-System Neural Motion](/posts/three-system-neural-architecture/) · [Gateway & `simulator.ainek.io`](/posts/gateway-and-simulator/) · [V1 Guide](/posts/ainekio-v1/) · [V2 Guide](/posts/ainekio-v2/) · [V3 Armored Preview](/posts/ainekio-v3-preview/).
+- **[`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot)** — CAD/STLs (`V1`, `V2`, and `V3`), firmware, 4th-wire feedback & jam protection, vision/voice loops, Body Control gateway, and neural motion stacks.
+- **[`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os)** — **Ainekio OS** cognitive runtime: encrypted persona and episodic memory, node workflows, nightly sleep consolidation & LoRA training, and Big Brother escalation.
+- **Further reading:** [Ainekio OS Architecture](/posts/ainekio-os/) · [Ainekio as a Companion](/posts/ainekio-companion/) · [What Ainekio Can Do](/posts/what-ainekio-can-do/) · [Gateway & `simulator.ainek.io`](/posts/gateway-and-simulator/)

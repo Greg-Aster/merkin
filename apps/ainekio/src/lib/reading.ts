@@ -8,9 +8,9 @@ export const topics = {
   control: { title: 'Firmware & connections', description: 'Body control, commands, safety, wired and wireless links.', reference: 'protocol-and-safety' },
   perception: { title: 'Vision, face & voice', description: 'Camera observations, target tracking, display, listening, and speech.', reference: 'vision-loop' },
   metahuman: { title: 'Ainekio OS (The Mind)', description: 'Local-first companion software for persistent memory, conversation, nightly consolidation, and robot reflexes.', reference: 'ainekio-os' },
-  v1: { title: 'Ainekio V1 (8-servo)', description: 'The active eight-servo spider quadruped: functioning ESP32-S3 floor robot, 59-face OLED & 38-motion repertoire, and ongoing ESP32-P4 / 683ZZ / 4th-wire hardware & CAD development.', reference: 'ainekio-v1' },
+  v1: { title: 'Ainekio V1 (8-servo)', description: 'The 8-servo Ainekio V1 quadruped: hardware, clock-spring leg wiring, OLED faces, and firmware.', reference: 'ainekio-v1' },
 } satisfies Record<typeof topicIds[number], { title: string; description: string; reference: string }>
-export const generations = { v1: 'V1 · 8 servos', v2: 'V2 · 12 servos', v3: 'V3 · DS3225 PRO (Sim Live)', both: 'V1 · V2 · V3' }
+export const generations = { v1: 'V1 · 8 servos', v2: 'V2 "Kanzagroth" · 12 servos', v3: 'V3 "Killdozer" · DS3225 PRO', both: 'V1 · V2 · V3' }
 export const kinds = { journal: 'Dated experiment', reference: 'Build reference', original: 'Early planning note' }
 
 export const readingSchema = z.object({

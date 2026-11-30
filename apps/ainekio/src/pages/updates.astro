@@ -21,12 +21,12 @@ const subsystemTopics = Object.entries(topics).filter(([id]) => id !== 'overview
 }).filter(topic => topic.count > 0)
 const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 ---
-<MainGridLayout title="Ainekio Build Journal — Workbench Milestones & Robot Progress" description="Chronological workbench notes across Ainekio V1 (8-servo), V2 (12-servo), V3 CAD, fourth-wire servo feedback, carpet walking trials, on-chip neural gait distillation, and Ainekio OS." oneColumn={true}>
+<MainGridLayout title="Ainekio Build Journal — Workbench Milestones & Robot Progress" description="Dated workbench milestones tracking Ainekio V1, V2 Kanzagroth, V3 Killdozer, neural locomotion, browser simulation, and Ainekio OS." oneColumn={true}>
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: 'Ainekio Build Journal',
-    description: 'Chronological workbench notes documenting the active Ainekio V1 (8-servo) and V2 (12-servo) quadruped robots, V3 CAD, and Ainekio OS.',
+    description: 'Dated workbench milestones tracking Ainekio hardware prototypes, locomotion, simulation, and Ainekio OS.',
     url: Astro.url.href,
   })}></script>
 
@@ -36,12 +36,10 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
         <div class="journal-header-copy">
           <p class="journal-eyebrow">Chronological Progress</p>
           <h1>Build journal</h1>
-          <p>Dated progress across the active V1 (8-servo) and V2 (12-servo) robots, V3 armored CAD, 3D-printed linkages, fourth-wire servo feedback, ESP32-S3 &amp; ESP32-P4 firmware, floor walking tests, neural gait distillation, and Ainekio OS.</p>
+          <p>Dated workbench milestones tracking hardware prototypes, locomotion, simulation, and Ainekio OS.</p>
         </div>
         <nav class="journal-top-nav" aria-label="Journal shortcuts">
-          <a href={url('/posts/project-overview/')}>System overview →</a>
-          <a href={url('/posts/ainekio-v1/')}>Ainekio V1 guide →</a>
-          <a href={url('/posts/ainekio-os/')}>Ainekio OS guide →</a>
+          <a href={url('/archive/?kind=reference')}>Reference Library →</a>
         </nav>
       </header>
 

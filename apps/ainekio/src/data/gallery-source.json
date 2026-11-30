@@ -3,24 +3,24 @@
     "id": "v3-armored-three-quarter",
     "kind": "design",
     "source": "media-originals/cad/v3_hero_three_quarter.png",
-    "title": "Ainekio V3 heavy-equipment armored CAD with Option A-1 5-link crawler legs (front three-quarter)",
-    "caption": "November 20 Blender CAD (v3-2.blend, Scene 'v3', 537 active meshes): 402.0 × 236.5 × 343.1 mm neutral CAD envelope (with whip antenna), Option A-1 compact 5-link pantograph legs (54/22/46/56/135 mm, +120% lift, 0.93:1 dual-servo balance), recessed AINEKIO V-003 badging, symmetric front fender arches, 2.8-inch MSP2807 Cyclops eye, and 12 waterproof DS3235 actuators.",
+    "title": "Ainekio V3 \"Killdozer\" CAD (front three-quarter)",
+    "caption": "Front three-quarter CAD view of Ainekio V3 \"Killdozer\" showing its Option A-1 legs, self-leveling crawler feet, panoramic 2.8-inch Cyclops display, and heavy-duty fender shell.",
     "date": "2026-11-20"
   },
   {
     "id": "megameal-v2-lab-simulator",
     "kind": "design",
     "source": "media-originals/screenshots/simulator_v3_cyclops_yggdrasil.png",
-    "title": "simulator.ainek.io 3D web simulator: Ainekio V3 (panoramic Cyclops optic) in Yggdrasil",
-    "caption": "Live browser WebGL capture from simulator.ainek.io showing Ainekio V3 with its panoramic 2.8-inch ILI9341 Cyclops optic and self-leveling crawler feet on the Bifrost bridge in Yggdrasil (Tree of Life), running 500 Hz MuJoCo WASM, v3-microduck-p4 neural walking, PeerJS multiplayer rooms, and 12 live servo pin/jam controls alongside V1 and V2.",
+    "title": "Browser 3D simulator: V3 \"Killdozer\" in Yggdrasil",
+    "caption": "Live browser capture from simulator.ainek.io showing Ainekio V3 \"Killdozer\" on the Bifrost bridge in Yggdrasil, running real physics and compiled firmware alongside V1 and V2.",
     "date": "2026-11-23"
   },
   {
     "id": "v1-clockspring-open-deck",
     "kind": "design",
     "source": "media-originals/cad/v1_clockspring_open_deck.png",
-    "title": "Ainekio V1 open-deck CAD: concentric under-arm 4-wire clock-springs & ESP32-P4 layout",
-    "caption": "Overhead cutaway with the Frame8 enclosure cap hidden, exposing all four hip-coaxial rotary clock-springs (33.9 mm under-arm rotor cups, stationary servo-snout stators, and 4-wire coiled harnesses), Waveshare ESP32-P4-WIFI6, Adafruit PCA9685, and dual 2S 14500 battery bays.",
+    "title": "Ainekio V1 open-deck CAD: hip clock-springs & electronics",
+    "caption": "Top cutaway of Ainekio V1 with the shell cap hidden, showing the four hip rotary clock-springs, central ESP32-P4 and PCA9685 boards, and dual 14500 battery bays.",
     "date": "2026-11-20"
   },
   {
@@ -35,8 +35,8 @@
     "id": "v3-opt-a1-rear-three-quarter",
     "kind": "design",
     "source": "media-originals/cad/v3_opt_a1_rear_three_quarter.png",
-    "title": "Ainekio V3 rear three-quarter CAD: Option A-1 legs, AINEKIO V-003 hull & sloped rear tray",
-    "caption": "Rear-left three-quarter Blender render of Ainekio V3 standing on all four compact Option A-1 5-link crawler legs (-48.6 mm shorter rear overhang), showing the 40° sloped F688ZZ rear bearing undertray, ribbed cargo trunk, and recessed AINEKIO V-003 badging.",
+    "title": "Ainekio V3 \"Killdozer\" CAD (rear three-quarter)",
+    "caption": "Rear three-quarter CAD view of Ainekio V3 \"Killdozer\" standing on its compact Option A-1 legs, showing the sloped rear bearing undertray and ribbed cargo trunk.",
     "date": "2026-11-20"
   },
   {
@@ -75,24 +75,24 @@
     "id": "v3-msp2807-cyclops-eye",
     "kind": "design",
     "source": "media-originals/cad/v3_msp2807_cyclops_eye_preview.png",
-    "title": "Ainekio V3 recessed 2.8-inch MSP2807 cyan-phosphor Cyclops eye",
-    "caption": "November 18 Scene 'v3' front vault update: a high-contrast cyan-phosphor Cyclops eye display centered inside the 4-bolt cast-gunmetal MSP2807 (ILI9341) bezel behind the swept ROPS bull-bar and dual Arducam B0066 brow camera pods.",
+    "title": "Ainekio V3 \"Killdozer\" panoramic Cyclops display",
+    "caption": "Front vault detail of V3 \"Killdozer\" showing the cyan-phosphor 2.8-inch Cyclops display behind the swept bull-bar and dual brow camera pods.",
     "date": "2026-11-18"
   },
   {
     "id": "v3-clamshell-service-hood",
     "kind": "design",
     "source": "media-originals/cad/v3_clamshell_empty_pivot_rig.png",
-    "title": "Ainekio V3 rear-hinged clamshell service hood (0° closed vs. 50° open)",
-    "caption": "Three-angle CAD study showing all 132 upper hull components (isogrid dorsal radiator core, ROPS frame, rear fenders, and cargo subframe) pivoting open 50° as a single clamshell on the rear 2.0 mm piano hinge to expose the Radxa Dragon Q6A and 4× 21700 bay.",
+    "title": "Ainekio V3 \"Killdozer\" hinged clamshell service hood",
+    "caption": "Three-angle CAD study showing the upper hull of V3 \"Killdozer\" pivoting open 50° on its rear piano hinge to expose the onboard Radxa Dragon Q6A and battery bay.",
     "date": "2026-11-18"
   },
   {
     "id": "v3-printable-piano-hinge",
     "kind": "design",
     "source": "media-originals/cad/v3_printable_piano_hinge_2mm.png",
-    "title": "Ainekio V3 72 mm printable rear piano hinge & Ø2.0 mm wire core",
-    "caption": "Four-panel mechanical CAD breakdown of V3's rear clamshell service hinge: separate stationary and moving leaves, Ø2.0 × 72 mm stainless wire pin, flush M3×6 screw recesses in the rear vent bumper and cargo trunk, and 60° open service clearance.",
+    "title": "Ainekio V3 \"Killdozer\" printable rear piano hinge",
+    "caption": "Mechanical breakdown of the 72 mm printable rear service hinge with its 2 mm stainless wire pin, flush M3 mounting recesses, and 60° open clearance.",
     "date": "2026-11-18"
   },
   {
@@ -131,16 +131,16 @@
     "id": "v1-blender-three-quarter",
     "kind": "design",
     "source": "media-originals/cad/v1_clean_three_quarter.png",
-    "title": "Ainekio V1 modernized CAD: vertical-knee arm setup, under-arm clock-springs & sculpted spiked legs",
-    "caption": "November 20 Scene 'v1' CAD (174.8 × 155.5 × 84.1 mm, 174 active meshes): 36.17 × 36.17 × 37.50 mm R2V10 upper arms with vertical knee MG90S servos, 3-part concentric under-arm 4-wire clock-springs (rotor cup + snout stator + spiral harness), Frame8 clock-spring bays, 21,216-vert cobalt-blue spiked lower legs, and 0.96-inch SSD1306 OLED eyes.",
+    "title": "Ainekio V1 CAD: clock-spring arms & spiked lower legs",
+    "caption": "Three-quarter CAD render of the 8-servo Ainekio V1 showing its vertical-knee arms, concentric under-arm clock-springs, sculpted cobalt-blue lower legs, and OLED eyes.",
     "date": "2026-11-20"
   },
   {
     "id": "v1-p4-revisit-4view-cad",
     "kind": "design",
     "source": "media-originals/cad/v1_p4_revisit_layout.png",
-    "title": "Ainekio V1 modernized ESP32-P4, 4th-wire & coaxial-harness 4-view CAD",
-    "caption": "Four-view engineering layout of the modernized eight-servo Ainekio V1 interior: Waveshare ESP32-P4-WIFI6, PCA9685 + 8 direct-ADC 4th-wire sense leads, 20×30 mm speaker bridge cradle over GY-LSM6DS3 IMU, rear master rocker switch + external 2S charge jack, and coaxial Hip-Z wire arches.",
+    "title": "Ainekio V1 interior 4-view electronics layout",
+    "caption": "Four-view internal layout of Ainekio V1 showing the ESP32-P4 controller, PCA9685 board, speaker cradle over the IMU, rear power switch, and coaxial hip wire routing.",
     "date": "2026-11-17"
   },
   {
@@ -155,16 +155,16 @@
     "id": "v1-blender-top-electronics",
     "kind": "design",
     "source": "media-originals/cad/v1_clean_top_electronics.png",
-    "title": "Ainekio V1 top orthographic deck in Blender: ESP32-S3, PCA9685 & dual 2S routing",
-    "caption": "Orthographic top-down Blender CAD deck of Ainekio V1 showing symmetrical left and right 2S 1000 mAh (14500) battery bays, servo lead routing along all four R2V10 brackets, central ESP32-S3 + PCA9685 distribution deck, and rear dual-buck power regulation.",
+    "title": "Ainekio V1 top-down electronics & battery deck",
+    "caption": "Top-down CAD deck of Ainekio V1 showing the symmetrical left and right 2S battery bays, servo lead routing, and central controller stack.",
     "date": "2026-11-17"
   },
   {
     "id": "v3-gaits-and-motions-2x-standard",
     "kind": "animation",
     "source": "public/gallery/v3-gaits-and-motions-2x-standard.mp4",
-    "title": "Why robot motions don't translate: V2's 47-motion library replayed on V3 (2×)",
-    "caption": "An example of why robot motions do not translate across bodies and each robot needs to learn its own motions: replaying Ainekio V2's 47 analytical gaits and gestures onto the 1.44× longer-legged, heavier V3 chassis produces foot slip, pitch oscillation, and geometry mismatches—illustrating why each generation must learn policies tailored to its own mass and kinematics.",
+    "title": "Why gaits don't transfer: V2 motions replayed on V3 \"Killdozer\" (2×)",
+    "caption": "Replaying V2's 47 motions directly on the heavier, longer-legged V3 \"Killdozer\" causes foot slip and pitch wobble—showing why each robot must learn policies for its own body.",
     "date": "2026-11-17",
     "posterTime": 5
   },
@@ -214,8 +214,8 @@
     "id": "v2-jam-protection-test",
     "kind": "physical-video",
     "source": "public/gallery/v2-jam-protection-test.mp4",
-    "title": "Capability check: boot, greet, stretch & 4th-wire jam/fault detection",
-    "caption": "Startup and closed-loop fault-awareness check on V2: Ainekio boots, rises to Stand, greets and observes the room, hits a stalled joint during its stretch, detects the shaft tracking error via 4th-wire potentiometer feedback, protects the winding, and asks for help.",
+    "title": "Capability check: boot, greet & servo jam detection",
+    "caption": "Closed-loop fault test on V2: the robot boots, greets the room, catches a stalled joint via 4th-wire feedback, protects the servo, and asks for help.",
     "date": "2026-11-17",
     "posterTime": 18
   },
@@ -223,8 +223,8 @@
     "id": "v2-basic-motion-test",
     "kind": "physical-video",
     "source": "public/gallery/v2-basic-motion-test.mp4",
-    "title": "Capability check: voice prompt, thinking face & physical gesture response",
-    "caption": "Basic V2 conversational motion turn on living-room carpet: Ainekio listens to a spoken prompt, shifts to its animated thinking expression while Ainekio OS selects an action, executes a coordinated body gesture, and delivers its spoken reply.",
+    "title": "Capability check: voice prompt & physical response",
+    "caption": "Conversational turn on living-room carpet: V2 listens to a spoken prompt, shifts to its thinking face, executes a body gesture, and replies aloud.",
     "date": "2026-11-17",
     "posterTime": 8
   },
@@ -274,8 +274,8 @@
     "id": "pupper-mjx-800m-rollout",
     "kind": "animation",
     "source": "media-originals/training/pupper_mjx_800m_rollout.mp4",
-    "title": "800M-step omnidirectional MJX walking policy rollout (7-maneuver suite)",
-    "caption": "November 10 checkpoint (804.6M MJX steps at 50 Hz): 11.2-second multi-command evaluation executing zero-drift stand hold, +0.26 m/s forward walk, -0.26 m/s reverse across a 4 mm mat, ±0.12 m/s left/right crab strafes, and ±1.20 rad/s yaw turns in place.",
+    "title": "Omnidirectional neural walking rollout (7-maneuver test)",
+    "caption": "Simulation evaluation running stand hold, forward and reverse walking across a mat, side-to-side crab strafes, and in-place yaw turns.",
     "date": "2026-11-10",
     "posterTime": 3
   },
@@ -353,8 +353,8 @@
     "id": "v2-cad-open-keeper-deck",
     "kind": "design",
     "source": "media-originals/cad/v2_cad_open_keeper_deck.jpg",
-    "title": "Ainekio V2 open-top CAD deck: ESP32-P4, PCA9685, CD74HC4067 & Keeper Bridge",
-    "caption": "Orthographic top-down Blender CAD view of the 650 g Ainekio V2 chassis with dorsal carapace hidden, exposing the Waveshare ESP32-P4-WIFI6, PCA9685 PWM board, front CD74HC4067 4th-wire mux behind the faceted head mask, rear 2S Wireless Keeper Bridge, and four-bar linkages.",
+    "title": "Ainekio V2 open-top CAD deck",
+    "caption": "Top-down cutaway of the 650 g Ainekio V2 chassis exposing the ESP32-P4, PCA9685 board, 4th-wire feedback mux, rear battery bridge, and four-bar linkages.",
     "date": "2026-11-09"
   },
   {
