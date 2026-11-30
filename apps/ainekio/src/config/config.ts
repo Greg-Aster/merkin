@@ -49,55 +49,25 @@ export const siteConfig: SiteConfig = {
 
 export const navBarConfig: NavBarConfig = {
   links: [
-    {
-      name: 'Robots',
-      url: '/#generations',
-      dropdown: [
-        { name: 'All 3 Generations', url: '/#generations' },
-        { name: 'V1 · 8-Servo', url: '/posts/ainekio-v1/' },
-        { name: 'V2 · 12-Servo P4', url: '/posts/ainekio-v2/' },
-        { name: 'V3 · Armored SBC', url: '/posts/ainekio-v3-preview/' },
-        { name: 'V1 vs. V2', url: '/posts/v1-v2-comparison/' },
-      ],
-    },
     { name: 'Simulator', url: 'https://simulator.ainek.io/', external: true },
     {
-      name: 'Docs',
-      url: '/archive/?kind=reference',
+      name: 'Articles',
+      url: '/archive/',
+      matchPaths: ['/archive/', '/posts/', '/updates/'],
       dropdown: [
-        { name: 'System Overview', url: '/posts/project-overview/' },
-        { name: 'Ainekio OS', url: '/posts/ainekio-os/' },
-        { name: 'Ainekio Cockpit', url: '/posts/ainekio-cockpit/' },
-        { name: 'Gateway & Simulator', url: '/posts/gateway-and-simulator/' },
-        { name: '3-System Neural', url: '/posts/three-system-neural-architecture/' },
-        { name: 'Jam & Thermal Fuse', url: '/posts/jam-protection-and-thermal-safety/' },
-        { name: 'All Reference Guides', url: '/archive/?kind=reference' },
-        { name: 'About & Licensing', url: '/about/' },
+        { name: 'Reference Library', url: '/archive/?kind=reference' },
+        { name: 'Build Journal', url: '/updates/' },
       ],
     },
-    { name: 'Journal', url: '/updates/' },
     { name: 'Gallery', url: '/gallery/' },
+    { name: 'About', url: '/about/' },
+  ],
+  iconLinks: [
     {
-      name: '★ GitHub',
+      name: 'GitHub',
       url: 'https://github.com/Greg-Aster/Ainekio-bot',
+      icon: 'fa6-brands:github',
       external: true,
-      dropdown: [
-        {
-          name: '★ Ainekio-bot (Hardware & Sim)',
-          url: 'https://github.com/Greg-Aster/Ainekio-bot',
-          external: true,
-        },
-        {
-          name: '★ ainekio-os (Local AI Mind)',
-          url: 'https://github.com/Greg-Aster/ainekio-os',
-          external: true,
-        },
-        {
-          name: '★ ainekio-engine (3D Engine)',
-          url: 'https://github.com/Greg-Aster/ainekio-engine',
-          external: true,
-        },
-      ],
     },
   ],
 }

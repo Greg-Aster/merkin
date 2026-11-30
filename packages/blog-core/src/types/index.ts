@@ -92,6 +92,7 @@ export type NavBarLink = {
   name: string
   url: string
   external?: boolean
+  matchPaths?: string[]
   dropdown?: {
     name: string
     url: string
@@ -99,8 +100,16 @@ export type NavBarLink = {
   }[]
 }
 
+export type NavBarIconLink = {
+  name: string
+  url: string
+  icon: string
+  external?: boolean
+}
+
 export type NavBarConfig = {
   links: (NavBarLink | LinkPreset)[]
+  iconLinks?: NavBarIconLink[]
 }
 
 export type ProfileConfig = {

@@ -2,6 +2,7 @@
 import { Icon } from 'astro-icon/components'
 import DisplaySettings from './widget/DisplaySettings.svelte'
 import { LinkPreset, type NavBarLink } from '@/types/config'
+import type { NavBarIconLink } from '../types'
 import { navBarConfig, siteConfig } from '@/config/config'
 import NavMenuPanel from './widget/NavMenuPanel.astro'
 import Search from '@components/Search.svelte'
@@ -21,6 +22,51 @@ let links: NavBarLink[] = navBarConfig.links.map(
   },
 )
 
+const iconLinks: NavBarIconLink[] = navBarConfig.iconLinks ?? []
+
+function normalizePath(rawPath: string): string {
+  const withoutQueryOrHash = rawPath.split(/[?#]/)[0] || '/'
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/+$/, '')
+  let path = withoutQueryOrHash
+  if (base && base !== '/' && (path === base || path.startsWith(`${base}/`))) {
+    path = path.slice(base.length) || '/'
+  }
+  if (!path.startsWith('/')) path = `/${path}`
+  return path.length > 1 ? `${path.replace(/\/+$/, '')}/` : '/'
+}
+
+const currentPath = normalizePath(Astro.url.pathname)
+const isHomePage = currentPath === '/'
+
+function hasQueryOrHash(rawUrl: string): boolean {
+  return /[?#]/.test(rawUrl)
+}
+
+function isExactRoute(rawUrl: string, external?: boolean): boolean {
+  if (external || hasQueryOrHash(rawUrl)) return false
+  return normalizePath(rawUrl) === currentPath
+}
+
+function matchesPrefix(prefix: string): boolean {
+  const normalizedPrefix = normalizePath(prefix)
+  if (normalizedPrefix === '/') return currentPath === '/'
+  return currentPath === normalizedPrefix || currentPath.startsWith(normalizedPrefix)
+}
+
+function isLinkActive(link: NavBarLink): boolean {
+  if (link.external) return false
+  if (!hasQueryOrHash(link.url) && normalizePath(link.url) === currentPath) {
+    return true
+  }
+  if (link.matchPaths?.some(matchesPrefix)) {
+    return true
+  }
+  if (link.dropdown?.some(item => !item.external && !hasQueryOrHash(item.url) && normalizePath(item.url) === currentPath)) {
+    return true
+  }
+  return false
+}
+
 // Prerendered pages cannot read per-request auth state during static builds.
 // Admin auth is already derived from localStorage on the client.
 const isAuthenticated = false
@@ -38,6 +84,8 @@ const adminEnabled = siteConfig.enableAdmin !== false
         ) : (
             <a
                 href={url('/')}
+                data-nav-home="true"
+                aria-current={isHomePage ? 'page' : undefined}
                 class="btn-plain scale-animation rounded-lg h-[3.25rem] px-5 font-bold active:scale-95 flex items-center text-md text-[var(--primary)]"
             >
                 {siteConfig.title}
@@ -45,50 +93,80 @@ const adminEnabled = siteConfig.enableAdmin !== false
         )}
         
         <!-- Regular Navigation Links (hidden when in admin mode) -->
-        <div id="standard-nav" class:list={["hidden md:flex", {"hidden": isAuthenticated}]}>
+        <nav id="standard-nav" aria-label="Main" class:list={["hidden md:flex items-center", {"hidden": isAuthenticated}]}>
+            <ul class="flex items-center list-none m-0 p-0">
             {links.map((l) => {
+                const exact = isExactRoute(l.url, l.external)
+                const active = isLinkActive(l)
+                const matchPrefixes = l.matchPaths?.join(',') || ''
                 return l.dropdown ? (
-                    <div class="relative group">
-                        <a aria-label={l.name} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null}
-                          class="btn-plain scale-animation rounded-lg h-11 font-bold px-5 active:scale-95"
+                    <li class="relative group">
+                        <a aria-label={l.name} aria-current={exact ? "page" : undefined} data-nav-top="true" data-nav-url={l.external ? "" : l.url} data-nav-match={matchPrefixes} data-nav-active={active ? "true" : undefined} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null} rel={l.external ? "noopener noreferrer" : null}
+                          class:list={["btn-plain scale-animation rounded-lg h-11 font-bold px-3 lg:px-4 whitespace-nowrap active:scale-95", { "current-theme-btn": active }]}
                         >
-                            <div class="flex items-center">
+                            <span class="flex items-center">
                                 {l.name}
                                 {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
-                                <Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-[1.25rem] transition ml-1"></Icon>
-                            </div>
+                                <Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-[1.25rem] transition ml-0.5"></Icon>
+                            </span>
                         </a>
                         <div class="absolute left-0 mt-1 w-52 rounded-lg shadow-lg bg-[var(--card-bg)] invisible opacity-0 translate-y-2 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition-all duration-200 z-50">
-                            <div class="py-1 rounded-lg overflow-hidden">
-                                {l.dropdown.map((item) => (
-                                    <a href={item.external ? item.url : url(item.url)} target={item.external ? "_blank" : null}
-                                       class="block px-4 py-2 text-black/75 dark:text-white/75 hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)] transition-colors duration-200"
-                                    >
-                                        <div class="flex items-center justify-between">
-                                            <span>{item.name}</span>
-                                            {item.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.75rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
-                                        </div>
-                                    </a>
-                                ))}
-                            </div>
+                            <ul class="py-1 rounded-lg overflow-hidden list-none m-0 p-0">
+                                {l.dropdown.map((item) => {
+                                    const itemExact = isExactRoute(item.url, item.external)
+                                    return (
+                                        <li>
+                                            <a href={item.external ? item.url : url(item.url)} target={item.external ? "_blank" : null} rel={item.external ? "noopener noreferrer" : null}
+                                               data-nav-child="true"
+                                               data-nav-url={item.external ? "" : item.url}
+                                               aria-current={itemExact ? "page" : undefined}
+                                               class:list={[
+                                                 "block px-4 py-2 transition-colors duration-200 hover:bg-[var(--btn-plain-bg-hover)] hover:text-[var(--primary)]",
+                                                 itemExact ? "text-[var(--primary)] font-semibold bg-[var(--btn-plain-bg-hover)]" : "text-black/75 dark:text-white/75"
+                                               ]}
+                                            >
+                                                <span class="flex items-center justify-between">
+                                                    <span>{item.name}</span>
+                                                    {item.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.75rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
+                                                </span>
+                                            </a>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
                         </div>
-                    </div>
+                    </li>
                 ) : (
-                    <a aria-label={l.name} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null}
-                      class="btn-plain scale-animation rounded-lg h-11 font-bold px-5 active:scale-95"
-                    >
-                        <div class="flex items-center">
-                            {l.name}
-                            {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
-                        </div>
-                    </a>
+                    <li>
+                        <a aria-label={l.name} aria-current={exact ? "page" : undefined} data-nav-top="true" data-nav-url={l.external ? "" : l.url} data-nav-match={matchPrefixes} data-nav-active={active ? "true" : undefined} href={l.external ? l.url : url(l.url)} target={l.external ? "_blank" : null} rel={l.external ? "noopener noreferrer" : null}
+                          class:list={["btn-plain scale-animation rounded-lg h-11 font-bold px-3 lg:px-4 whitespace-nowrap active:scale-95", { "current-theme-btn": active }]}
+                        >
+                            <span class="flex items-center">
+                                {l.name}
+                                {l.external && <Icon name="fa6-solid:arrow-up-right-from-square" class="text-[0.875rem] transition -translate-y-[1px] ml-1 text-black/[0.2] dark:text-white/[0.2]"></Icon>}
+                            </span>
+                        </a>
+                    </li>
                 );
             })}
-        </div>
+            </ul>
+        </nav>
         
-        <div class="flex">
+        <div class="flex items-center">
             <!--<SearchPanel client:load>-->
             <Search client:only="svelte"></Search>
+            {iconLinks.map((item) => (
+                <a
+                    aria-label={item.name}
+                    title={item.name}
+                    href={item.external ? item.url : url(item.url)}
+                    target={item.external ? "_blank" : null}
+                    rel={item.external ? "noopener noreferrer" : null}
+                    class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90"
+                >
+                    <Icon name={item.icon} class="text-[1.25rem]"></Icon>
+                </a>
+            ))}
             {!siteConfig.themeColor.fixed && (
                     <button aria-label="Display Settings" class="btn-plain scale-animation rounded-lg h-11 w-11 active:scale-90" id="display-settings-switch">
                         <Icon name="material-symbols:palette-outline" class="text-[1.25rem]"></Icon>
@@ -105,8 +183,153 @@ const adminEnabled = siteConfig.enableAdmin !== false
     </div>
 </div>
 
-<script define:vars={{ adminEnabled }}>
+<script define:vars={{ adminEnabled, baseUrl: import.meta.env.BASE_URL }}>
 function loadButtonScript() {
+    function normalizeClientPath(rawPath) {
+        const withoutQueryOrHash = (rawPath || '/').split(/[?#]/)[0] || '/';
+        const base = (baseUrl || '/').replace(/\/+$/, '');
+        let path = withoutQueryOrHash;
+        if (base && base !== '/' && (path === base || path.startsWith(`${base}/`))) {
+            path = path.slice(base.length) || '/';
+        }
+        if (!path.startsWith('/')) path = `/${path}`;
+        return path.length > 1 ? `${path.replace(/\/+$/, '')}/` : '/';
+    }
+
+    function matchesQuery(targetSearch, currentSearch) {
+        if (!targetSearch) return !currentSearch;
+        const targetParams = new URLSearchParams(targetSearch);
+        const currentParams = new URLSearchParams(currentSearch);
+        for (const [key, value] of targetParams.entries()) {
+            if (currentParams.get(key) !== value) return false;
+        }
+        return true;
+    }
+
+    function isExactNavMatch(rawUrl, currentPath, currentSearch) {
+        if (!rawUrl || rawUrl.includes('#')) return false;
+        const [pathPart, searchPart = ''] = rawUrl.split('?');
+        return normalizeClientPath(pathPart) === currentPath && matchesQuery(searchPart, currentSearch);
+    }
+
+    function matchesNavPrefix(prefix, currentPath) {
+        const normalized = normalizeClientPath(prefix);
+        return normalized === '/' ? currentPath === '/' : currentPath === normalized || currentPath.startsWith(normalized);
+    }
+
+    function syncActiveNavState() {
+        const currentPath = normalizeClientPath(window.location.pathname);
+        const currentSearch = window.location.search.replace(/^\?/, '');
+
+        const homeLink = document.querySelector('#navbar a[data-nav-home="true"]');
+        if (homeLink) {
+            if (currentPath === '/') {
+                homeLink.setAttribute('aria-current', 'page');
+            } else {
+                homeLink.removeAttribute('aria-current');
+            }
+        }
+
+        // Desktop navbar links
+        const desktopNav = document.getElementById('standard-nav');
+        if (desktopNav) {
+            desktopNav.querySelectorAll('a[data-nav-child="true"]').forEach((child) => {
+                const rawUrl = child.getAttribute('data-nav-url') || '';
+                const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+                if (exact) {
+                    child.setAttribute('aria-current', 'page');
+                } else {
+                    child.removeAttribute('aria-current');
+                }
+                child.classList.toggle('text-[var(--primary)]', exact);
+                child.classList.toggle('font-semibold', exact);
+                child.classList.toggle('bg-[var(--btn-plain-bg-hover)]', exact);
+                child.classList.toggle('text-black/75', !exact);
+                child.classList.toggle('dark:text-white/75', !exact);
+            });
+
+            desktopNav.querySelectorAll('a[data-nav-top="true"]').forEach((link) => {
+                const rawUrl = link.getAttribute('data-nav-url') || '';
+                const matchList = (link.getAttribute('data-nav-match') || '').split(',').filter(Boolean);
+                const parentLi = link.closest('li');
+                const hasActiveChild = Boolean(parentLi?.querySelector('a[data-nav-child="true"][aria-current="page"]'));
+                const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+                const active = Boolean(
+                    rawUrl && (
+                        exact ||
+                        (!rawUrl.includes('?') && !rawUrl.includes('#') && normalizeClientPath(rawUrl) === currentPath) ||
+                        matchList.some((prefix) => matchesNavPrefix(prefix, currentPath)) ||
+                        hasActiveChild
+                    )
+                );
+
+                if (exact) {
+                    link.setAttribute('aria-current', 'page');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+                if (active) {
+                    link.setAttribute('data-nav-active', 'true');
+                } else {
+                    link.removeAttribute('data-nav-active');
+                }
+                link.classList.toggle('current-theme-btn', active);
+            });
+        }
+
+        // Mobile menu panel links
+        const mobileNav = document.getElementById('nav-menu-panel');
+        if (mobileNav) {
+            mobileNav.querySelectorAll('a[data-nav-child="true"]').forEach((child) => {
+                const rawUrl = child.getAttribute('data-nav-url') || '';
+                const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+                const label = child.querySelector('[data-nav-label]');
+                if (exact) {
+                    child.setAttribute('aria-current', 'page');
+                } else {
+                    child.removeAttribute('aria-current');
+                }
+                child.classList.toggle('bg-[var(--btn-plain-bg-hover)]', exact);
+                if (label) {
+                    label.classList.toggle('text-[var(--primary)]', exact);
+                    label.classList.toggle('font-semibold', exact);
+                    label.classList.toggle('text-black/75', !exact);
+                    label.classList.toggle('dark:text-white/75', !exact);
+                }
+            });
+
+            mobileNav.querySelectorAll('a[data-nav-top="true"]').forEach((link) => {
+                const rawUrl = link.getAttribute('data-nav-url') || '';
+                const matchList = (link.getAttribute('data-nav-match') || '').split(',').filter(Boolean);
+                const parentLi = link.closest('li');
+                const hasActiveChild = Boolean(parentLi?.querySelector('a[data-nav-child="true"][aria-current="page"]'));
+                const exact = isExactNavMatch(rawUrl, currentPath, currentSearch);
+                const active = Boolean(
+                    rawUrl && (
+                        exact ||
+                        (!rawUrl.includes('?') && !rawUrl.includes('#') && normalizeClientPath(rawUrl) === currentPath) ||
+                        matchList.some((prefix) => matchesNavPrefix(prefix, currentPath)) ||
+                        hasActiveChild
+                    )
+                );
+                const label = link.querySelector('[data-nav-label]');
+                if (exact) {
+                    link.setAttribute('aria-current', 'page');
+                } else {
+                    link.removeAttribute('aria-current');
+                }
+                link.classList.toggle('bg-[var(--btn-plain-bg-hover)]', active);
+                if (label) {
+                    label.classList.toggle('text-[var(--primary)]', active);
+                    label.classList.toggle('text-black/75', !active);
+                    label.classList.toggle('dark:text-white/75', !active);
+                }
+            });
+
+            mobileNav.classList.add('float-panel-closed');
+        }
+    }
+
     function toggleFloatPanel(panel) {
         if (!panel) return;
         const isClosed = panel.classList.contains('float-panel-closed');
@@ -155,6 +378,11 @@ function loadButtonScript() {
             standardNav.style.display = hasValidAuth() ? 'none' : '';
         }
     }
+
+    syncActiveNavState();
+    document.addEventListener('astro:page-load', syncActiveNavState);
+    document.addEventListener('merkin:page-load', syncActiveNavState);
+    window.addEventListener('popstate', syncActiveNavState);
 }
 
 loadButtonScript();
