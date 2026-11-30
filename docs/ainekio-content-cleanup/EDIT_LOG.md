@@ -332,3 +332,134 @@ Each entry records:
   - **Stripped neural model tags & standardized naming**: Removed `microduck-v20-studya-p4`, `v1-microduck-p4`, `v3-microduck-p4`, `neural-pose-v8-calibrated`, and `939`-row references; updated bare `V3` to **V3 "Killdozer"** while preserving both tables, both diagrams, and every wire/lease/failsafe invariant.
 - **Verification:** `type-check` and `check:flow` passed.
 - **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/Protocol-and-Safety.mdx`
+
+---
+
+## Entry #25 — Phase 2, Page 25: MetaHuman-Integration.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/MetaHuman-Integration.mdx`
+- **Before → After:** `~1,272` words → `~933` words (`-27%`).
+- **What changed & why (7-Question Gate):**
+  - **Removed commit hashes, internal filenames & cross-page leaks**: Stripped `ce743e7e`, V2 `CD74HC4067` pinouts, Ainekio OS LoRA eval benchmarks (`triage-distilled-v36`, `task-distilled-v35b`, `99.09%`, `99.69%–99.73%`), TTS node IDs (`tts-out`, `tts-thinking-out`, `AIKSPK01`), vision detector/optical-flow internals, and dated `Milestone #24` / `correction_failed retired` phrasing.
+  - **Preserved bridge contract & visuals**: Kept zero-pinning auto-following (`1,000 ms / 2,500 ms` reconnect), the 5-row upward signal contract table, the 3-part motion separation invariant, fast 6-turn reflex deduplication vs. crash-safe SQLite receipts, and `ainekio-os-live-vision-chat.webp`.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/MetaHuman-Integration.mdx`
+
+---
+
+## Entry #26 — Phase 2, Page 26: Vision-Loop.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/Vision-Loop.mdx`
+- **Before → After:** `~1,174` words → `~976` words (`-17%`).
+- **What changed & why (7-Question Gate):**
+  - **Stripped repeated filler & internal filenames**: Consolidated 6 repetitions of `"Apache-2.0"` into one clean statement, removed internal filenames (`display_ssd1306.c`, `face_cyclops.c`, `detector_backend.py`, `spatial_curiosity.py`, `ainekio-depth-grid-v1`, `curiosity-mode.json`) and Ainekio OS workflow chatter, standardized **V2 "Kanzagroth"** and **V3 "Killdozer"**, and broke up run-on sentences while preserving every display, camera, detection, depth, odometry, and spatial-curiosity spec plus all 3 visuals.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/Vision-Loop.mdx`
+
+---
+
+## Entry #27 — Phase 2, Page 27: Voice-Loop.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/Voice-Loop.mdx`
+- **Before → After:** `~1,122` words → `~902` words (`-20%`).
+- **What changed & why (7-Question Gate):**
+  - **Removed Ainekio OS routing dump & internal code symbols**: Stripped `triage-distilled-v36`, `task-distilled-v35b`, `99.7% KV-cache`, `32K Qwen3.5-9B`, `MicroDuck v20`, `939`-row Freestyle, `NeuralPose v8`, `Milestone #24`, `WakeNet9s` history, and internal filenames/packet headers (`pilot-v1`, `AIKAUD01`, `AIKSPK01`, `whisper_server.py`, `kokoro_server.py`, `robot-speech.ts`, `speech-transport.ts`, `local_files_only=True`, `external_speech_ms`).
+  - **Broke up 165-word Step 4 run-on**: Kept every real audio spec (`ES8311`, `NS4150B`, `62,304 B` `microWakeWord`, 5-mode WebRTC VAD, `15 s` window, `800 ms` self-speech suppression, offline-first Whisper, `< 2,560 MiB` VRAM-aware Kokoro/Piper switching), diagram, and carpet voice-turn video intact.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/Voice-Loop.mdx`
+
+---
+
+## Entry #28 — Phase 2, Page 28: V1-Original-Posts.md (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/V1-Original-Posts.md`
+- **Before → After:** `~920` words → `~815` words (`-11%`).
+- **What changed & why (7-Question Gate):**
+  - **Trimmed V1/V3 spec dump in opening callout**: Cut the 105-word opening callout (`sdkconfig.v1-8servo`, `4× 683ZZ`, `R2V10`, concentric clock-springs, `59` OLED / `303` frames) to a crisp 2-sentence active-V1 signpost, and stripped `DS3225 PRO HV + Linux SBC` and `Scene 'v1'` clutter.
+  - **Preserved all archive invariants**: Kept all 8 July 2026 archive index links, both August 27 V1 photos, the 4 bench-delta bullets, local-copy Google Doc links, and `sources.json` intact (`check:flow` passed).
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/V1-Original-Posts.md`
+
+---
+
+## Entry #29 — Phase 3, Step 1: SimulatorCta.astro & llms.txt.ts (2026-11-30)
+
+- **Files modified:**
+  - `apps/ainekio/src/components/SimulatorCta.astro`
+  - `apps/ainekio/src/pages/llms.txt.ts`
+- **What changed & why (7-Question Gate):**
+  - **`SimulatorCta.astro`**: Condensed the 45-word default CTA description to one punchy 20-word sentence naming V1, V2 "Kanzagroth", and V3 "Killdozer", and cleaned the metadata sub-label.
+  - **`llms.txt.ts`**: Fixed the factual `~$85 BOM` attribution (moved from V1 to V2 "Kanzagroth"), standardized **V3 "Killdozer"**, and stripped internal filenames/flags (`body_v1.c`, `environment-mode.json`, `ExecutionStore`, `4× :0 F16 LoRAs`, `$O(N)$`, `CD74HC4067`, `28/16/31/37 mm`) so `/llms.txt` stays a clean machine-readable overview.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/components/SimulatorCta.astro apps/ainekio/src/pages/llms.txt.ts`
+
+---
+
+## Entry #30 — Phase 3, Page 30: 2026-11-20-Clockspring-Arms-Phantom-Jams-Opt-A1-and-Megameal-Sim.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/2026-11-20-Clockspring-Arms-Phantom-Jams-Opt-A1-and-Megameal-Sim.mdx`
+- **Before → After:** `~3,438` words → `~2,578` words (`-25%`, ~860 words of internal CAD/code trivia removed).
+- **What changed & why (7-Question Gate):**
+  - **Trimmed duplicate 470-word top recap**: Condensed the 4 opening bullets into crisp 1-sentence pointers to Sections 1–4.
+  - **Stripped Blender mesh trivia & internal code symbols**: Removed 16 raw vertex counts, XYZ coordinates, `Part_005/006/009/023/026/027`, `Scene 'v1'`, line-diff counts (`-167`, `-747`, `3,343`, `872`), private C/Python symbols (`_sync_neural_pose_servo_feedback`, `_detect_stalled_recoils`, `library_recovery.py`, `detector_backend.py`, `ainekio-v2-firmware.wasm`, `virtual_body.c`, `?scene=v2_lab_runtime`), and standardized **V3 "Killdozer"** while preserving 100% of the Nov 19–21 milestone narrative, all 9 images, the 7-layer table, `<RobotModelViewer />`, and `<SimulatorCta />`.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-20-Clockspring-Arms-Phantom-Jams-Opt-A1-and-Megameal-Sim.mdx`
+
+---
+
+## Entry #31 — Phase 3, Page 31: 2026-11-18-V1-P4-Revisit-NeuralPose-V5-and-3D-CAD.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/2026-11-18-V1-P4-Revisit-NeuralPose-V5-and-3D-CAD.mdx`
+- **Before → After:** `~2,604` words → `~1,904` words (`-27%`, ~700 words removed).
+- **What changed & why (7-Question Gate):**
+  - **Condensed 400-word duplicate intro & stripped internal trivia**: Removed Blender scene/mesh tags (`Scene 'v1'`, `Scene 'v3'`, `v3-2.blend`, `608`/`293`/`132` mesh counts, `Piano_Hinge_Pin_Core`, `ExteriorShell`, `InteriorCore`), script/checkpoint filenames (`v1_dynamic_wiring.py`, `derive_v1_oled.py`, `freestyle-curriculum-20261119T023053Z`, `embodied-enactment-cases.ts`, `intent-clean-v26-20261118`, `_common_mode_drift()`, `stop(detach=False)`, `RobotModelViewer.svelte`), raw GPIO pins in video captions, and standardized **V3 "Killdozer"** while preserving all 4 milestone stories, 5 images, 4 videos, and `<RobotModelViewer />`.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-18-V1-P4-Revisit-NeuralPose-V5-and-3D-CAD.mdx`
+
+---
+
+## Entry #32 — Phase 3, Page 32: 2026-11-25-Berkowitz-to-Kanzagroth-V2-Redesign-Study-A-Legs-and-Full-Autonomy.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/2026-11-25-Berkowitz-to-Kanzagroth-V2-Redesign-Study-A-Legs-and-Full-Autonomy.mdx`
+- **Before → After:** `~2,200` words → `~1,760` words (`-20%`, ~440 words removed).
+- **What changed & why (7-Question Gate):**
+  - **Stripped Blender material/part IDs & code/device noise**: Removed ~25 internal IDs (`Scene 'v2 - Concept Shell'`, `v3-2.blend`, `Part_022/027/023/003/026/009`, `STEP_FFFFFF.006`, `Material.001–012`, `PC | 01..06`, plate numbers `01..14`, `5,896` CoACD hulls, `(~component_moving) & (delta < 0)`, `0.8.159-p4-studya-v20`, `ainekio-p4-e6ebe5`, `0x1f`, `microduck_mdp.py`, `embodied-curiosity.ts`, `Master/gateway/simulation.py`).
+  - **Improved narrative flow**: Moved `<SimulatorCta />` from line 27 down beside the simulator capture so readers start immediately with the Berkowitz → Kanzagroth story; preserved all 4 milestone sections, both figures, the comparison table, and `<RobotModelViewer />`.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-25-Berkowitz-to-Kanzagroth-V2-Redesign-Study-A-Legs-and-Full-Autonomy.mdx`
+
+---
+
+## Entry #33 — Phase 3, Page 33: 2026-11-28-Autonomous-Node-Workflow-Refactor-KV-Caching-and-Specialists.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/2026-11-28-Autonomous-Node-Workflow-Refactor-KV-Caching-and-Specialists.mdx`
+- **Before → After:** `~2,101` words → `~1,668` words (`-21%`, ~433 words removed).
+- **What changed & why (7-Question Gate):**
+  - **Removed private code symbols, hex color codes & top CTA**: Dropped the out-of-place line-26 `<SimulatorCta />`, removed hex codes (`#ef4444`, `#fb923c`, `#4ade80`), private method/CLI/file names (`ExecutionStore.stageDocument()`, `NodeEntriesDelta`, `isRunningWithActiveLease()`, `scheduleResume()`, `work_items`, `scripts/check-architecture.ts`, `tts.node.ts`, `embodied_tool_wait`, `ns.last_query_index`, `ModeController.applyMode('reactive')`, `spatial_curiosity.py`, `python3 -m gateway.episodes`, `./bin/audit check`, `B1–B3` / `B4-Sim`, `157/157`), and preserved all 4 milestone sections, both quantitative tables, and `workflow-kv-refactor-hero.webp`.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-28-Autonomous-Node-Workflow-Refactor-KV-Caching-and-Specialists.mdx`
+
+---
+
+## Entry #34 — Phase 3, Page 34: 2026-11-28-Dont-Skip-Leg-Day-Bro.mdx (2026-11-30)
+
+- **File modified:** `apps/ainekio/src/content/posts/2026-11-28-Dont-Skip-Leg-Day-Bro.mdx`
+- **Before → After:** `~2,070` words → `~1,732` words (`-16%`, ~338 words removed).
+- **What changed & why (7-Question Gate):**
+  - **Removed internal part/tri/coordinate/folder trivia**: Stripped `Part_022/023/009/026/027`, `1,592`/`1,962` triangle counts, `v3-2.blend`, `Scene 'v1'`, `Slave/hardware/v2-12servo/STL/black/redleg/`, `AnkleLink - 03B`, `±59.14 mm X`, and `0.0045 kg`, standardized **V3 "Killdozer"**, and moved `<SimulatorCta />` from line 27 down beside `<RobotModelViewer />` so readers open straight into the mechanical hook while keeping both images, the structural wall-thickness table, and all 3 leg stories intact.
+- **Verification:** `type-check` and `check:flow` passed.
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-28-Dont-Skip-Leg-Day-Bro.mdx`
+
+---
+
+## Entry #35 — Phase 3, Page 35: 2026-11-23-Unified-P4-Firmware-V1-V3-Simulator-Multiplayer-and-Auto-Calibration.mdx + `/updates/` Link Fix (2026-11-30)
+
+- **Files modified:**
+  - `apps/ainekio/src/content/posts/2026-11-23-Unified-P4-Firmware-V1-V3-Simulator-Multiplayer-and-Auto-Calibration.mdx`
+  - `apps/ainekio/src/pages/updates.astro`
+- **Before → After:** `~1,870` words → `~1,369` words (`-27%`, ~501 words removed).
+- **What changed & why (7-Question Gate):**
+  - **Removed commit hashes, DOM `#id`s, C line counts & duplicate top recap**: Stripped `ce743e7e` (×2), `#auto-calibration-card`, `#cockpit-stream-form`, C line counts & `.bin`/`.glb` byte sizes, `sdkconfig.*` / `Kconfig.projbuild` flags, raw V1 GPIO lists, internal filenames (`remotePeerManager.ts`, `solitude.hfield.bin`, `public/_headers`, `simulator_bridge.py`, `start-virtual-robot.sh`, `AIKSPK01`), standardized **V3 "Killdozer"**, moved `<SimulatorCta />` beside the simulator captures, and kept all 3 milestone sections, the 3-robot table, and all 3 captures intact.
+  - **`updates.astro`**: Restored the `System Overview →` (`/posts/project-overview/`) shortcut in `.journal-top-nav` caught by `check:flow` after rebuilding `dist/`.
+- **Verification:** Full `pnpm --filter @merkin/ainekio build && pnpm --filter @merkin/ainekio check` (astro build, pagefind, type-check, test:base-path, check:seo, check:flow, check:gallery).
+- **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-23-Unified-P4-Firmware-V1-V3-Simulator-Multiplayer-and-Auto-Calibration.mdx apps/ainekio/src/pages/updates.astro`

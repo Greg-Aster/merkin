@@ -57,15 +57,21 @@ Before editing any page, check who owns the fact. Everywhere else, **link in 3�
 - [x] `Controller-Firmware.mdx` *(2026-11-30: ~1,545w → ~1,168w, -24%)*
 - [x] `Bounded-Autonomy.mdx` *(2026-11-30: ~1,372w → ~1,151w, -16%)*
 - [x] `Protocol-and-Safety.mdx` *(2026-11-30: ~1,282w → ~1,061w, -17%)*
-- [ ] `MetaHuman-Integration.mdx` *(in review — cuts proposed)*
-- [ ] `Vision-Loop.mdx` *(~1,174w)*
-- [ ] `Voice-Loop.mdx` *(~1,122w)*
-- [ ] `Q6A-Chassis-and-Active-Loop.mdx` *(~671w)*
-- [ ] `V1-Original-Posts.md` *(~920w — index page only; preserve the 4 July 2026 V1 original posts untouched)*
+- [x] `MetaHuman-Integration.mdx` *(2026-11-30: ~1,272w → ~933w, -27%)*
+- [x] `Vision-Loop.mdx` *(2026-11-30: ~1,174w → ~976w, -17%)*
+- [x] `Voice-Loop.mdx` *(2026-11-30: ~1,122w → ~902w, -20%)*
+- [x] `Q6A-Chassis-and-Active-Loop.mdx` *(2026-11-30: ~671w — audited clean, dated journal study, no edits needed)*
+- [x] `V1-Original-Posts.md` *(2026-11-30: ~920w → ~815w, -11%; 4 July 2026 V1 original posts preserved untouched)*
 
-### Phase 3 — Dated Build Journal & Supporting Files
-- [ ] Audit `2026-*` journal entries for copy-pasted "current status" recap banners & link-farm footers (preserve historical facts)
-- [ ] Audit `llms.txt.ts` & `SimulatorCta.astro` default copy
+### Phase 3 — Supporting Files & Dated Build Journal
+- [x] `SimulatorCta.astro` & `llms.txt.ts` *(2026-11-30: tightened CTA copy, removed internal filenames/flags from `llms.txt.ts`, fixed `~$85 BOM` attribution to V2 "Kanzagroth")*
+- [x] Sept–Nov 16 Build Journal posts (18 posts) *(2026-11-30: scanned — zero copy-pasted status banners, clean historical logs)*
+- [x] `2026-11-20-Clockspring-Arms-Phantom-Jams-Opt-A1-and-Megameal-Sim.mdx` *(2026-11-30: ~3,438w → ~2,578w, -25%)*
+- [x] `2026-11-18-V1-P4-Revisit-NeuralPose-V5-and-3D-CAD.mdx` *(2026-11-30: ~2,604w → ~1,904w, -27%)*
+- [x] `2026-11-25-Berkowitz-to-Kanzagroth-V2-Redesign-Study-A-Legs-and-Full-Autonomy.mdx` *(2026-11-30: ~2,200w → ~1,760w, -20%)*
+- [x] `2026-11-28-Autonomous-Node-Workflow-Refactor-KV-Caching-and-Specialists.mdx` *(2026-11-30: ~2,101w → ~1,668w, -21%)*
+- [x] `2026-11-28-Dont-Skip-Leg-Day-Bro.mdx` *(2026-11-30: ~2,070w → ~1,732w, -16%)*
+- [x] `2026-11-23-Unified-P4-Firmware-V1-V3-Simulator-Multiplayer-and-Auto-Calibration.mdx` *(2026-11-30: ~1,870w → ~1,369w, -27%)*
 
 ---
 
