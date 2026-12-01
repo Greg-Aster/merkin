@@ -55,22 +55,74 @@ const posts = allPosts.filter(post =>
   }
   return b.data.published.getTime() - a.data.published.getTime() || a.slug.localeCompare(b.slug)
 })
+
+const topicTabs = Object.entries(topics).map(([id, topic]) => ({
+  id,
+  title: topic.title,
+  count: posts.filter(p => getReading(p).topic === id).length,
+}))
+
+const generationTabs = [
+  { id: '', label: 'All versions', key: '' },
+  { id: 'v1', label: 'V1 · 8-Servo', key: 'v1' },
+  { id: 'v2', label: 'V2 Kanzagroth', key: 'v2' },
+  { id: 'v3', label: 'V3 Killdozer', key: 'v3' },
+  { id: 'both', label: 'Cross-version', key: '' },
+]
+
 const dateFormat = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `Category: ${categories.join(', ')}` : ''
 ---
 <div class="library-shell">
-  <section class="card-base article-library" data-article-library>
+  <section class="article-library" data-article-library>
     <header class="library-header">
-      <div class="library-header-copy">
-        <p class="library-eyebrow">Ainekio Documentation Library</p>
-        <h1 data-library-title data-default-heading={heading}>{heading}</h1>
-        <p class="library-lead">Reference guides, dated progress entries, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
-        {scope && <p class="library-scope">{scope} · <a href={url('/archive/')}>Browse complete library</a></p>}
+      <div class="library-rule-bar">
+        <span class="library-index">LIBRARY // {posts.length} TECHNICAL DOCUMENTS</span>
+        <nav class="library-shortcuts" aria-label="Library shortcuts">
+          <a href={url('/posts/project-overview/')}>System Overview →</a>
+          <span aria-hidden="true">·</span>
+          <a href={url('/updates/')}>Build Journal →</a>
+        </nav>
       </div>
-      <nav class="library-shortcuts" aria-label="Library shortcuts">
-        <a href={url('/updates/')}>Build Journal →</a>
-      </nav>
+      <h1 data-library-title data-default-heading={heading}>{heading}</h1>
+      <p class="library-lead">Reference guides, dated progress entries, and V1/V2/V3 documentation indexed by subsystem and robot version.</p>
+      {scope && <p class="library-scope">{scope} · <a href={url('/archive/')}>Browse complete library</a></p>}
     </header>
+
+    <!-- DIRECT SUBSYSTEM & GENERATION NAVIGATION (NO HIDDEN DROPDOWN-ONLY DISCOVERY) -->
+    <div class="library-quick-nav" aria-label="Quick filters">
+      <div class="quick-group" role="group" aria-label="Filter by subsystem">
+        <span class="quick-label">Subsystem</span>
+        <div class="quick-tabs">
+          <button type="button" class="quick-tab is-active" data-quick-filter="topic" data-value="" aria-pressed="true">
+            All <span class="tab-count">{posts.length}</span>
+          </button>
+          {topicTabs.map(tab => (
+            <button type="button" class="quick-tab" data-quick-filter="topic" data-value={tab.id} aria-pressed="false">
+              {tab.title} <span class="tab-count">{tab.count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="quick-group" role="group" aria-label="Filter by robot version">
+        <span class="quick-label">Lineage</span>
+        <div class="quick-tabs">
+          {generationTabs.map(tab => (
+            <button
+              type="button"
+              class:list={['quick-tab', { 'is-active': tab.id === '' }]}
+              data-quick-filter="generation"
+              data-value={tab.id}
+              aria-pressed={tab.id === '' ? 'true' : 'false'}
+            >
+              {tab.key && <span class:list={['lineage-key', `is-${tab.key}`]} aria-hidden="true"></span>}
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
 
     <form class="library-filters" method="get" data-library-filters aria-label="Filter articles">
       <label>Subsystem / topic<select name="topic"><option value="">All topics</option>{Object.entries(topics).map(([id,topic]) => <option value={id}>{topic.title}</option>)}</select></label>
@@ -90,13 +142,17 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     <div class="library-list">
       {posts.map(post => {
         const reading = getReading(post)
-        const isV1 = reading.generation === 'v1'
         const postHref = getPostUrlBySlug(post.slug)
         return <article data-library-entry data-topic={reading.topic} data-generation={reading.generation} data-kind={reading.kind} data-search={`${post.data.title} ${post.data.description}`.toLowerCase()}>
           <a class="library-image" href={postHref} tabindex="-1" aria-hidden="true"><img src={url(post.data.image)} alt="" loading="lazy" decoding="async" /></a>
           <div class="library-item-body">
             <div class="library-badges">
-              <span class:list={['badge-gen', { 'is-v1': isV1 }]}>{generations[reading.generation]}</span>
+              <span class="badge-gen">
+                {['v1', 'v2', 'v3'].includes(reading.generation) && (
+                  <span class:list={['lineage-key', `is-${reading.generation}`]} aria-hidden="true"></span>
+                )}
+                {generations[reading.generation]}
+              </span>
               <span class="badge-kind">{kinds[reading.kind]}</span>
               <time datetime={post.data.published.toISOString()}>{dateFormat.format(post.data.published)}</time>
             </div>
@@ -120,12 +176,24 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
     const form = root.querySelector<HTMLFormElement>('[data-library-filters]')!
     const names = ['topic', 'generation', 'kind', 'q'] as const
     const controls = Object.fromEntries(names.map(name => [name, form.elements.namedItem(name)])) as Record<typeof names[number], HTMLSelectElement | HTMLInputElement>
+    const quickButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-quick-filter]')]
     const entries = [...root.querySelectorAll<HTMLElement>('[data-library-entry]')]
     const count = root.querySelector<HTMLElement>('[data-library-results]')!
     const title = root.querySelector<HTMLElement>('[data-library-title]')!
     const note = root.querySelector<HTMLElement>('[data-library-topic-note]')!
     const empty = root.querySelector<HTMLElement>('[data-library-empty]')!
     const kindTitles: Record<string,string> = { reference: 'System reference guides', journal: 'Dated build journal entries', original: 'July 2026 early planning notes' }
+
+    function syncQuickTabs() {
+      for (const btn of quickButtons) {
+        const field = btn.dataset.quickFilter as 'topic' | 'generation'
+        const val = btn.dataset.value || ''
+        const active = controls[field].value === val
+        btn.classList.toggle('is-active', active)
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false')
+      }
+    }
+
     function applyFilters(historyMode: 'push' | 'replace' | false) {
       const {topic, generation, kind, q} = Object.fromEntries(names.map(name => [name,controls[name].value]))
       const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
@@ -146,6 +214,7 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
         : generation === 'v1' || generation === 'v2' || generation === 'v3'
           ? 'Includes cross-version comparison and architecture guides.'
           : 'Ordered with active V1/V2/V3 reference guides first, followed by dated journal logs and early July 2026 planning notes.'
+      syncQuickTabs()
       if (historyMode) {
         const address = new URL(location.href)
         for (const name of names) {
@@ -156,11 +225,21 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
         history[historyMode === 'push' ? 'pushState' : 'replaceState'](null,'',address)
       }
     }
+
     function readAddress() {
       const params = new URLSearchParams(location.search)
       for (const name of names) controls[name].value = params.get(name) || ''
       applyFilters(false)
     }
+
+    for (const btn of quickButtons) {
+      btn.addEventListener('click', () => {
+        const field = btn.dataset.quickFilter as 'topic' | 'generation'
+        controls[field].value = btn.dataset.value || ''
+        applyFilters('push')
+      })
+    }
+
     form.addEventListener('submit', event => { event.preventDefault(); applyFilters('push') })
     form.addEventListener('change', event => { if (event.target instanceof HTMLSelectElement) applyFilters('push') })
     controls.q.addEventListener('input', () => applyFilters('replace'))
@@ -173,108 +252,292 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
 
 <style>
   .library-shell { width: 100%; margin: 0; }
-  .article-library { padding: clamp(1.25rem, 2.6vw, 2rem); color: var(--text-color); }
+  .article-library {
+    padding: 0.5rem 0 2rem;
+    color: var(--text-color);
+  }
   .library-header {
+    margin-bottom: 1.75rem;
+  }
+  .library-rule-bar {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.85rem 1.5rem;
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.875rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--hairline);
   }
-  .library-header-copy { min-width: 0; flex: 1 1 34rem; }
-  .library-eyebrow { text-transform: uppercase; letter-spacing: .07em; font-size: .73rem; font-weight: 750; color: var(--primary); }
-  h1 { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 760; margin: .35rem 0 .45rem; line-height: 1.16; }
-  .library-lead { max-width: 74ch; font-size: 0.94rem; line-height: 1.6; color: color-mix(in srgb, var(--text-color) 88%, transparent); }
-  .library-scope { margin-top: .35rem; font-size: .88rem; }
-  a { color: var(--primary); text-underline-offset: .2em; }
+  .library-index {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  h1 {
+    font-size: clamp(2rem, 3.6vw, 2.85rem);
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: #f8fafc;
+  }
+  .library-lead {
+    max-width: 64ch;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+  }
+  .library-scope { margin-top: 0.5rem; font-size: 0.88rem; }
+  a { color: var(--primary); text-underline-offset: 0.22em; }
   a:hover { text-decoration: underline; }
 
   .library-shortcuts {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    font-size: 0.82rem;
-    font-weight: 680;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
   }
-  .library-shortcuts a {
-    padding: 0.36rem 0.7rem;
-    border-radius: 0.4rem;
-    background: rgb(0 0 0 / 0.22);
-    border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
-    text-decoration: none;
-    white-space: nowrap;
+  .library-shortcuts span { color: rgb(255 255 255 / 0.22); }
+
+  /* DIRECT SUBSYSTEM & LINEAGE QUICK TABS */
+  .library-quick-nav {
+    display: grid;
+    gap: 0.875rem;
+    padding: 1.125rem 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 1.25rem;
   }
-  .library-shortcuts a:hover {
+  .quick-group {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem 1rem;
+  }
+  .quick-label {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-color-muted);
+    padding-top: 0.45rem;
+  }
+  .quick-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .quick-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.82);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  }
+  .quick-tab:hover {
+    border-color: var(--hairline-accent);
+    color: #f8fafc;
+  }
+  .quick-tab.is-active {
     border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
-    text-decoration: none;
+    background: color-mix(in srgb, var(--primary) 14%, var(--surface-inset));
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .tab-count {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.68rem;
+    opacity: 0.7;
   }
 
-  /* Single compact horizontal filter bar on desktop — zero wasted second-row space */
+  .lineage-key {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    flex-shrink: 0;
+  }
+  .lineage-key.is-v1 { background: var(--lineage-v1); }
+  .lineage-key.is-v2 { background: var(--lineage-v2); }
+  .lineage-key.is-v3 { background: var(--lineage-v3); }
+
+  /* COMPACT FILTER FORM */
   .library-filters {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 0.9fr) minmax(0, 1.35fr) auto;
     align-items: end;
-    gap: 0.65rem;
-    margin: 1.1rem 0 1rem;
-    padding: 0.85rem 1rem;
-    background: rgb(0 0 0 / 0.22);
-    border: 1px solid color-mix(in srgb, var(--primary) 24%, transparent);
-    border-radius: 0.55rem;
+    gap: 0.75rem;
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.125rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control);
   }
-  label { font-size: .74rem; font-weight: 680; display: grid; gap: .32rem; color: color-mix(in srgb, var(--text-color) 88%, transparent); min-width: 0; }
-  select, input { min-width: 0; width: 100%; height: 2.35rem; border: 1px solid color-mix(in srgb,var(--primary) 30%,transparent); background: var(--card-bg); color: var(--text-color); padding: 0 .6rem; border-radius: .35rem; font: inherit; font-size: .86rem; }
-  select option { background: var(--card-bg); color: var(--text-color); }
-  .library-buttons { display: flex; align-items: center; gap: .45rem; height: 2.35rem; }
-  button { height: 2.35rem; padding: 0 .8rem; border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent); border-radius: .35rem; color: var(--primary); font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
-  button[type=submit] { background: var(--primary); border-color: var(--primary); color: #071b20; }
-  button:hover { filter: brightness(1.08); }
+  label {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: grid;
+    gap: 0.375rem;
+    color: var(--text-color-muted);
+    min-width: 0;
+  }
+  select, input {
+    min-width: 0;
+    width: 100%;
+    height: 2.375rem;
+    border: 1px solid var(--hairline-strong);
+    background: var(--surface-recessed);
+    color: var(--text-color);
+    padding: 0 0.625rem;
+    border-radius: 2px;
+    font-family: 'Inter Variable', 'Inter', sans-serif;
+    font-size: 0.85rem;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  select:focus-visible, input:focus-visible, .quick-tab:focus-visible, .library-buttons button:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  select option { background: #081016; color: var(--text-color); }
+  .library-buttons { display: flex; align-items: center; gap: 0.5rem; height: 2.375rem; }
+  .library-buttons button {
+    height: 2.375rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: 2px;
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.88);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .library-buttons button[type=submit] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #031217;
+  }
+  .library-buttons button:hover { filter: brightness(1.08); }
 
-  .library-status-bar { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem 1rem; margin-bottom: .7rem; }
-  .library-results { font-weight: 750; font-size: .92rem; }
-  .library-topic-note { font-size: .8rem; color: var(--text-color-muted); }
+  .library-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.375rem 1rem;
+    margin-bottom: 0.875rem;
+  }
+  .library-results {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #e2e8f0;
+  }
+  .library-topic-note { font-size: 0.82rem; color: var(--text-color-muted); }
 
-  .library-list { display: grid; }
+  .library-list {
+    display: grid;
+    border-top: 1px solid var(--hairline);
+  }
   .library-list article {
     display: grid;
-    grid-template-columns: 10.5rem minmax(0, 1fr) 10.5rem;
-    gap: 1.15rem;
-    padding: 1rem 0;
-    border-top: 1px solid color-mix(in srgb,var(--primary) 18%,transparent);
+    grid-template-columns: 11rem minmax(0, 1fr) 11rem;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--hairline);
     align-items: center;
   }
   .library-list article[hidden], [data-library-empty][hidden] { display: none; }
-  .library-image img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: .45rem; border: 1px solid rgb(255 255 255 / 0.08); }
+  .library-image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16/10;
+    object-fit: cover;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-recessed);
+  }
   .library-item-body { min-width: 0; align-self: start; }
-  .library-badges { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .72rem; color: var(--text-color-muted); }
-  .badge-gen, .badge-kind { padding: .1rem .45rem; border-radius: .26rem; font-weight: 650; border: 1px solid rgb(255 255 255 / 0.12); }
-  .badge-gen { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
-  .badge-gen.is-v1 { color: #fcd34d; border-color: rgb(245 158 11 / 0.38); background: rgb(245 158 11 / 0.1); }
-  h2 { font-size: 1.08rem; font-weight: 720; line-height: 1.35; margin: .32rem 0 .28rem; }
-  h2 a { color: var(--text-color); }
+  .library-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.6875rem;
+    color: var(--text-color-muted);
+  }
+  .badge-gen, .badge-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.45rem;
+    border-radius: 2px;
+    font-weight: 600;
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.85);
+  }
+  .badge-kind { color: var(--text-color-muted); }
+  h2 {
+    font-size: 1.08rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    margin: 0.45rem 0 0.375rem;
+  }
+  h2 a { color: #f8fafc; }
   h2 a:hover { color: var(--primary); }
-  h2 + p { line-height: 1.55; font-size: .88rem; color: color-mix(in srgb, var(--text-color) 85%, transparent); }
+  h2 + p {
+    line-height: 1.55;
+    font-size: 0.88rem;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+  }
 
   .library-item-side {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 0.35rem;
+    gap: 0.45rem;
     text-align: right;
   }
   .library-topic {
-    font-size: 0.72rem;
-    font-weight: 650;
-    padding: 0.18rem 0.55rem;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.04);
-    border: 1px solid rgb(255 255 255 / 0.08);
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     color: var(--text-color-muted);
   }
-  .library-open { font-size: 0.82rem; font-weight: 700; white-space: nowrap; }
-  .library-empty { padding: 1.25rem 0 0.25rem; color: var(--text-color-muted); font-size: 0.92rem; }
+  .library-open { font-size: 0.84rem; font-weight: 600; white-space: nowrap; }
+  .library-empty { padding: 1.5rem 0 0.25rem; color: var(--text-color-muted); font-size: 0.92rem; }
 
   @media (max-width: 960px) {
+    .quick-group { grid-template-columns: 1fr; }
+    .quick-label { padding-top: 0; }
     .library-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .library-query { grid-column: span 2; }
     .library-list article { grid-template-columns: 9.5rem minmax(0, 1fr); }
@@ -284,8 +547,8 @@ const scope = tags.length ? `Tagged: ${tags.join(', ')}` : categories.length ? `
   @media (max-width: 640px) {
     .library-filters { grid-template-columns: 1fr; }
     .library-query { grid-column: auto; }
-    .library-list article { grid-template-columns: 1fr; gap: .6rem; }
+    .library-list article { grid-template-columns: 1fr; gap: 0.75rem; }
     .library-item-side { grid-column: 1; }
-    .library-image img { max-height: 11.5rem; aspect-ratio: 16/9; }
+    .library-image img { max-height: 12rem; aspect-ratio: 16/9; }
   }
 </style>

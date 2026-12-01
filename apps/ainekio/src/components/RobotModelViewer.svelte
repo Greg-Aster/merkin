@@ -210,7 +210,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     clipCount: 38,
     envelope: '174.8 × 155.5 × 84.1 mm',
     actuators: '8× 4th-Wire MG90S · Under-Arm Clock-Springs',
-    compute: 'Unified ESP32-P4 (body_v1.c · v1-microduck-p4) · 0.96" OLED',
+    compute: 'ESP32-P4 · 0.96" OLED',
     guideHref: '/posts/ainekio-v1/',
     guideLabel: 'V1 Systems Guide',
     lineupX: -0.305,
@@ -218,14 +218,14 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v2: {
     id: 'v2',
     shortLabel: 'V2 Kanzagroth',
-    title: 'Ainekio V2 "Kanzagroth" · Study A Legs & Crimson Scout Shell',
-    badge: 'Active Floor Robot · Study A 12 DOF',
+    title: 'Ainekio V2 "Kanzagroth" · Four-Bar Legs & Visor Shell',
+    badge: 'Active Floor Robot · 12 DOF',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
     clipCount: 47,
     envelope: '237.6 × 141.5 × 125.9 mm',
-    actuators: '12× 4th-Wire MG90S · 28/16/31/37 mm Study A',
-    compute: 'ESP32-P4 (50 Hz MicroDuck v20 + NeuralPose v8) · 1.9" Visor LCD',
+    actuators: '12× 4th-Wire MG90S · Four-Bar Linkage Legs',
+    compute: 'ESP32-P4 (On-Chip Neural Gait) · 1.9" Visor LCD',
     guideHref: '/posts/ainekio-v2/',
     guideLabel: 'V2 Hardware Guide',
     lineupX: -0.058,
@@ -233,13 +233,13 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
   v3: {
     id: 'v3',
     shortLabel: 'V3 Killdozer',
-    title: 'Ainekio V3 "Killdozer" · DS3225 PRO & Self-Leveling Ankles',
+    title: 'Ainekio V3 "Killdozer" · DS3225 PRO & Self-Leveling Feet',
     badge: 'Live in Simulator · Physical Print Pending · 12 DOF',
     glbPath: '/models/ainekio-v3.glb',
     clipCount: 0,
     envelope: '406.4 × 236.5 × 385.6 mm',
-    actuators: '12× DS3225 PRO HV · Option A-1 + Self-Leveling Ankles',
-    compute: 'Radxa Dragon Q6A + ESP32-P4 · 2.8" Panoramic Cyclops TFT',
+    actuators: '12× DS3225 PRO HV · Self-Leveling Crawler Feet',
+    compute: 'Radxa Dragon Q6A + ESP32-P4 · 2.8" Panoramic Display',
     guideHref: '/posts/ainekio-v3-preview/',
     guideLabel: 'V3 Killdozer Guide',
     lineupX: 0.278,
@@ -3006,10 +3006,7 @@ onDestroy(() => {
   .robot-viewer.is-hero-embed {
     margin: 0;
     border-radius: 0;
-    border-left: 0;
-    border-right: 0;
-    border-bottom: 0;
-    border-top: 1px solid var(--hairline, rgb(255 255 255 / 0.08));
+    border: 0;
     box-shadow: none;
   }
 
