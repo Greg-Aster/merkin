@@ -557,6 +557,28 @@ const FACE_RECIPES: readonly FaceRecipe[] = [
   },
 ]
 
+export interface FaceRecipeMeta {
+  readonly name: string
+  readonly left: EyeShape
+  readonly right: EyeShape
+  readonly color: FaceColorKey
+  readonly anim: AnimKind
+  readonly accent: AccentKind
+  readonly periodMs: number
+}
+
+export const ROBOT_FACE_CATALOG: readonly FaceRecipeMeta[] = FACE_RECIPES.map(
+  ({ name, left, right, color, anim, accent, periodMs }) => ({
+    name,
+    left,
+    right,
+    color,
+    anim,
+    accent,
+    periodMs,
+  }),
+)
+
 const FACE_BY_NAME = new Map<string, FaceRecipe>(
   FACE_RECIPES.map(f => [f.name, f]),
 )
@@ -2184,6 +2206,56 @@ export function createRobotFaceSuite(
       for (const id of ['v1', 'v2', 'v3'] as const) {
         channels[id].texture.dispose()
         channels[id].mat.dispose()
+      }
+    },
+  }
+}
+
+export interface RobotFacePreviewRenderer {
+  paint: (modelId: RobotDisplayModelId, faceName: string, elapsedMs: number) => void
+}
+
+/**
+ * Pure 2D canvas renderer backed by the same firmware-matched expression recipes
+ * used on the 3D robot models, without importing Three.js.
+ */
+export function createRobotFacePreview(
+  canvas: HTMLCanvasElement,
+): RobotFacePreviewRenderer | null {
+  if (typeof document === 'undefined') return null
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  const scratchCanvas = document.createElement('canvas')
+  scratchCanvas.width = LCD_W
+  scratchCanvas.height = LCD_H
+  const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true })
+  let oledImg: ImageData | null = null
+
+  return {
+    paint(modelId, faceName, elapsedMs) {
+      const targetW =
+        modelId === 'v1' ? OLED_W * OLED_SCALE_OUT : modelId === 'v2' ? LCD_W : ILI_W
+      const targetH =
+        modelId === 'v1' ? OLED_H * OLED_SCALE_OUT : modelId === 'v2' ? LCD_H : ILI_H
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW
+        canvas.height = targetH
+        oledImg = modelId === 'v1' ? ctx.createImageData(targetW, targetH) : null
+      } else if (modelId === 'v1' && !oledImg) {
+        oledImg = ctx.createImageData(targetW, targetH)
+      }
+
+      const recipe = FACE_BY_NAME.get(faceName) ?? FACE_RECIPES[0]
+      if (modelId === 'v1') {
+        if (!scratchCtx || !oledImg) return
+        renderDualEyeLcd(scratchCtx, recipe, elapsedMs)
+        renderV1OledFromLcd(scratchCtx, ctx, oledImg)
+      } else if (modelId === 'v2') {
+        renderDualEyeLcd(ctx, recipe, elapsedMs)
+      } else {
+        renderV3Cyclops(ctx, recipe, elapsedMs)
       }
     },
   }
