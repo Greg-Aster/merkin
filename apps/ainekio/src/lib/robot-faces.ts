@@ -607,11 +607,18 @@ const AMBIENT_FACE_POOL: readonly string[] = [
 
 const MOTION_TO_FACE_ALIAS: Record<string, string> = {
   walk_forward: 'walk',
+  walk_fast: 'run',
+  walk_arc_left: 'walk',
   walk_backward: 'walk_slow',
+  strafe_left: 'crab',
+  strafe_right: 'crab',
   crawl_forward: 'crawl',
   crab_right: 'crab',
   turn_left: 'turn_left_90',
   turn_right: 'turn_right_90',
+  lay: 'lay_down',
+  wave_fr: 'wave',
+  wave_fl: 'wave',
   sad_motion: 'sad',
   surprised_motion: 'surprised',
   stand: 'default',

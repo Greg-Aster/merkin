@@ -10,24 +10,30 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Nine interactive 3D proving grounds, PS4/Xbox controller driving, reinforced V1–V3 legs, and inline camera images in Ainekio OS."
-  location: "simulator.ainek.io, V1/V2/V3 hardware & Ainekio OS"
-  updated: 2026-12-01
-  mileage: "9 interactive worlds · PS4/Xbox gamepad · Moderated multiplayer · Feed camera images"
-  section: "Polishing simulator.ainek.io from real visitor feedback—adding nine physics proving grounds, plug-and-play gamepad support, and moderated multiplayer—alongside inline camera images in Ainekio OS."
-  nextStop: "Run extended floor walking, obstacle, and unattended autonomy trials on V2 Kanzagroth."
-  note: "Sharing simulator.ainek.io publicly sparked a fast usability push: booting straight into Follow view, switching to an icon-first HUD with surface-matched footsteps, supporting USB and Bluetooth PS4/Xbox controllers, and building nine proving-ground worlds with rescue missions and extreme canyon trails. In parallel, Ainekio OS now displays captured robot camera frames inline inside the chat feed."
+  status: "Building a 1 Hz recurrent Salience Governor in Ainekio OS alongside MuJoCo neural motions in the 3D CAD studio and 9 simulator proving grounds."
+  location: "Ainekio OS Salience Governor, 3D CAD Studio & simulator.ainek.io"
+  updated: 2026-12-02
+  mileage: "1 Hz Salience Governor · 44-signal replay harness · V1–V3 neural studio clips · 9 sim worlds"
+  section: "Replacing stateless LLM trigger loops with a deterministic admission shell and a 1 Hz recurrent salience model that weighs positive-space events against quiet, novelty, and room tension."
+  nextStop: "Train Phase 3 GRU salience weights on replayed and counterfactual sessions, then qualify unattended Full Auto on V2 Kanzagroth."
+  note: "After watching Full Auto stack six overlapping inner monologues on a single unchanged remark ('I want to hope'), we audited four generations of autonomy in Ainekio OS and began building a two-layer Salience Governor: hard in-flight deduplication and external-evidence watermarks underneath a 1 Hz 44-signal recurrent salience network."
   areas:
+    - label: "Autonomy & Salience Governor"
+      status: "Phase 1–2 live · 44-signal 1 Hz replay"
+      detail: "Implemented in-flight agent deduplication, external-evidence rumination watermarks, CPU embedding novelty scoring, and an offline SQLite 1 Hz replay harness ahead of GRU ONNX training."
     - label: "Browser Simulator & Controls"
       status: "9 proving grounds · PS4/Xbox gamepad · v0.4 rooms"
       detail: "Expanded simulator.ainek.io to nine worlds with physics challenges and achievements, passive gamepad driving, simultaneous Ainekio OS co-driving, and passcode/kick room moderation."
     - label: "Hardware Legs & 3D Studio"
-      status: "Synced V1/V2/V3 CAD + live studio faces"
-      detail: "Reinforced V2 Kanzagroth's linkages, tested V3 crawler ankles, finished V1 clock-spring arms, and brought live animated expressions to the 3D CAD studio."
-    - label: "Ainekio OS & Vision"
-      status: "23 workflows · Inline feed images · simctl"
-      detail: "Added inline camera observation images inside the Ainekio OS chat feed, hardened speech and supervision queues, and added the simctl virtual robot CLI."
+      status: "V1/V2/V3 MuJoCo neural clips + live faces"
+      detail: "Updated all three robots in the homepage 3D CAD studio—including newly rigged V3 Killdozer crawler ankles—to genuine 500 Hz MuJoCo neural gait and posture rollouts."
 entries:
+  - title: "Salience and the Spark of Life: why four autonomy systems fell short, and moving to a 1 Hz Salience Governor"
+    date: 2026-12-02
+    location: "Ainekio OS Salience Governor & V2 Kanzagroth"
+    mileage: "4-system audit · Positive/negative space · 1 Hz GRU replays"
+    summary: "Auditing four autonomy generations in Ainekio OS after a live Full Auto rumination failure, explaining how a 1 Hz Salience Governor models positive space, negative space, overload, and tension, and reporting what the first head-to-head offline replays exposed."
+    url: "/posts/2026-12-02-salience-and-the-spark-of-life/"
   - title: "Testing in the Wild: nine-world proving grounds, PS4 controllers, and real-user polish"
     date: 2026-12-01
     location: "simulator.ainek.io, Body Control & Ainekio OS"

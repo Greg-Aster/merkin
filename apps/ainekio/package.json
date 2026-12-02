@@ -19,7 +19,9 @@
     "lint": "biome check ./src",
     "lint:fix": "biome check --write ./src",
     "preinstall": "npx only-allow pnpm",
-    "prepare:gallery": "node scripts/prepare-gallery.mjs"
+    "prepare:gallery": "node scripts/prepare-gallery.mjs",
+    "prepare:motions": "tsx scripts/generate-studio-motions.ts",
+    "prepare:v3-glb": "python3 scripts/export-v3-studio-glb.py"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.4",

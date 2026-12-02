@@ -159,11 +159,14 @@
     }
 
     code {
-        @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1.5 py-0.5 overflow-hidden;
-        border-radius: 2px;
-        border: 1px solid rgb(255 255 255 / 0.07);
-        font-size: 0.85em;
+        background: rgb(255 255 255 / 0.055);
+        color: rgb(226 232 240 / 0.94);
+        padding: 0.1rem 0.35rem;
+        border-radius: 3px;
+        border: 1px solid rgb(255 255 255 / 0.08);
+        font-size: 0.86em;
         font-family: var(--font-mono-tech);
+        overflow: hidden;
         &:before {
             content: none;
         }

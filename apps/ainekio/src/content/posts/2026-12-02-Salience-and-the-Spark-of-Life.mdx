@@ -1,0 +1,159 @@
+---
+title: "Salience and the Spark of Life: Why Four Autonomy Systems Fell Short, and Moving to a 1 Hz Salience Governor"
+published: 2026-12-02T14:30:00-08:00
+updated: 2026-12-02
+description: "An architectural breakdown of four autonomy attempts in Ainekio OS—downtime timers, lizard-brain rules, Trigger Manager schedules, and stateless LLM operators—why they failed during live floor testing, how a 1 Hz recurrent Salience Governor models positive space, negative space, and tension, and what the first offline replays revealed."
+image: "/posts/2026-12-02-salience-and-the-spark-of-life/salience-tension-void-hero.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio OS, Autonomy, Salience, Active Operator, Trigger Manager, Neural Networks, Companion AI, V2 Kanzagroth]
+category: "Ainekio OS"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: metahuman
+  generation: both
+  kind: journal
+  next: project-overview
+  related: ["2026-12-01-simulator-proving-grounds-gamepad-and-usability-push", "2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists", "bounded-autonomy", "ainekio-os"]
+---
+
+Responding to a direct command like "please stand" or "find the cat" is command handling, not autonomy. True companion autonomy requires Ainekio to take meaningful initiative on its own—choosing an activity that fits the moment, carrying it forward with observable progress, and letting the real outcome shape what happens next.
+
+Across four successive architectures in **[Ainekio OS](/posts/ainekio-os/)**, autonomous control for **Ainekio V2 "Kanzagroth"** progressed from pre-programmed idle timers to language-model decision loops. Each system functioned at a basic level, yet none produced convincing agency or a spark of life. Either they fired blindly on a clock, or they pegged the local GPU queuing repetitive inner thoughts with no sense of the physical room.
+
+<figure className="my-6">
+  <img src="/posts/2026-12-02-salience-and-the-spark-of-life/salience-tension-void-hero.webp" alt="Editorial illustration of the crimson-and-black 3D-printed Ainekio V2 Kanzagroth quadruped standing at the threshold between a warm workbench doorway and an obsidian nocturnal plain, gazing at cyan-and-amber salience ripples around a fallen leaf while stopped clockwork gears, a split classical bust, and dormant glass axons sit in the mist." width="1600" height="900" loading="eager" className="w-full rounded-xl" />
+  <figcaption><strong>At the boundary of positive and negative space:</strong> Moving Ainekio's autonomy past static schedules and stateless language-model loops toward a continuous 1 Hz salience model.</figcaption>
+</figure>
+
+---
+
+## 1. Four prior attempts—and how each one broke down
+
+Autonomous behavior in Ainekio OS evolved through four generations, moving from hard-coded schedules toward language-model selection:
+
+1. **Downtime time agents:** The earliest background agents simply waited for idle intervals and fired boredom, reflection, or curiosity tasks on a timer. Because clock time was the only driver, the robot could not distinguish peaceful quiet from an empty room or tell whether a previous reflection had already run its course.
+2. **Lizard brain:** An early reactive layer wired system metrics, recent activity history, and candidate triggers into reflex rules. It reacted quickly when numbers shifted, yet it accumulated brittle edge cases, lacked sustained context, and was eventually retired.
+3. **Trigger Manager:** Scheduling was consolidated into a deterministic manager handling fixed wall-clock routines, such as the nightly sleep cycle, alongside simple event counters. Deterministic admission works cleanly for maintenance, but hard-coded thresholds introduce repetition and bias—they cannot read nuance, mood, or a changing room.
+4. **Active Operator (LLM-as-trigger):** After [consolidating the cognitive graphs](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/), a local 9B language model scored operation activation on a 0–100 scale—firing at 100% in Semi-Auto and picking the highest positive score in Full Auto.
+
+The December 2 live floor test showed exactly why asking a stateless language model to act as the trigger loop fails in practice.
+
+Placed on the floor in Full Auto, Ainekio remained disarmed and motionless while Active Operator picked Reflection once and then chained into Train of Thought. Six consecutive assessments then re-selected Train of Thought back-to-back on the exact same earlier "I want to hope" exchange—stacking six overlapping 45–88 second inner monologues onto the single local GPU slot while attempting to answer an outward remark through a private inner-only workflow.
+
+Sending an explicit floor prompt ("find the cat") broke the loop briefly. The robot stood, turned, captured an image, and started moving, yet Full Auto drifted right back to the same reflection topic during the search. Meanwhile, an overlapping turn and forward walk collided on movement ownership, cancelling the active command and leaving a stray forward walk streaming until it was manually stopped. The robot had plenty of compute and working legs, yet zero direction.
+
+| Autonomy Generation | Mechanism | What Worked | Why It Failed to Feel Alive |
+| --- | --- | --- | --- |
+| **1. Downtime Agents** | Fixed idle timers and intervals | Simple background scheduling | Fired on the clock regardless of room state or prior outcomes |
+| **2. Lizard Brain** | Reactive metric and history rules | Fast reaction to raw state shifts | Brittle hard-coded reflexes; no sustained context; retired |
+| **3. Trigger Manager** | Wall-clock schedules and counters | Reliable admission for nightly sleep | Purely mechanical; introduced repetition and bias |
+| **4. Active Operator** | Stateless 9B model scoring 0–100 bars | Semantic reading of a single snapshot | No felt time or saturation; queued 6× duplicate inner loops |
+
+<figure className="my-6">
+  <img src="/posts/2026-12-02-salience-and-the-spark-of-life/four-ghosts-of-autonomy.webp" alt="Editorial workshop illustration showing Ainekio V2 Kanzagroth standing in the foreground beneath four retired autonomy relics: frozen brass metronomes, a jumper-wired wireframe reptile skull, an industrial relay bank, and a server cabinet trapped in an amber feedback loop." width="1600" height="900" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Four retired approaches to initiative:</strong> Fixed metronomes, the jumper-wired lizard-brain daemon, mechanical trigger counters, and a stateless language model caught in recursive reflection.</figcaption>
+</figure>
+
+---
+
+## 2. Why we are switching to salience
+
+The conventional fix for a runaway task queue is a hard-coded state machine or behavior tree: write explicit rules like "after three reflections, go walk." That stops the GPU pileup, yet it brings back the exact rigidity and scripted bias that made earlier systems feel dead. A companion needs plasticity—the ability to respond differently to the same cue depending on what just happened, who is in the room, and how long things have been still.
+
+Human cognition offers a clearer framing. When a person sits idle, mind wandering sometimes shifts freely across topics and sometimes gets stuck on one unresolved concern. Boredom rises when an activity stops yielding anything new. Waiting stretches or shortens based on expectation. Whether one reaches for biological metaphors—lizard brain, medulla, axons, amygdala, prefrontal cortex—or psychoanalytic ones like id, ego, and superego, every one of them answers to a prior gate: **out of everything happening and not happening right now, what actually claims attention?**
+
+In neuroscience, that gate is the **salience network**, anchored in frontoinsular and anterior cingulate regions. It does not handle deep reasoning or motor trajectories. Its job is to monitor internal bodily state and external cues continuously, notice meaningful shifts, and hand control between resting inner thought and deliberate executive action.
+
+Ainekio already proved this division of labor in locomotion: its neural walking policies run on a continuous hertz cycle rather than asking a language model where to place each foot. Applying the same principle to autonomy means placing a lightweight recurrent **Salience Governor** on a steady 1 Hz human-scale heartbeat. The small neural network decides *when* something deserves attention; the 9B language model wakes only when a chosen moment actually needs interpretation, conversation, or a new plan.
+
+---
+
+## 3. How salience works: positive space, negative space, and the tension zone
+
+Previous systems evaluated only explicit events. A salience model operates inside the **tension zone** between **positive space** (events, actions, and active engagement) and **negative space** (silence, stillness, absence, and saturation):
+
+- **Negative space drives curiosity and restlessness:** Long quiet stretches, stationary posture, unvisited sectors in the robot's 8 × 45° spatial map, unanswered human remarks, and inner reflections circling unchanged evidence all build pressure over time. Beneath raw telemetry, this mirrors the quiet emptiness that nudges a living creature outward into an uncertain environment rather than remaining inert.
+- **Positive space shapes selective engagement:** A familiar person stepping into view might justify a greeting during a quiet stretch, yet warrant only a glance—or no interruption at all—during an active conversation. Repeated, independent mentions of a wish ("I wish I had ice cream") can steadily raise activation for Desire planning while counting each new utterance once rather than re-reading the same transcript on every tick.
+- **Continuing and waiting compete with acting:** Today's Semi-Auto mode keeps its 0–100 bars and 100% firing threshold, while Full Auto previously selected whichever positive bar was highest—forcing action even when every candidate was weak. Under salience, **continuing current work** and **staying quietly available** compete directly against **proposing a switch**. A new activity earns execution only when its activation clears both continuing and waiting by a switching margin, and once an activity completes and feeds its outcome back, its activation can naturally fall.
+
+### Interpreting conversation, persona, and overload
+
+Raw text has far too much variance for a tiny recurrent network to read directly. Instead of running an extra GPU language-model call on every tick, each new conversation turn is distilled once into compact structured cues—speaker, addressee, tone, request, wish, correction, or frustration—paired with a lightweight CPU text embedding that compares the latest utterance or inner reflection against a rolling window. High similarity across consecutive reflections directly measures rumination, while low similarity on a human turn flags fresh topic novelty at zero GPU cost.
+
+**Persona** acts as context for weighing those exact same signals. A rapid string of requests may raise engagement for a persona oriented toward helping, while the same workload after repeated failures may raise the value of pausing or checking in. Expressed human frustration, inferred mood, and permission trust remain distinct states under their existing owners.
+
+**Overload** is treated as a first-class governor state rather than a silent backlog. When requests arrive faster than the host can process them—tracked through pending turn age, queue depth, and model latency—the governor lowers activation for optional background work so the current request can catch up. If requests conflict, Ainekio can ask which comes first; if it simply needs a moment, a brief acknowledgment ("Give me a moment to catch up") reflects its real state without triggering another heavy reasoning pass.
+
+This design draws directly on three established lines of research: **Option-Critic** (learning when to continue or terminate multi-step activities), **Expected Value of Control** (weighing whether another 9B reasoning pass is worth its compute and latency), and **Schema-Guided Dialogue / D3ST** (structured dialogue-state inputs).
+
+---
+
+## 4. The Two-Layer Salience Governor and what the first replays revealed
+
+To prevent learned behavior from colliding with hardware or queue limits, the new autonomy architecture splits into two layers—mirroring how [bounded robot autonomy](/posts/bounded-autonomy/) wraps learned locomotion inside deterministic firmware safety bounds:
+
+<figure className="my-6">
+  <img src="/posts/2026-12-02-salience-and-the-spark-of-life/salience-tension-zone-diagram.webp" alt="Architecture diagram of the Two-Layer Salience Governor showing Positive Space signals on the left and Negative Space absences on the right converging into Layer A (Deterministic Governor Shell) and Layer B (1 Hz 44-signal 2-layer GRU Salience Network), gating Continue, Stay Quiet, and Switch + Delta before waking the 9B planner and Body Control." width="1600" height="960" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Two-Layer Salience Governor:</strong> Positive-space signals and negative-space absences converge into a deterministic admission shell and a 1 Hz recurrent salience network.</figcaption>
+</figure>
+
+### Layer A: Deterministic admission shell (implemented)
+
+Building on the mechanical strengths of the Trigger Manager, Layer A enforces hard invariants before any neural proposal can launch work:
+
+- **In-flight deduplication:** Finite background workflows—including chained child runs like Reflection leading into Train of Thought—cannot be queued again while an instance is already running or waiting.
+- **External-evidence watermarks:** Private inner workflows record the latest human or physical observation time so unchanged inner thoughts cannot re-trigger themselves in a loop.
+- **Queue and GPU backpressure:** Live local GPU load and pending turn age suppress optional self-talk during busy bursts.
+- **Inner vs. outward boundaries:** Private reflection writes strictly to inner dialogue, while outward speech and physical movement belong exclusively to the steerable embodied executor, with movement ownership requiring the prior walk to release before a replacement begins.
+
+### Layer B: 1 Hz recurrent salience model (44 signals on CPU)
+
+Every second, the feature extractor builds a compact 44-signal observation vector with explicit validity masks (so missing depth or unready power readings stay genuinely unknown) and real elapsed step time:
+
+| Signal Group (44 Signals) | Positive-Space Inputs | Negative-Space & Tension Inputs |
+| --- | --- | --- |
+| **1. Time & Circadian** | Local time of day and step interval | Elapsed quiet since human turn, reply, and progress |
+| **2. Human Attention** | Voice activity, person arrival, named face match | Unanswered human turn waiting for a reply |
+| **3. Novelty & Rumination** | Topic novelty, attributed wishes, corrections, frustration | Rolling inner-reflection similarity and repeated-task count |
+| **4. Body & Spatial** | IMU motion, servo faults, depth clearance, valid voltage | Stationary duration and unexplored 8 × 45° sector ratio |
+| **5. Compute & Backpressure** | Active steerable embodied task in flight | Pending user turn age, model latency, local GPU queue depth |
+| **6. Operation Readiness** | Eligible [Desire](/posts/bounded-autonomy/) plans and sleep window | Remaining curiosity capacity and cooldowns since last run |
+
+The first candidate model is a compact 2-layer recurrent GRU (64–128 hidden units, roughly 50K–150K parameters) trained in PyTorch and exported to ONNX on the host CPU (under 0.2 milliseconds per tick, zero GPU VRAM contention). Architecture selection remains explicitly open: the GRU will be benchmarked against a simple feedforward baseline and newer state-space models before locking in a final network.
+
+### What the first head-to-head offline replays showed
+
+Before letting any learned governor touch live Full Auto on physical servos, an offline 1 Hz replay harness was built to run head-to-head comparisons against recorded sessions—starting with the December 2 "I want to hope" and cat-search trace.
+
+Putting the first prototype GRU through those replays surfaced four concrete gaps right away:
+
+1. **Fewer calls is not automatically better:** The prototype eliminated the six-deep rumination pileup and picked up the explicit cat request within roughly a second, yet it also fired one unprompted startup proposal with no cue and stayed silent when earlier spatial context flagged unexplored room sectors.
+2. **Like-for-like evidence recovery matters:** Initial replays did not automatically restore the full sensor context saved with earlier assessments. Once missed-initiative scoring was added alongside saved-call counts, neither the baseline nor the first GRU passed the unprompted exploration cue—preventing a false win from simply waiting all the time.
+3. **Overload recovery and walk ownership still need end-to-end verification:** Offline overload tests confirmed optional work subsided during a burst, but still need a post-backlog cue to verify normal initiative resumes cleanly, alongside tracing the stray forward-walk handoff seen on the floor.
+4. **Shadow mode before live control:** The next milestone is running the Salience Governor in shadow mode alongside live operation—scoring missed opportunities, repeat suppressions, and timing on real sessions—before handing it Full Auto authority.
+
+---
+
+## 5. Roadmap and why this matters
+
+Moving from an offline prototype to a governor trusted with live servos and a local GPU follows four gated steps:
+
+1. **Evidence parity and balanced replay scoring:** Restore full historical sensor context automatically across recorded sessions so every candidate policy is scored jointly on duplicate suppression, missed initiative, startup false positives, and reaction timing.
+2. **Open architecture comparison and overload proof:** Benchmark the 2-layer GRU against a simple feedforward baseline and newer state-space models on held-out sessions, while verifying post-backlog initiative recovery and clean movement-ownership handoffs.
+3. **Shadow-mode bench trials:** Run the Salience Governor silently alongside live operation on V2 Kanzagroth—logging what it would have triggered, continued, or left quiet in real rooms before granting it live dispatch authority.
+4. **Live Full Auto qualification across bodies:** Graduate the governor to live Full Auto once shadow-mode traces demonstrate context-aware initiative without rumination loops or missed spatial cues, then carry the same 1 Hz salience interface onto V1 and V3 Killdozer.
+
+### What this changes for companion robotics
+
+Most AI systems today sit at one of two dead ends: either a reactive tool that stays inert until prompted, or an autonomous loop that burns compute chasing its own tail. Neither produces the feeling of a creature sharing a room.
+
+Separating **when to pay attention** from **what to think or say** solves both an engineering bottleneck and a behavioral one. On the hardware side, keeping continuous awareness inside a sub-millisecond 1 Hz CPU model prevents local GPUs and edge boards like the Radxa Dragon Q6A from drowning in background self-talk, reserving heavy 9B reasoning for moments that genuinely warrant it.
+
+On the behavioral side, the spark of life in a small companion does not come from constant motion or louder prompts. It comes from restraint, timing, and tension—knowing when to leave a quiet room undisturbed, recognizing when an inner thought has gone stale, feeling an unexplored corner pull at curiosity, and stepping into action only when something in the moment truly earns it.
+

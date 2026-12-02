@@ -26,7 +26,7 @@ export type ShellMode = 'full' | 'xray' | 'core'
 export type CameraPreset = 'three-quarter' | 'front' | 'side' | 'rear' | 'top'
 type DragMode = 'orbit' | 'pan'
 type MotionCategory = 'featured' | 'gaits' | 'emotes' | 'poses' | 'all'
-type LineupTarget = 'v2' | 'v1' | 'both'
+type LineupTarget = 'v2' | 'v1' | 'v3' | 'all'
 
 export let initialModel: ViewerMode = 'v2'
 export let allowModelSwitch = true
@@ -37,7 +37,7 @@ export let caption = ''
 export let pageGeneration: 'v1' | 'v2' | 'v3' | '' = ''
 
 type RobotId = 'v1' | 'v2' | 'v3'
-type AnimatableRobotId = 'v1' | 'v2'
+type AnimatableRobotId = 'v1' | 'v2' | 'v3'
 
 interface RobotMeta {
   id: RobotId
@@ -109,7 +109,40 @@ interface V2Rig {
   legs: Record<'FL' | 'FR' | 'RL' | 'RR', V2LegRig>
 }
 
-type RobotRig = V1Rig | V2Rig
+interface V3LegRig {
+  shoulder: THREEType.Object3D
+  carrier: THREEType.Object3D
+  crank: THREEType.Object3D
+  knee: THREEType.Object3D
+  rod: THREEType.Object3D
+  ankle?: THREEType.Object3D
+  ankleS1?: THREEType.Object3D
+  ankleIdler?: THREEType.Object3D
+  ankleK2?: THREEType.Object3D
+  restKneePos: THREEType.Vector3
+  restRodPos: THREEType.Vector3
+  chBase: number
+  rollSign: 1 | -1
+  ox: number
+  oz: number
+  cx: number
+  cz: number
+  dx0: number
+  dz0: number
+  px0: number
+  pz0: number
+  beta0: number
+  gamma0: number
+}
+
+interface V3Rig {
+  kind: 'v3'
+  root: THREEType.Object3D
+  restRootPos: THREEType.Vector3
+  legs: V3LegRig[]
+}
+
+type RobotRig = V1Rig | V2Rig | V3Rig
 
 type ShowcaseInspectionState = 'full' | 'xray' | 'core' | 'explode'
 
@@ -125,76 +158,135 @@ const V2_PX0 = 37.41523755796805
 const V2_PZ0 = 90.97953218263883
 const V2_PHI0 = -2.695952349746787
 
-const V2_TO_V1_FALLBACK: Record<string, string> = {
-  walk: 'walk_forward',
-  walk_turn_left: 'turn_left',
-  walk_turn_right: 'turn_right',
-  crawl_forward: 'walk_slow',
-  crawl_backward: 'walk_backward',
-  crawl_turn_left: 'turn_left',
-  crawl_turn_right: 'turn_right',
-  crab_right: 'crab',
-  crab_forward: 'crab',
-  crab_backward: 'crab',
-  crab_turn_left: 'turn_left',
-  crab_turn_right: 'turn_right',
-  turn_left_15: 'turn_left',
-  turn_right_15: 'turn_right',
-  crouch: 'sit',
-  lay_down: 'rest',
-  upright: 'stand',
+// V3 Killdozer Option A-1 54-22-46-56 four-bar + double-parallelogram crawler-ankle constants
+const V3_CARRIER_MM = 54.0
+const V3_CRANK_MM = 22.0
+const V3_PICKUP_MM = 46.0
+const V3_ROD_MM = 56.0
+const V3_A0 = -2.202809465985
+const V3_T0 = 3.055204643652
+const V3_ANKLE_LIMIT_RAD = 0.48
+
+const V3_LEG_DEFS: ReadonlyArray<{
+  cadLeg: 'RL' | 'RR' | 'FL' | 'FR'
+  jointBase: number
+  rollSign: 1 | -1
+  ox: number
+  oz: number
+  cx: number
+  cz: number
+}> = [
+  { cadLeg: 'RL', jointBase: 0, rollSign: -1, ox: 36.05, oz: -19.75, cx: 16.0, cz: 0.25 },
+  { cadLeg: 'RR', jointBase: 3, rollSign: 1, ox: 36.05, oz: -19.75, cx: 16.0, cz: 0.25 },
+  { cadLeg: 'FL', jointBase: 6, rollSign: -1, ox: -16.0, oz: -19.75, cx: -36.05, cz: 0.25 },
+  { cadLeg: 'FR', jointBase: 9, rollSign: 1, ox: -16.0, oz: -19.75, cx: -36.05, cz: 0.25 },
+]
+
+function solveV3FourBar(
+  ox: number,
+  oz: number,
+  cx: number,
+  cz: number,
+  aRad: number,
+  tRad: number,
+) {
+  const dx = ox + V3_CARRIER_MM * Math.cos(aRad)
+  const dz = oz + V3_CARRIER_MM * Math.sin(aRad)
+  const px = cx + V3_CRANK_MM * Math.cos(tRad)
+  const pz = cz + V3_CRANK_MM * Math.sin(tRad)
+  const wx = px - dx
+  const wz = pz - dz
+  const d = Math.max(1e-9, Math.hypot(wx, wz))
+  const along = Math.min(
+    V3_PICKUP_MM,
+    Math.max(
+      -V3_PICKUP_MM,
+      (V3_PICKUP_MM * V3_PICKUP_MM - V3_ROD_MM * V3_ROD_MM + d * d) / (2 * d),
+    ),
+  )
+  const h = Math.sqrt(Math.max(0, V3_PICKUP_MM * V3_PICKUP_MM - along * along))
+  const ex = dx + (along * wx - h * wz) / d
+  const ez = dz + (along * wz + h * wx) / d
+  return {
+    dx,
+    dz,
+    px,
+    pz,
+    beta: Math.atan2(ez - dz, ex - dx),
+    gamma: Math.atan2(ez - pz, ex - px),
+  }
+}
+
+const CROSS_ROBOT_CLIP_FALLBACK: Record<string, readonly string[]> = {
+  walk: ['walk_forward'],
+  walk_forward: ['walk'],
+  lay: ['lay_down'],
+  lay_down: ['lay'],
+  wave: ['wave_fr', 'wave_fl'],
+  wave_fr: ['wave'],
+  wave_fl: ['wave'],
+  dance: ['wave_fr', 'bow'],
+  celebrate: ['stretch', 'wave_fr'],
+  cute: ['bow', 'sit'],
+  pushup: ['crouch', 'bow'],
+  shake: ['wave_fl', 'stretch'],
+  nod: ['bow'],
+  point: ['wave_fr'],
 }
 
 const SHOWCASE_CLIPS_V2 = [
   'walk',
   'wave',
-  'crab',
+  'strafe_left',
   'dance',
   'celebrate',
-  'crawl_forward',
+  'walk_fast',
   'pushup',
   'bow',
   'cute',
-  'curious',
-  'run',
-  'surprised',
-  'worm',
-  'shrug',
-  'shake',
+  'turn_left',
   'stretch',
+  'shake',
   'sit',
   'point',
 ] as const
 
 const SHOWCASE_CLIPS_V1 = [
   'walk_forward',
-  'wave',
-  'crab',
-  'dance',
-  'celebrate',
-  'run',
-  'pushup',
+  'wave_fr',
+  'strafe_left',
   'bow',
-  'cute',
-  'macarena',
-  'salsa',
-  'worm',
-  'shrug',
-  'shake',
-  'surprised',
+  'walk_fast',
   'stretch',
+  'turn_left',
+  'wave_fl',
   'sit',
-  'point',
+  'crouch',
+  'walk_arc_left',
+] as const
+
+const SHOWCASE_CLIPS_V3 = [
+  'walk_forward',
+  'wave_fr',
+  'strafe_left',
+  'bow',
+  'walk_fast',
+  'stretch',
+  'turn_left',
+  'wave_fl',
+  'sit',
+  'crouch',
+  'walk_arc_left',
 ] as const
 
 const TRAVEL_GAIT_IDS = new Set([
   'walk',
   'walk_forward',
+  'walk_fast',
   'walk_backward',
-  'crawl_forward',
-  'crab',
-  'crab_right',
-  'run',
+  'strafe_left',
+  'strafe_right',
+  'walk_arc_left',
 ])
 
 const ALL_SHOWCASE_MODELS: ViewerMode[] = ['lineup', 'v2', 'v1', 'v3']
@@ -207,7 +299,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     badge: 'Active Floor Robot + Clock-Spring Arms · 8 DOF',
     glbPath: '/models/ainekio-v1.glb',
     motionPath: '/models/ainekio-v1-motions.json',
-    clipCount: 38,
+    clipCount: 16,
     envelope: '174.8 × 155.5 × 84.1 mm',
     actuators: '8× 4th-Wire MG90S · Under-Arm Clock-Springs',
     compute: 'ESP32-P4 · 0.96" OLED',
@@ -222,7 +314,7 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     badge: 'Active Floor Robot · 12 DOF',
     glbPath: '/models/ainekio-v2.glb',
     motionPath: '/models/ainekio-v2-motions.json',
-    clipCount: 47,
+    clipCount: 22,
     envelope: '237.6 × 141.5 × 125.9 mm',
     actuators: '12× 4th-Wire MG90S · Four-Bar Linkage Legs',
     compute: 'ESP32-P4 (On-Chip Neural Gait) · 1.9" Visor LCD',
@@ -236,7 +328,8 @@ const ROBOTS: Record<RobotId, RobotMeta> = {
     title: 'Ainekio V3 "Killdozer" · DS3225 PRO & Self-Leveling Feet',
     badge: 'Live in Simulator · Physical Print Pending · 12 DOF',
     glbPath: '/models/ainekio-v3.glb',
-    clipCount: 0,
+    motionPath: '/models/ainekio-v3-motions.json',
+    clipCount: 16,
     envelope: '406.4 × 236.5 × 385.6 mm',
     actuators: '12× DS3225 PRO HV · Self-Leveling Crawler Feet',
     compute: 'Radxa Dragon Q6A + ESP32-P4 · 2.8" Panoramic Display',
@@ -283,10 +376,10 @@ let prefersReducedMotion = false
 
 const modelBag: ViewerMode[] = []
 const viewBagAnimatable: ShowcaseInspectionState[] = []
-const viewBagStatic: ShowcaseInspectionState[] = []
 const clipBagByRobot: Record<AnimatableRobotId, string[]> = {
   v1: [],
   v2: [],
+  v3: [],
 }
 
 // Motion & Gait Drawer State
@@ -430,15 +523,11 @@ let camTween: {
 
 $: currentMeta = activeMode === 'lineup' ? null : ROBOTS[activeMode]
 $: effectiveMotionRobot = (
-  activeMode === 'v1'
-    ? 'v1'
-    : activeMode === 'v2'
+  activeMode === 'lineup'
+    ? lineupTarget === 'all'
       ? 'v2'
-      : activeMode === 'lineup'
-        ? lineupTarget === 'v1'
-          ? 'v1'
-          : 'v2'
-        : null
+      : lineupTarget
+    : activeMode
 ) as AnimatableRobotId | null
 
 $: currentMotionLib =
@@ -564,14 +653,13 @@ function scheduleShowcaseBeat(delayMs: number) {
 async function playShowcaseActionForCurrentMode(
   beatGen: number,
 ): Promise<number> {
-  if (activeMode === 'v3') return randomBetweenMs(9800, 13200)
-
-  // In 1:1 Lineup, animate only one robot at a time (alternating V2 and V1)
+  // In 1:1 Lineup, animate one robot at a time (rotating V2 -> V1 -> V3)
   // while the other robots stand calmly in neutral CAD pose with live expressions.
   let primaryRobot: AnimatableRobotId
   if (activeMode === 'lineup') {
     primaryRobot = lineupSoloTurn
-    lineupSoloTurn = lineupSoloTurn === 'v2' ? 'v1' : 'v2'
+    lineupSoloTurn =
+      lineupSoloTurn === 'v2' ? 'v1' : lineupSoloTurn === 'v1' ? 'v3' : 'v2'
     lineupTarget = primaryRobot
   } else {
     primaryRobot = activeMode
@@ -590,7 +678,11 @@ async function playShowcaseActionForCurrentMode(
   if (!lib || lib.clips.length === 0) return randomBetweenMs(10400, 13600)
 
   const sourcePool =
-    primaryRobot === 'v1' ? SHOWCASE_CLIPS_V1 : SHOWCASE_CLIPS_V2
+    primaryRobot === 'v1'
+      ? SHOWCASE_CLIPS_V1
+      : primaryRobot === 'v3'
+        ? SHOWCASE_CLIPS_V3
+        : SHOWCASE_CLIPS_V2
   const bag = clipBagByRobot[primaryRobot]
   const nextId = drawNextFromBag(bag, sourcePool, activeClipId)
   const clip =
@@ -688,7 +780,7 @@ async function runShowcaseBeat(beatGen: number) {
   showcaseModelBeatsLeft -= 1
   if (canCycleModelsInShowcase && showcaseModelBeatsLeft <= 0) {
     const nextModel = drawNextFromBag(modelBag, ALL_SHOWCASE_MODELS, activeMode)
-    showcaseModelBeatsLeft = nextModel === 'v3' ? 2 : randomBetweenMs(3, 4)
+    showcaseModelBeatsLeft = randomBetweenMs(3, 4)
     shellMode = 'full'
     await activateModeInternal(nextModel, false)
     if (beatGen !== showcaseGeneration) return
@@ -696,19 +788,13 @@ async function runShowcaseBeat(beatGen: number) {
 
   // 3. Choose cutaway / inspection state (Full Shell, X-Ray, Bare Core, or Explode)
   const nextInspection: ShowcaseInspectionState =
-    activeMode === 'v3'
-      ? drawNextFromBag(
-          viewBagStatic,
-          ['full', 'full', 'xray', 'core', 'explode'] as const,
+    showcaseBeatCount <= 2
+      ? 'full'
+      : drawNextFromBag(
+          viewBagAnimatable,
+          ['full', 'full', 'full', 'xray', 'core', 'explode'] as const,
           explodeTarget > 0.05 ? 'explode' : shellMode,
         )
-      : showcaseBeatCount <= 2
-        ? 'full'
-        : drawNextFromBag(
-            viewBagAnimatable,
-            ['full', 'full', 'full', 'xray', 'core', 'explode'] as const,
-            explodeTarget > 0.05 ? 'explode' : shellMode,
-          )
 
   if (nextInspection === 'explode') {
     resetPose()
@@ -1055,8 +1141,60 @@ function isExteriorMesh(obj: THREEType.Object3D): boolean {
 }
 
 function bindRobotRig(instance: THREEType.Group, id: RobotId): RobotRig | null {
-  if (!THREE || id === 'v3') return null
+  if (!THREE) return null
   const T = THREE
+
+  if (id === 'v3') {
+    const root = instance.getObjectByName('V3_RobotRoot')
+    if (!root) return null
+    const legs: V3LegRig[] = []
+    for (const def of V3_LEG_DEFS) {
+      const shoulder = instance.getObjectByName(`V3_${def.cadLeg}_Shoulder`)
+      const carrier = instance.getObjectByName(`V3_${def.cadLeg}_Carrier`)
+      const crank = instance.getObjectByName(`V3_${def.cadLeg}_Crank`)
+      const knee = instance.getObjectByName(`V3_${def.cadLeg}_Knee`)
+      const rod = instance.getObjectByName(`V3_${def.cadLeg}_Rod`)
+      if (!shoulder || !carrier || !crank || !knee || !rod) return null
+      const ankle = instance.getObjectByName(`V3_${def.cadLeg}_Ankle`) ?? undefined
+      const ankleS1 = instance.getObjectByName(`V3_${def.cadLeg}_AnkleS1`) ?? undefined
+      const ankleIdler =
+        instance.getObjectByName(`V3_${def.cadLeg}_AnkleIdler`) ?? undefined
+      const ankleK2 = instance.getObjectByName(`V3_${def.cadLeg}_AnkleK2`) ?? undefined
+      const sol0 = solveV3FourBar(def.ox, def.oz, def.cx, def.cz, V3_A0, V3_T0)
+      legs.push({
+        shoulder,
+        carrier,
+        crank,
+        knee,
+        rod,
+        ankle,
+        ankleS1,
+        ankleIdler,
+        ankleK2,
+        restKneePos: knee.position.clone(),
+        restRodPos: rod.position.clone(),
+        chBase: 6 + def.jointBase,
+        rollSign: def.rollSign,
+        ox: def.ox,
+        oz: def.oz,
+        cx: def.cx,
+        cz: def.cz,
+        dx0: sol0.dx,
+        dz0: sol0.dz,
+        px0: sol0.px,
+        pz0: sol0.pz,
+        beta0: sol0.beta,
+        gamma0: sol0.gamma,
+      })
+    }
+    return {
+      kind: 'v3',
+      root,
+      restRootPos: root.position.clone(),
+      legs,
+    }
+  }
+
   const root = instance.getObjectByName('RobotRoot')
   if (!root) return null
 
@@ -1129,6 +1267,20 @@ function resetRigToNeutral(rig: RobotRig | null | undefined) {
     for (const leg of ['FL', 'FR', 'RL', 'RR'] as const) {
       rig.legs[leg].hip.quaternion.identity()
       rig.legs[leg].knee.quaternion.identity()
+    }
+  } else if (rig.kind === 'v3') {
+    for (const l of rig.legs) {
+      l.shoulder.quaternion.identity()
+      l.carrier.quaternion.identity()
+      l.crank.quaternion.identity()
+      l.rod.position.copy(l.restRodPos)
+      l.rod.quaternion.identity()
+      l.knee.position.copy(l.restKneePos)
+      l.knee.quaternion.identity()
+      l.ankle?.quaternion.identity()
+      l.ankleS1?.quaternion.identity()
+      l.ankleIdler?.quaternion.identity()
+      l.ankleK2?.quaternion.identity()
     }
   } else {
     for (const leg of ['FL', 'FR', 'RL', 'RR'] as const) {
@@ -1222,6 +1374,52 @@ function applySampleToRig(
     return
   }
 
+  if (rig.kind === 'v3') {
+    for (const leg of rig.legs) {
+      const hDeg = ch[leg.chBase] * 0.1
+      const aDeg = ch[leg.chBase + 1] * 0.1
+      const tDeg = ch[leg.chBase + 2] * 0.1
+
+      leg.shoulder.rotation.set(0, 0, leg.rollSign * hDeg * DEG2RAD)
+      const a = V3_A0 + aDeg * DEG2RAD
+      const t = V3_T0 + tDeg * DEG2RAD
+      const sol = solveV3FourBar(leg.ox, leg.oz, leg.cx, leg.cz, a, t)
+
+      leg.carrier.rotation.set(-(a - V3_A0), 0, 0)
+      leg.crank.rotation.set(-(t - V3_T0), 0, 0)
+      leg.rod.position.set(
+        leg.restRodPos.x,
+        leg.restRodPos.y + 0.001 * (sol.pz - leg.pz0),
+        leg.restRodPos.z + 0.001 * (sol.px - leg.px0),
+      )
+      leg.rod.rotation.set(-(sol.gamma - leg.gamma0), 0, 0)
+      const kneePitchDelta = sol.beta - leg.beta0
+      leg.knee.position.set(
+        leg.restKneePos.x,
+        leg.restKneePos.y + 0.001 * (sol.dz - leg.dz0),
+        leg.restKneePos.z + 0.001 * (sol.dx - leg.dx0),
+      )
+      leg.knee.rotation.set(-kneePitchDelta, 0, 0)
+      if (leg.ankle) {
+        const anklePitch = Math.max(
+          -V3_ANKLE_LIMIT_RAD,
+          Math.min(V3_ANKLE_LIMIT_RAD, kneePitchDelta),
+        )
+        leg.ankle.rotation.set(anklePitch, 0, 0)
+      }
+      if (leg.ankleS1) {
+        leg.ankleS1.rotation.set(-(a - V3_A0), 0, 0)
+      }
+      if (leg.ankleIdler) {
+        leg.ankleIdler.rotation.set(kneePitchDelta, 0, 0)
+      }
+      if (leg.ankleK2) {
+        leg.ankleK2.rotation.set(-kneePitchDelta, 0, 0)
+      }
+    }
+    return
+  }
+
   const order: Array<['FL' | 'FR' | 'RL' | 'RR', number]> = [
     ['FL', 6],
     ['FR', 9],
@@ -1276,12 +1474,12 @@ function updateSceneMotionPose(tSec: number) {
   for (const child of modelGroup.children) {
     const rId = child.userData.robotId as RobotId | undefined
     const rig = child.userData.rig as RobotRig | null | undefined
-    if (!rig || !rId || rId === 'v3') continue
+    if (!rig || !rId) continue
 
     let shouldAnimate = false
     if (!isLineup) {
       shouldAnimate = rId === activeMode
-    } else if (lineupTarget === 'both') {
+    } else if (lineupTarget === 'all') {
       shouldAnimate = true
     } else {
       shouldAnimate = rId === lineupTarget
@@ -1295,8 +1493,14 @@ function updateSceneMotionPose(tSec: number) {
     const lib = motionLibCache.get(rId)
     if (!lib) continue
     let clip = lib.clips.find(c => c.id === activeClipId)
-    if (!clip && rId === 'v1' && V2_TO_V1_FALLBACK[activeClipId]) {
-      clip = lib.clips.find(c => c.id === V2_TO_V1_FALLBACK[activeClipId])
+    if (!clip && CROSS_ROBOT_CLIP_FALLBACK[activeClipId]) {
+      for (const candidate of CROSS_ROBOT_CLIP_FALLBACK[activeClipId]) {
+        const found = lib.clips.find(c => c.id === candidate)
+        if (found) {
+          clip = found
+          break
+        }
+      }
     }
     if (!clip) {
       resetRigToNeutral(rig)
@@ -1435,14 +1639,25 @@ function computeCameraFraming(
   const center = box.getCenter(new T.Vector3())
   const target = new T.Vector3(
     center.x,
-    mode === 'lineup' ? center.y * 0.92 : center.y * 1.05,
+    mode === 'lineup'
+      ? center.y * 0.92
+      : mode === 'v3'
+        ? center.y * 0.94
+        : center.y * 1.05,
     center.z,
   )
   const maxDim = Math.max(size.x, size.y, size.z)
   const aspect = Math.max(0.55, camera?.aspect || 1.6)
   const refAspect = mode === 'lineup' ? 1.72 : 1.18
   const aspectScale = Math.max(1, refAspect / aspect)
-  const baseMult = mode === 'lineup' ? 1.02 : mode === 'v1' ? 1.48 : 1.18
+  const baseMult =
+    mode === 'lineup'
+      ? 1.02
+      : mode === 'v1'
+        ? 1.48
+        : mode === 'v3'
+          ? 1.42
+          : 1.18
   const dist = maxDim * baseMult * aspectScale
 
   const pos = new T.Vector3()
@@ -1546,11 +1761,11 @@ function handlePresetClick(preset: CameraPreset) {
 async function ensureMotionDataForCurrentContext() {
   motionError = ''
   const needed: AnimatableRobotId[] = []
-  if (activeMode === 'v1') needed.push('v1')
-  else if (activeMode === 'v2') needed.push('v2')
-  else if (activeMode === 'lineup') {
-    if (lineupTarget === 'both') needed.push('v2', 'v1')
+  if (activeMode === 'lineup') {
+    if (lineupTarget === 'all') needed.push('v2', 'v1', 'v3')
     else needed.push(lineupTarget)
+  } else {
+    needed.push(activeMode)
   }
   const missing = needed.filter(id => !motionLibCache.has(id))
   if (missing.length === 0) return
@@ -1583,8 +1798,10 @@ async function selectAndPlayClip(clip: MotionClip) {
   noteUserInteraction()
   if (
     activeMode === 'lineup' &&
-    lineupTarget === 'both' &&
-    !motionLibCache.has('v1')
+    lineupTarget === 'all' &&
+    (!motionLibCache.has('v1') ||
+      !motionLibCache.has('v2') ||
+      !motionLibCache.has('v3'))
   ) {
     await ensureMotionDataForCurrentContext()
   }
@@ -1645,20 +1862,6 @@ async function setLineupTarget(next: LineupTarget) {
   lineupTarget = next
   resetPose()
   await ensureMotionDataForCurrentContext()
-}
-
-async function switchFromV3AndPreview(targetRobot: AnimatableRobotId) {
-  noteUserInteraction()
-  motionOpen = true
-  await activateModeInternal(targetRobot, false)
-  await ensureMotionDataForCurrentContext()
-  const lib = motionLibCache.get(targetRobot)
-  const defaultWalk =
-    lib?.clips.find(c => c.id === 'walk' || c.id === 'walk_forward') ??
-    lib?.clips[0]
-  if (defaultWalk) {
-    await selectAndPlayClip(defaultWalk)
-  }
 }
 
 async function activateModeInternal(mode: ViewerMode, heroReveal = false) {
@@ -1924,16 +2127,21 @@ function renderTick(now: number) {
         isPlayingMotion &&
         (activeMode === 'v1' ||
           (activeMode === 'lineup' &&
-            (lineupTarget === 'v1' || lineupTarget === 'both')))
+            (lineupTarget === 'v1' || lineupTarget === 'all')))
       const v2Moving =
         isPlayingMotion &&
         (activeMode === 'v2' ||
           (activeMode === 'lineup' &&
-            (lineupTarget === 'v2' || lineupTarget === 'both')))
+            (lineupTarget === 'v2' || lineupTarget === 'all')))
+      const v3Moving =
+        isPlayingMotion &&
+        (activeMode === 'v3' ||
+          (activeMode === 'lineup' &&
+            (lineupTarget === 'v3' || lineupTarget === 'all')))
       robotFaces.tick(now, {
         v1: v1Moving ? motionFace : null,
         v2: v2Moving ? motionFace : null,
-        v3: null,
+        v3: v3Moving ? motionFace : null,
       })
     }
 
@@ -2244,7 +2452,7 @@ onDestroy(() => {
   <div class="rv-topbar">
     <div class="rv-title-block">
       <span class="rv-eyebrow">
-        3D Studio{#if activeClipObj && isPlayingMotion}&nbsp;· {#if activeMode === 'lineup' && lineupTarget !== 'both'}{lineupTarget.toUpperCase()}:&nbsp;{/if}{activeClipObj.label}{:else if explodeTarget > 0.05}&nbsp;· Exploded{/if}
+        3D Studio{#if activeClipObj && isPlayingMotion}&nbsp;· {#if activeMode === 'lineup' && lineupTarget !== 'all'}{lineupTarget.toUpperCase()}:&nbsp;{/if}{activeClipObj.label}{:else if explodeTarget > 0.05}&nbsp;· Exploded{/if}
       </span>
       {#if activeMode === 'lineup'}
         <h3 class="rv-heading">1:1 True-Scale Lineup: V1 · V2 · V3</h3>
@@ -2643,21 +2851,17 @@ onDestroy(() => {
           <div>
             <span class="rv-md-eyebrow">
               {#if activeMode === 'v1'}
-                V1 · 8-DOF Spider Kinematics
+                V1 · v1-microduck-p4 + neural_pose_v1
               {:else if activeMode === 'v2'}
-                V2 · 12-DOF 4-Bar Kinematics
+                V2 · microduck-v20-studya + neural-pose-v9
               {:else if activeMode === 'lineup'}
-                1:1 Lineup Motion Bench
+                1:1 Lineup Neural Motion Bench
               {:else}
-                V3 · 12-DOF Option A-1 + Ankles
+                V3 · v3-microduck-p4 + neural_pose_v3
               {/if}
             </span>
             <h4 class="rv-md-title">
-              {#if activeMode === 'v3'}
-                Live in 3D Simulator
-              {:else}
-                Gaits, Poses &amp; Emotes
-              {/if}
+              Neural Gaits, Poses &amp; Emotes
             </h4>
           </div>
           <button
@@ -2671,69 +2875,42 @@ onDestroy(() => {
           </button>
         </div>
 
-        {#if activeMode === 'v3'}
-          <div class="rv-md-v3-notice">
-            <span class="rv-md-v3-badge">Trained &amp; Playable in MuJoCo</span>
-            <p>
-              <strong>Ainekio V3 "Killdozer"</strong> runs trained <code>v3-microduck-p4</code> neural walking (0.31&nbsp;m/s trot, &le;&nbsp;0.27&deg; ankle level error), 8 <code>neural_pose_v3</code> postures, and its panoramic Cyclops optic live in <strong>simulator.ainek.io</strong> (physical print pending).
-            </p>
-            <div class="rv-md-v3-actions">
-              <a
-                class="rv-md-cta"
-                href="https://simulator.ainek.io/#model=v3"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Drive V3 Killdozer Live in Simulator →
-              </a>
-              {#if allowModelSwitch}
-                <button
-                  type="button"
-                  class="rv-md-cta is-secondary"
-                  on:click={() => void switchFromV3AndPreview('v2')}
-                >
-                  Walk &amp; Emote on V2 (47 clips) →
-                </button>
-                <button
-                  type="button"
-                  class="rv-md-cta is-secondary"
-                  on:click={() => void switchFromV3AndPreview('v1')}
-                >
-                  Walk &amp; Emote on V1 (38 clips) →
-                </button>
-              {/if}
-            </div>
+        {#if activeMode === 'lineup'}
+          <div class="rv-md-lineup-target" role="group" aria-label="Choose robot to animate in lineup">
+            <span class="rv-md-sublabel">Animate:</span>
+            <button
+              type="button"
+              class:is-active={lineupTarget === 'v2'}
+              on:click={() => void setLineupTarget('v2')}
+            >
+              V2
+            </button>
+            <button
+              type="button"
+              class:is-active={lineupTarget === 'v1'}
+              on:click={() => void setLineupTarget('v1')}
+            >
+              V1
+            </button>
+            <button
+              type="button"
+              class:is-active={lineupTarget === 'v3'}
+              on:click={() => void setLineupTarget('v3')}
+            >
+              V3
+            </button>
+            <button
+              type="button"
+              class:is-active={lineupTarget === 'all'}
+              on:click={() => void setLineupTarget('all')}
+            >
+              All 3
+            </button>
           </div>
-        {:else}
-          {#if activeMode === 'lineup'}
-            <div class="rv-md-lineup-target" role="group" aria-label="Choose robot to animate in lineup">
-              <span class="rv-md-sublabel">Animate:</span>
-              <button
-                type="button"
-                class:is-active={lineupTarget === 'v2'}
-                on:click={() => void setLineupTarget('v2')}
-              >
-                V2
-              </button>
-              <button
-                type="button"
-                class:is-active={lineupTarget === 'v1'}
-                on:click={() => void setLineupTarget('v1')}
-              >
-                V1
-              </button>
-              <button
-                type="button"
-                class:is-active={lineupTarget === 'both'}
-                on:click={() => void setLineupTarget('both')}
-              >
-                V1 + V2
-              </button>
-            </div>
-          {/if}
+        {/if}
 
-          <!-- Transport & Bench Controls -->
-          <div class="rv-md-transport">
+        <!-- Transport & Bench Controls -->
+        <div class="rv-md-transport">
             <div class="rv-md-transport-top">
               <button
                 type="button"
@@ -2887,7 +3064,7 @@ onDestroy(() => {
             <input
               type="search"
               class="rv-md-search"
-              placeholder="Filter motions (walk, wave, crab, dance…)"
+              placeholder="Filter motions (walk, strafe, wave, bow…)"
               bind:value={motionQuery}
               aria-label="Filter motions"
             />
@@ -2898,7 +3075,7 @@ onDestroy(() => {
             {#if motionLoading}
               <div class="rv-md-status">
                 <span class="rv-spinner" aria-hidden="true"></span>
-                <span>Loading Blender motion curves…</span>
+                <span>Loading 500 Hz MuJoCo neural rollouts…</span>
               </div>
             {:else if motionError}
               <div class="rv-md-status is-error">{motionError}</div>
@@ -2927,7 +3104,6 @@ onDestroy(() => {
               </div>
             {/if}
           </div>
-        {/if}
       </aside>
     {/if}
   </div>
@@ -3371,67 +3547,6 @@ onDestroy(() => {
   .rv-md-close:hover {
     color: #ffffff;
     background: rgb(255 255 255 / 0.12);
-  }
-
-  .rv-md-v3-notice {
-    padding: 0.95rem 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.7rem;
-    font-size: 0.8rem;
-    line-height: 1.5;
-    color: #cbd5e1;
-  }
-
-  .rv-md-v3-notice p {
-    margin: 0;
-  }
-
-  .rv-md-v3-badge {
-    align-self: flex-start;
-    padding: 0.2rem 0.5rem;
-    border-radius: 3px;
-    font-family: var(--font-mono-tech, ui-monospace, monospace);
-    font-size: 0.64rem;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: #fde68a;
-    background: rgb(245 158 11 / 0.16);
-    border: 1px solid rgb(251 191 36 / 0.45);
-  }
-
-  .rv-md-v3-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    margin-top: 0.2rem;
-  }
-
-  .rv-md-cta {
-    display: block;
-    box-sizing: border-box;
-    padding: 0.52rem 0.75rem;
-    border-radius: 0.35rem;
-    font-size: 0.76rem;
-    font-weight: 650;
-    text-align: left;
-    text-decoration: none;
-    color: #061015;
-    background: #38bdf8;
-    border: 0;
-    cursor: pointer;
-    transition: opacity 0.15s ease;
-  }
-
-  .rv-md-cta.is-secondary {
-    color: #e0f2fe;
-    background: rgb(56 189 248 / 0.14);
-    border: 1px solid rgb(56 189 248 / 0.42);
-  }
-
-  .rv-md-cta:hover {
-    opacity: 0.92;
   }
 
   .rv-md-lineup-target {

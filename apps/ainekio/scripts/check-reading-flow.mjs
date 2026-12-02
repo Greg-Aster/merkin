@@ -89,6 +89,7 @@ const journalChain = [
   '2026-11-28-dont-skip-leg-day-bro',
   '2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists',
   '2026-12-01-simulator-proving-grounds-gamepad-and-usability-push',
+  '2026-12-02-salience-and-the-spark-of-life',
   'project-overview',
 ]
 
