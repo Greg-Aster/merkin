@@ -1,0 +1,88 @@
+---
+title: "Testing in the Wild: Nine-World Proving Grounds, PS4 Controllers, and Real-User Polish"
+published: 2026-12-01T16:30:00-08:00
+updated: 2026-12-01
+description: "December 1 milestone: expanding simulator.ainek.io to 9 interactive proving grounds with rescue missions, extreme canyon trails, and model-specific physics trials; adding passive PS4/Xbox gamepad driving, icon-first HUD presets, moderated multiplayer, simctl, and inline camera images in the Ainekio OS feed."
+image: "/gallery/simulator-sunset-mesa-1600.webp"
+avatarImage: "/assets/avatar/avatar.webp"
+authorName: "Greg the Mechanic"
+authorBio: "Builder of Ainekio & Ainekio OS"
+showImageOnPost: false
+showToc: true
+tags: [Ainekio, Simulator, Gamepad, Multiplayer, MuJoCo, Ainekio OS, Body Control, Usability]
+category: "Robot Runtime"
+draft: false
+lang: "en"
+contentFormat: "report"
+reading:
+  topic: control
+  generation: both
+  kind: journal
+  next: project-overview
+  related: ["2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists", "2026-11-28-dont-skip-leg-day-bro", "gateway-and-simulator", "ainekio-os"]
+---
+import SimulatorCta from '../../components/SimulatorCta.astro'
+
+After wrapping up [stronger leg prints](/posts/2026-11-28-dont-skip-leg-day-bro/) and [streamlining Ainekio OS](/posts/2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists/), we shared **[simulator.ainek.io](https://simulator.ainek.io/)** publicly so anyone could test-drive V1, V2 *"Kanzagroth"*, and V3 *"Killdozer"* in a browser.
+
+Putting a tool in front of first-time visitors exposes friction fast. Over the past three days, real feedback drove a wave of usability fixes, controller support, moderated multiplayer, and three large new proving-ground worlds.
+
+<figure className="my-6">
+  <img src="/gallery/simulator-sunset-mesa-1600.webp" alt="Ainekio V2 Kanzagroth standing at the trailhead crossroads of Sunset Mesa on simulator.ainek.io, surrounded by red-rock canyons, trail signs, and the compact icon HUD." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Sunset Mesa on <a href="https://simulator.ainek.io/"><code>simulator.ainek.io</code></a>:</strong> A non-square multi-canyon proving ground with six named trails, deep washes, open sinkholes, and the new icon-first HUD.</figcaption>
+</figure>
+
+---
+
+## 1. Real-user polish: Follow view, icon HUD, audio, and PS4 controllers
+
+Watching people open the simulator for the first time highlighted several small annoyances that were easy to miss on our own bench:
+
+- **Ready to drive on load:** Previously, the page booted in a free-floating camera where arrow keys panned the view instead of walking the robot. It now starts directly behind the robot in **Follow** mode so keyboard, touch, and controller inputs drive immediately, while mouse drag still orbits smoothly around the chassis.
+- **Icon-first workspace (`@ainekio/engine v0.3`):** Too many open text windows crowded smaller laptop screens. We moved docs, presets, and GitHub links into a top-right menu, switched pose and face pickers to crisp visor icons, and kept the **Comms** chat bar open by default.
+- **Balanced footsteps and subtle audio:** Early builds had silent footsteps, loud button swooshes, and an annoying sound every time you let go of an arrow key. Footsteps now match each terrain surface—stone, metal, meadow, or rubble—tucked cleanly underneath low default background music and quiet UI clicks.
+- **Plug-and-play PS4, PS5, and Xbox controllers:** Right after sharing the link on a forum, someone asked if she could connect a PS4 controller to her laptop. The simulator now detects USB and Bluetooth gamepads passively in the background—press any button and the left stick walks, the right stick orbits the camera, `L1`/`R1` crab-strafes, `L2`/`R2` scales speed, and face buttons trigger stances and emotes.
+- **Co-driving with Ainekio OS & safer multiplayer (`@ainekio/engine v0.4`):** Linking **Body Control** used to grey out local cockpit buttons; both systems now operate together so you can nudge or pose the robot manually while Ainekio OS is connected. Public multiplayer rooms also gained optional passcodes, room locking, rate limits, and host kick/ban controls ([Gateway & Simulator Guide](/posts/gateway-and-simulator/)).
+
+<figure className="my-6">
+  <img src="/gallery/simulator-robotics-lab-hud-1600.webp" alt="Follow-camera view in the Robotics Lab on simulator.ainek.io showing Ainekio V2 Kanzagroth facing the movable red ball, glowing goal hoop, yellow rubber duck, and potted plant alongside the compact icon HUD." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+  <figcaption><strong>Default Follow view and icon HUD in the Robotics Lab:</strong> Compact drive and visor-expression palettes on the left, open Comms chat at the bottom, and movable physics props ahead.</figcaption>
+</figure>
+
+---
+
+## 2. Nine interactive proving grounds & model-specific trials
+
+Flat, square rooms look neat in screenshots, but they rarely test how a quadruped actually handles uneven ground, ledges, or narrow clearances. We expanded the simulator to **nine worlds** and added an optional **Achievements & Challenges** tracker (`🏆` in the top bar) built on real physics rather than scripted cutscenes:
+
+1. **Sunset Mesa (Extreme Proving Ground):** Rebuilt from scratch as an organic, non-square network of branching canyons, narrow rock fins, a `-1.5 m` sunken wash, and a `+2.55 m` summit spire—punctured by open sinkholes and crevasses you can genuinely fall into. Completing any of its **six named trails** unlocks that trail's badge. Three of those trails feature steep rock steps and a `24 cm` open chasm jump meant as stretch benchmarks for future robots rather than easy wins for today's micro-servos.
+2. **Burning Ruined City (Rescue Zone):** A disaster rubble course populated with both **living survivors** and **casualties**. Reaching a living survivor lights an extraction beacon, increments a **`Humans Rescued`** counter, and calls in a larger rescue drone (since a `650 g` robot isn't carrying anyone out on its back). Walking up to a casualty logs dark-humor triage notes (*"Nothing to rescue here—poking humans with a paw does not reboot them"*).
+3. **Humanity's Graveyard:** A rolling moonlit cemetery moor with a sunken crypt bridge, a bog pond hazard, and sixteen tongue-in-cheek headstones mourning retired manual chores.
+4. **Robotics Lab physics & size trials:** The flagship lab now tracks raised cable thresholds, slalom cones, a narrow balance beam, a soccer ball you can dribble through a hoop, a guarded **`Destroy All Humans`** floor pedal (*"Oops! They are so fragile"*), and a tippable watering can beside a potted plant—step into the spilled puddle with unsealed servos and you short out and reset the run. Two challenges intentionally pit robot sizes against each other: a **`125 mm` Limbo bar** that compact V1 and V2 clear while tall V3 bonks right into it, and a **`1.65 kg` steel block** that only heavy V3 *"Killdozer"* has the mass to bulldoze.
+
+<div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
+  <figure>
+    <img src="/gallery/simulator-ruined-city-rescue-1600.webp" alt="Ainekio V3 Killdozer exploring the Burning Ruined City rescue zone on simulator.ainek.io with collapsed highway ramps, fire plumes, and rubble corridors." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+    <figcaption><strong>Burning Ruined City:</strong> Navigating buckled asphalt, fire plumes, and rubble corridors with V3 <em>"Killdozer"</em> to locate survivors and summon rescue drones.</figcaption>
+  </figure>
+  <figure>
+    <img src="/gallery/simulator-graveyard-moor-1600.webp" alt="Ainekio V2 Kanzagroth in Humanity's Graveyard on simulator.ainek.io showing moonlit headstones, rolling mossy hills, and glowing wisps." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
+    <figcaption><strong>Humanity's Graveyard:</strong> Moonlit moor terrain with cheeky epitaph headstones, root hurdles, and Mausoleum Hill.</figcaption>
+  </figure>
+</div>
+
+---
+
+## 3. CAD sync, `simctl`, and camera images in the Ainekio OS feed
+
+Alongside the public simulator updates, three quality-of-life improvements landed across the CAD studio, host gateway, and **[Ainekio OS](/posts/ainekio-os/)**:
+
+- **Fresh CAD rigs and live studio faces:** Exported updated Blender meshes across V1, V2, and V3 (including fixing a mirrored part export on V3) and added live animated LCD, OLED, and Cyclops faces to the interactive 3D studio right on the [Ainekio homepage](/) ([Vision & Face Guide](/posts/vision-loop/)).
+- **`simctl` virtual robot CLI:** Added `Master/simctl` (`start`, `status`, `stop`) on the Body Control host so headless or background simulator runs can be launched and verified from one terminal command without opening a browser tab.
+- **Inline camera images & core hardening in Ainekio OS:** During an ongoing dashboard cleanup, Ainekio OS gained inline camera observation cards directly inside the chat feed—letting you see the exact frames the robot captured alongside its spoken and written replies—paired with hardened voice queues, tunnel checks, and background task supervision.
+
+<SimulatorCta
+  heading="Try the 9 Proving Grounds & Gamepad Controls Live"
+  description="Drive V1, V2 Kanzagroth, and V3 Killdozer in Follow view with keyboard, touch, or a PS4/Xbox controller across 9 interactive 3D worlds."
+  buttonLabel="Open simulator.ainek.io"
+/>

@@ -1,7 +1,7 @@
 ---
 title: "Ainekio OS Architecture: Local-First Personal AI, Visual Workflows & Overnight Sleep"
 published: 2026-11-09T09:00:00-08:00
-updated: 2026-11-30
+updated: 2026-12-01
 description: "Canonical architectural guide to Ainekio OS (Greg-Aster/ainekio-os): Standing Persona, four cognitive modes, provenance-tagged memory, crash-safe SQLite execution, 23 visual workflows, local model stack, and overnight consolidation."
 image: "/posts/ainekio-os/ainekio-os-architecture-nov28.webp"
 authorName: "Greg the Mechanic"
@@ -72,7 +72,7 @@ Long-running companions fail in two common ways: imagined thoughts get mixed up 
 
 - **Provenance-tagged episodic memory:** Every memory records its origin—human chat, room voice transcript, camera sighting, verified action result, reflection, or symbolic dream. Semantic embeddings run on CPU (`Qwen3-Embedding-0.6B` / `Nomic-Embed-Text`) so memory search never competes with chat or vision models for GPU VRAM.
 - **Crash-safe SQLite execution:** Multi-step turns and autonomous plans run inside a write-ahead-logged SQLite state machine with incremental, content-addressed checkpoints. Wait-for-event checkpoints reconcile command sequence receipts so a reconnect **never replays a physical robot motion twice**.
-- **Explicit speech & stream routing:** Outward speech flows only through visible `TTS Output` nodes in the workflow editor (with an optional dev-only thinking voice node you can disconnect visually), routing audio to the browser, host speakers, or robot speaker while projecting live replies onto [Ainekio Cockpit](/posts/ainekio-cockpit/) and simulator chat.
+- **Explicit speech, stream & camera-image feed:** Outward speech flows only through visible `TTS Output` nodes in the workflow editor, routing audio to the browser, host speakers, or robot speaker while projecting live replies onto [Ainekio Cockpit](/posts/ainekio-cockpit/) and simulator chat—and rendering captured robot camera observations inline inside the Ainekio OS conversation feed.
 
 ---
 

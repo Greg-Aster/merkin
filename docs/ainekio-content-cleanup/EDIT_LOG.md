@@ -463,3 +463,19 @@ Each entry records:
   - **`updates.astro`**: Restored the `System Overview →` (`/posts/project-overview/`) shortcut in `.journal-top-nav` caught by `check:flow` after rebuilding `dist/`.
 - **Verification:** Full `pnpm --filter @merkin/ainekio build && pnpm --filter @merkin/ainekio check` (astro build, pagefind, type-check, test:base-path, check:seo, check:flow, check:gallery).
 - **Revert:** `git -C /home/greggles/Projects/merkin checkout -- apps/ainekio/src/content/posts/2026-11-23-Unified-P4-Firmware-V1-V3-Simulator-Multiplayer-and-Auto-Calibration.mdx apps/ainekio/src/pages/updates.astro`
+
+---
+
+## Entry #36 — Milestone #25 Build Journal Post & 9-World Simulator / Feed-Image Reference Sync (2026-12-01)
+
+- **Files created / modified:**
+  - `apps/ainekio/src/content/posts/2026-12-01-Simulator-Proving-Grounds-Gamepad-and-Usability-Push.mdx` *(new Milestone #25, ~980 words)*
+  - `apps/ainekio/src/content/posts/2026-11-28-Autonomous-Node-Workflow-Refactor-KV-Caching-and-Specialists.mdx` *(`reading.next` linked to Milestone #25)*
+  - `apps/ainekio/scripts/check-reading-flow.mjs` *(25-milestone `journalChain`)*
+  - `apps/ainekio/src/content/updates/site-updates.md` *(`current` workbench status + Milestone #25 entry)*
+  - `apps/ainekio/src/content/posts/Gateway-and-Simulator.mdx`, `apps/ainekio/src/components/SimulatorCta.astro`, `apps/ainekio/src/pages/llms.txt.ts` *(6 → 9 worlds, PS4/Xbox gamepad, moderated multiplayer, `simctl`)*
+  - `apps/ainekio/src/content/posts/Ainekio-OS.mdx` *(inline camera observations in conversation feed)*
+  - `apps/ainekio/src/data/gallery-source.json`, `apps/ainekio/src/data/gallery.json`, `apps/ainekio/public/gallery/simulator-*` *(4 new responsive WebP captures)*
+- **What changed & why (7-Question Gate):**
+  - Authored Milestone #25 in plain-language prose (no commit hashes, no STL/vertex trivia, no parenthetical spec-dump chains) covering real-user simulator usability updates (Follow-first camera, icon HUD, surface footsteps, passive PS4/Xbox gamepads, moderated multiplayer), the 9 interactive proving grounds (Sunset Mesa, Burning Ruined City, Humanity's Graveyard, Robotics Lab trials), `simctl`, and inline camera images in Ainekio OS.
+  - Replaced stale `"6 worlds"` claims in place inside their canonical owners (`Gateway-and-Simulator.mdx`, `SimulatorCta.astro`, `llms.txt.ts`).

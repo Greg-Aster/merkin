@@ -1,5 +1,37 @@
 [
   {
+    "id": "simulator-sunset-mesa",
+    "kind": "design",
+    "source": "media-originals/screenshots/simulator_sunset_mesa_hero.png",
+    "title": "Browser 3D simulator: Sunset Mesa proving ground",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V2 \"Kanzagroth\" at the Sunset Mesa trailhead crossroads beside Devil's Kettle Sinkhole, balanced boulder, and soaring red-rock canyons.",
+    "date": "2026-12-01"
+  },
+  {
+    "id": "simulator-ruined-city-rescue",
+    "kind": "design",
+    "source": "media-originals/screenshots/simulator_ruined_city_rescue.png",
+    "title": "Browser 3D simulator: V3 \"Killdozer\" in Burning Ruined City",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V3 \"Killdozer\" navigating the Burning Ruined City rescue zone past a waving survivor, fire plumes, and movable hazard drum.",
+    "date": "2026-12-01"
+  },
+  {
+    "id": "simulator-robotics-lab-hud",
+    "kind": "design",
+    "source": "media-originals/screenshots/simulator_robotics_lab_follow_hud.png",
+    "title": "Browser 3D simulator: Follow view & icon HUD in Robotics Lab",
+    "caption": "Default Follow view in the Robotics Lab on simulator.ainek.io showing Ainekio V2 \"Kanzagroth\", the compact icon-first Drive and Poses panels, Comms chat, and movable obstacle props.",
+    "date": "2026-12-01"
+  },
+  {
+    "id": "simulator-graveyard-moor",
+    "kind": "design",
+    "source": "media-originals/screenshots/simulator_graveyard_moor.png",
+    "title": "Browser 3D simulator: Humanity's Graveyard",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V2 \"Kanzagroth\" in Humanity's Graveyard beside tongue-in-cheek epitaph headstones and the glowing crypt relic.",
+    "date": "2026-12-01"
+  },
+  {
     "id": "v3-armored-three-quarter",
     "kind": "design",
     "source": "media-originals/cad/v3_hero_three_quarter.png",

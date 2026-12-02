@@ -1,7 +1,7 @@
 ---
 title: "Body Control Gateway, 3D Web Simulator & MuJoCo Twins"
 published: 2026-08-27T08:45:00-07:00
-updated: 2026-11-30
+updated: 2026-12-01
 description: "How Ainekio's Body Control host gateway, idempotent command bridge, live browser 3D simulator (simulator.ainek.io), and GPU MuJoCo twins manage physical and virtual robots."
 image: "/posts/gateway-sim/megameal-sim-bridge-architecture.webp"
 avatarImage: "/assets/avatar/avatar.webp"
@@ -66,7 +66,7 @@ Every dispatched action is written to SQLite with its action ID, payload hash, e
 
 <SimulatorCta
   heading="Drive V1, V2 Kanzagroth & V3 Killdozer in Your Browser"
-  description="Hot-switch between all three robots on 500 Hz MuJoCo WASM and compiled ESP32-P4 firmware across 6 playable 3D worlds with PeerJS multiplayer."
+  description="Hot-switch between all three robots on 500 Hz MuJoCo WASM and compiled ESP32-P4 firmware across 9 interactive 3D worlds with gamepad support and moderated multiplayer."
   buttonLabel="Launch simulator.ainek.io"
 />
 
@@ -76,9 +76,9 @@ Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **
   - **V1 (8-servo):** Runs trained neural walking and postures on the clock-spring quadruped rig.
   - **V2 "Kanzagroth" (12-servo):** Runs trained walking, expressive poses, and compiled firmware on the Study A four-bar rig, with a live toggle back to analytical gaits.
   - **V3 "Killdozer" (12-servo):** Runs trained V3 walking and postures on the Option A-1 rig with self-leveling crawler ankles and the panoramic Cyclops optic.
-- **Six 3D worlds:** **19 m Robotics Lab** (7-zone obstacle course with 128 colliders, ramp bridge, terrain pit, and calibration targets), **Yggdrasil** (27 m World Tree, Bifrost bridge, and spatial audio zones), **Observatory** (sloped heightfield terrain), **Miranda Wreck**, **Solitude**, and **Astral House (Sci-Fi Room)**.
-- **Multiplayer & camera modes:** Shareable `?room=` PeerJS WebRTC multiplayer rooms with `10 Hz` peer sync and unified room chat, plus `Orbit`, `Follow`, and first-person `Robot POV` views driven via `WASD`/Arrows or the HUD joystick.
-- **Interactive perturbation & fault testing:** Apply lateral pushes, trigger `Pick Up & Shake` IMU reflexes, toggle individual servo jam faults safely in software, and record rollout logs.
+- **Nine 3D worlds & proving grounds:** **Robotics Lab** (multi-zone obstacle course with movable props, balance beam, `125 mm` Limbo bar, and `1.65 kg` ballast push), **Sunset Mesa** (non-square multi-canyon extreme proving ground with six named trails, `-1.5 m` wash, `+2.55 m` summit spire, and open sinkholes), **Burning Ruined City** (disaster rescue course with living survivors, extraction beacons, and casualty triage), **Humanity's Graveyard**, **Yggdrasil**, **Observatory**, **Miranda Wreck**, **Solitude**, and **Astral House (Sci-Fi Room)**.
+- **Follow-first driving, PS4/Xbox gamepads & moderated multiplayer:** Boots in `Follow` view (`Orbit` and first-person `Robot POV` selectable anytime) with `WASD`/Arrows, on-screen joystick, and passive USB/Bluetooth **PS4, PS5, Xbox, and Switch** controller support. Shareable `?room=` PeerJS multiplayer rooms include `10 Hz` peer sync, unified chat, optional room passcodes, room locking, and host kick/ban moderation.
+- **Interactive challenges, audio & fault testing:** Optional **Achievements** window tracking physical obstacle completion, surface-matched quadruped footsteps and ambient soundscapes, simultaneous local Cockpit + **Ainekio OS** co-driving, lateral push perturbations, `Pick Up & Shake` IMU reflexes, and per-servo jam simulation.
 
 <figure className="my-6">
   <img src="/posts/gateway-sim/simulator-yggdrasil-follow.webp" alt="Live Follow view of Ainekio V2 on the Bifrost bridge in Yggdrasil on simulator.ainek.io." width="1600" height="1000" loading="lazy" className="w-full rounded-xl" />
@@ -105,7 +105,7 @@ Powered by [`@ainekio/engine`](https://github.com/Greg-Aster/ainekio-engine), **
 
 Body Control includes a built-in **Virtual Simulation Manager** for pairing browser robots identically to physical Wi-Fi hardware:
 
-- **Local hosting & Quick Pair:** Serves the simulator locally on `:8792`, issues scoped virtual tokens and Quick Pair links (over local WebSocket or Cloudflare relay), and can run a 24/7 headless Chromium instance on the host so virtual robots stay online when browser tabs close.
+- **Local hosting, `simctl` CLI & Quick Pair:** Serves the simulator locally on `:8792`, issues scoped virtual tokens and Quick Pair links (over local WebSocket or Cloudflare relay), and provides `Master/simctl` (`start`, `status`, `stop`) to launch or inspect a 24/7 headless Chromium virtual robot and verify Ainekio OS bridge selection from the terminal.
 - **Full bidirectional hardware parity:** Streams `50 Hz` leg poses and live procedural LCD frames to the 3D rig, renders virtual chin-camera JPEGs *inside* the 3D world back into Body Control's vision pipeline, and bridges `16 kHz` speaker playback and browser microphone Tap-to-Talk end-to-end.
 
 ## GPU MuJoCo training twins (`4,096` parallel environments)

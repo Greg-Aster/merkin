@@ -10,24 +10,30 @@ labels:
   updated: "Updated"
 maxEntries: 8
 current:
-  status: "Reinforced legs across V1, V2, and V3, plus a streamlined Ainekio OS autonomy loop."
-  location: "V1, V2 Kanzagroth, V3 Killdozer & Ainekio OS"
-  updated: 2026-11-28
-  mileage: "Stronger V2 legs · V3 self-leveling ankles · V1 clock-spring arms · Streamlined Ainekio OS"
-  section: "Reinforcing legs across V1, V2 Kanzagroth, and V3 Killdozer while streamlining Ainekio OS into fewer workflows with fast local tool loops."
+  status: "Nine interactive 3D proving grounds, PS4/Xbox controller driving, reinforced V1–V3 legs, and inline camera images in Ainekio OS."
+  location: "simulator.ainek.io, V1/V2/V3 hardware & Ainekio OS"
+  updated: 2026-12-01
+  mileage: "9 interactive worlds · PS4/Xbox gamepad · Moderated multiplayer · Feed camera images"
+  section: "Polishing simulator.ainek.io from real visitor feedback—adding nine physics proving grounds, plug-and-play gamepad support, and moderated multiplayer—alongside inline camera images in Ainekio OS."
   nextStop: "Run extended floor walking, obstacle, and unattended autonomy trials on V2 Kanzagroth."
-  note: "Recent work focused on mechanical reliability across all three robots—stiffer rear legs for V2 Kanzagroth, self-leveling crawler ankles for V3 Killdozer, and stationary-servo clock-spring arms for V1. On the software side, Ainekio OS was cut in half from 47 to 23 workflows with a faster KV-cached local tool loop."
+  note: "Sharing simulator.ainek.io publicly sparked a fast usability push: booting straight into Follow view, switching to an icon-first HUD with surface-matched footsteps, supporting USB and Bluetooth PS4/Xbox controllers, and building nine proving-ground worlds with rescue missions and extreme canyon trails. In parallel, Ainekio OS now displays captured robot camera frames inline inside the chat feed."
   areas:
-    - label: "Hardware Legs (V1 · V2 · V3)"
-      status: "Stronger V2 · V3 ankles · V1 clock-springs"
-      detail: "Reinforced V2 Kanzagroth's carrier and boot to stop rear-leg stalls, tested self-leveling ankles on V3 Killdozer, and finished V1's enclosed leg wiring."
-    - label: "Ainekio OS Autonomy"
-      status: "23 streamlined workflows & cached tool loop"
-      detail: "Consolidated 47 workflows down to 23, replaced multi-model cold prefills with a fast cached tool loop, and simplified checkpoint storage."
-    - label: "Local Models & Vision"
-      status: "Compact dual-model stack + 3D spatial vision"
-      detail: "Co-hosted lightweight specialist adapters alongside the main local model in 6.56 GiB VRAM, paired with depth-aware object detection."
+    - label: "Browser Simulator & Controls"
+      status: "9 proving grounds · PS4/Xbox gamepad · v0.4 rooms"
+      detail: "Expanded simulator.ainek.io to nine worlds with physics challenges and achievements, passive gamepad driving, simultaneous Ainekio OS co-driving, and passcode/kick room moderation."
+    - label: "Hardware Legs & 3D Studio"
+      status: "Synced V1/V2/V3 CAD + live studio faces"
+      detail: "Reinforced V2 Kanzagroth's linkages, tested V3 crawler ankles, finished V1 clock-spring arms, and brought live animated expressions to the 3D CAD studio."
+    - label: "Ainekio OS & Vision"
+      status: "23 workflows · Inline feed images · simctl"
+      detail: "Added inline camera observation images inside the Ainekio OS chat feed, hardened speech and supervision queues, and added the simctl virtual robot CLI."
 entries:
+  - title: "Testing in the Wild: nine-world proving grounds, PS4 controllers, and real-user polish"
+    date: 2026-12-01
+    location: "simulator.ainek.io, Body Control & Ainekio OS"
+    mileage: "9 interactive worlds · PS4/Xbox gamepad · Icon HUD · Feed camera images"
+    summary: "Polished simulator.ainek.io from visitor feedback with Follow-first controls, passive PS4/Xbox gamepad support, moderated multiplayer, nine physics proving grounds, and inline camera images in the Ainekio OS feed."
+    url: "/posts/2026-12-01-simulator-proving-grounds-gamepad-and-usability-push/"
   - title: "Cutting the Telephone Game: streamlining Ainekio OS autonomy"
     date: 2026-11-28
     location: "Ainekio OS & Body Control"

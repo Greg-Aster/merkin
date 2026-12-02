@@ -1,5 +1,125 @@
 [
   {
+    "id": "simulator-sunset-mesa",
+    "kind": "design",
+    "title": "Browser 3D simulator: Sunset Mesa proving ground",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V2 \"Kanzagroth\" at the Sunset Mesa trailhead crossroads beside Devil's Kettle Sinkhole, balanced boulder, and soaring red-rock canyons.",
+    "date": "2026-12-01",
+    "sourceFile": "simulator_sunset_mesa_hero.png",
+    "sourceBytes": 524632,
+    "sourceSha256": "fa5fb224213390dc6e41e436a0390c088535d4f14cd237b56d3296dc35435fc4",
+    "variants": [
+      {
+        "src": "/gallery/simulator-sunset-mesa-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 12604
+      },
+      {
+        "src": "/gallery/simulator-sunset-mesa-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 32184
+      },
+      {
+        "src": "/gallery/simulator-sunset-mesa-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 62830
+      }
+    ]
+  },
+  {
+    "id": "simulator-ruined-city-rescue",
+    "kind": "design",
+    "title": "Browser 3D simulator: V3 \"Killdozer\" in Burning Ruined City",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V3 \"Killdozer\" navigating the Burning Ruined City rescue zone past a waving survivor, fire plumes, and movable hazard drum.",
+    "date": "2026-12-01",
+    "sourceFile": "simulator_ruined_city_rescue.png",
+    "sourceBytes": 461677,
+    "sourceSha256": "dfae2eb73b9d88466e048ca89fdb347cbb10c29a1d573a8a8bf4e79e6350712e",
+    "variants": [
+      {
+        "src": "/gallery/simulator-ruined-city-rescue-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 10514
+      },
+      {
+        "src": "/gallery/simulator-ruined-city-rescue-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 28488
+      },
+      {
+        "src": "/gallery/simulator-ruined-city-rescue-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 57518
+      }
+    ]
+  },
+  {
+    "id": "simulator-robotics-lab-hud",
+    "kind": "design",
+    "title": "Browser 3D simulator: Follow view & icon HUD in Robotics Lab",
+    "caption": "Default Follow view in the Robotics Lab on simulator.ainek.io showing Ainekio V2 \"Kanzagroth\", the compact icon-first Drive and Poses panels, Comms chat, and movable obstacle props.",
+    "date": "2026-12-01",
+    "sourceFile": "simulator_robotics_lab_follow_hud.png",
+    "sourceBytes": 490139,
+    "sourceSha256": "4ff1f117ad24cba621287306b31bfcc02531bd3a47d0e773a1bd545bd1a462e1",
+    "variants": [
+      {
+        "src": "/gallery/simulator-robotics-lab-hud-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 17282
+      },
+      {
+        "src": "/gallery/simulator-robotics-lab-hud-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 43618
+      },
+      {
+        "src": "/gallery/simulator-robotics-lab-hud-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 85704
+      }
+    ]
+  },
+  {
+    "id": "simulator-graveyard-moor",
+    "kind": "design",
+    "title": "Browser 3D simulator: Humanity's Graveyard",
+    "caption": "Live capture from simulator.ainek.io showing Ainekio V2 \"Kanzagroth\" in Humanity's Graveyard beside tongue-in-cheek epitaph headstones and the glowing crypt relic.",
+    "date": "2026-12-01",
+    "sourceFile": "simulator_graveyard_moor.png",
+    "sourceBytes": 475745,
+    "sourceSha256": "0c624a246677f18eaac4dcc5ad0f522f7a3ce700e173de029c923e63836babea",
+    "variants": [
+      {
+        "src": "/gallery/simulator-graveyard-moor-480.webp",
+        "width": 480,
+        "height": 300,
+        "bytes": 9208
+      },
+      {
+        "src": "/gallery/simulator-graveyard-moor-960.webp",
+        "width": 960,
+        "height": 600,
+        "bytes": 25404
+      },
+      {
+        "src": "/gallery/simulator-graveyard-moor-1600.webp",
+        "width": 1600,
+        "height": 1000,
+        "bytes": 49674
+      }
+    ]
+  },
+  {
     "id": "v2-leg-day-evolution",
     "kind": "photo",
     "title": "V2 leg evolution: Berkowitz to reinforced Kanzagroth",

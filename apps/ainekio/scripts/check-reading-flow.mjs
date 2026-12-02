@@ -88,6 +88,7 @@ const journalChain = [
   '2026-11-25-berkowitz-to-kanzagroth-v2-redesign-study-a-legs-and-full-autonomy',
   '2026-11-28-dont-skip-leg-day-bro',
   '2026-11-28-autonomous-node-workflow-refactor-kv-caching-and-specialists',
+  '2026-12-01-simulator-proving-grounds-gamepad-and-usability-push',
   'project-overview',
 ]
 
