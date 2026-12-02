@@ -18,22 +18,22 @@ Every core feature and destination in `apps/ainekio` must remain directly discov
 | V1 / V2 / V3 Hardware Guides & Comparison | `/posts/ainekio-v1/`, `/posts/ainekio-v2/`, `/posts/ainekio-v3-preview/`, `/posts/v1-v2-comparison/` | Homepage `01 / LINEAGE`, Reference Library Lineage Tabs |
 | 6 Core Subsystems + Ainekio OS (The Mind) | `/posts/project-overview/`, `/posts/ainekio-os/`, `/archive/?kind=reference` | Homepage `02 / SYSTEM ARCHITECTURE` index, Reference Library Subsystem Tabs, Navbar `Articles → Reference Library` |
 | Current Workbench Status | `/posts/project-overview/#project-status` + [ProjectStatus.astro](../../apps/ainekio/src/components/ProjectStatus.astro) | Homepage Hero telemetry bar, Overview article, Build Journal top block |
-| Dated Build Journal (26 milestones) | `/updates/` ([updates.astro](../../apps/ainekio/src/pages/updates.astro)) | Navbar `Articles → Build Journal`, Homepage `04 / BUILD JOURNAL`, Reference Library header |
-| Complete Article Library & Search (57 articles) | `/archive/` ([ArchivePanel.astro](../../apps/ainekio/src/components/ArchivePanel.astro)) | Navbar `Articles`, Homepage `04 / BUILD JOURNAL` header, Footer `All Articles`, Navbar Search |
-| Photos, Floor Videos & Wiring Schematics (91 items) | `/gallery/` ([gallery.astro](../../apps/ainekio/src/pages/gallery.astro)) | Navbar `Gallery`, Homepage `03 / BENCH & MOTION` |
+| Dated Build Journal (27 milestones) | `/updates/` ([updates.astro](../../apps/ainekio/src/pages/updates.astro)) | Navbar `Articles → Build Journal`, Homepage `04 / BUILD JOURNAL`, Reference Library header |
+| Complete Article Library & Search (58 articles) | `/archive/` ([ArchivePanel.astro](../../apps/ainekio/src/components/ArchivePanel.astro)) | Navbar `Articles`, Homepage `04 / BUILD JOURNAL` header, Footer `Library`, Navbar Search |
+| Photos, Floor Videos & Wiring Schematics (95 items) | `/gallery/` ([gallery.astro](../../apps/ainekio/src/pages/gallery.astro)) | Navbar `Gallery`, Homepage `03 / BENCH & MOTION` |
 | Project Background, GitHub Repos, Licenses & Contact | `/about/` ([about.astro](../../apps/ainekio/src/pages/about.astro)) | Navbar `About`, Footer `About & Contact` |
 
 ---
 
 ## Surface Checklist
 
-- [x] **Foundation — Sitewide Graphic Tokens & Canvas** (`apps/ainekio/src/styles/main.css`, `docs/WEB_DESIGN_AND_IA_STANDARDS.md`) — *Applied 2026-12-01; awaiting final sitewide build gate.*
-- [x] **Surface #1 — Homepage** (`apps/ainekio/src/components/AinekioHome.astro`, `RobotModelViewer.svelte`, `SystemArchitectureStage.svelte`, `robot-faces.ts`) — *Applied 2026-12-01; awaiting user sign-off.*
-- [x] **Surface #4 — Reference Library Hub** (`apps/ainekio/src/components/ArchivePanel.astro`) — *Applied 2026-12-01 (promoted subsystem & lineage quick-tabs + unified monograph dialect).*
-- [ ] **Surface #2 — Article & MDX Reading Layout** (`apps/ainekio/src/pages/posts/[...slug].astro`, `apps/ainekio/src/styles/markdown.css`) — *Planned below; not yet edited.*
-- [ ] **Surface #3 — Build Journal Hub & Project Status** (`apps/ainekio/src/pages/updates.astro`, `apps/ainekio/src/components/ProjectStatus.astro`) — *Planned below; not yet edited.*
-- [ ] **Surface #5 — Media Gallery** (`apps/ainekio/src/pages/gallery.astro`) — *Planned below; not yet edited.*
-- [ ] **Surface #6 — About Page & Shared Shell Polish** (`apps/ainekio/src/pages/about.astro`, `apps/ainekio/src/components/Footer.astro`, `apps/ainekio/src/components/SimulatorCta.astro`, `apps/ainekio/src/components/Navbar.astro` audit) — *Planned below; not yet edited.*
+- [x] **Foundation — Sitewide Graphic Tokens & Canvas** (`apps/ainekio/src/styles/main.css`, `docs/WEB_DESIGN_AND_IA_STANDARDS.md`) — *Completed 2026-12-01.*
+- [x] **Surface #1 — Homepage** (`apps/ainekio/src/components/AinekioHome.astro`, `RobotModelViewer.svelte`, `SystemArchitectureStage.svelte`, `robot-faces.ts`) — *Completed 2026-12-01.*
+- [x] **Surface #4 — Reference Library Hub** (`apps/ainekio/src/components/ArchivePanel.astro`) — *Completed 2026-12-01.*
+- [x] **Surface #2 — Article & MDX Reading Layout** (`apps/ainekio/src/pages/posts/[...slug].astro`, `apps/ainekio/src/styles/markdown.css`, `apps/ainekio/src/components/misc/License.astro`, `apps/ainekio/src/components/ShareBar.astro`) — *Completed & verified 2026-12-02.*
+- [x] **Surface #3 — Build Journal Hub & Project Status** (`apps/ainekio/src/pages/updates.astro`, `apps/ainekio/src/components/ProjectStatus.astro`, `apps/ainekio/src/content/updates/site-updates.md`) — *Completed & verified 2026-12-02.*
+- [x] **Surface #5 — Media Gallery & Caching Headers** (`apps/ainekio/src/pages/gallery.astro`, `apps/ainekio/public/_headers`, `apps/ainekio/scripts/check-seo.mjs`) — *Completed & verified 2026-12-02.*
+- [x] **Surface #6 — About Page & Shared Shell Polish** (`apps/ainekio/src/pages/about.astro`, `apps/ainekio/src/content/spec/about.md`, `apps/ainekio/src/components/Footer.astro`, `apps/ainekio/src/components/SimulatorCta.astro`, `apps/ainekio/src/components/Navbar.astro`, `apps/ainekio/src/pages/404.astro`) — *Completed & verified 2026-12-02.*
 
 ---
 

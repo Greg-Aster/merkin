@@ -4,9 +4,57 @@ import { url } from '../utils/url-utils'
 ---
 <MainGridLayout title="Page not found" description="This Ainekio page could not be found." oneColumn={true}>
   <meta name="robots" content="noindex, follow" slot="head" />
-  <section class="card-base p-8 w-full">
-    <h1 class="text-2xl font-bold mb-3">Page not found</h1>
-    <p class="mb-3 text-sm opacity-85">This address may have changed, or the page may no longer exist.</p>
-    <p class="text-sm"><a class="text-[var(--primary)] underline" href={url('/')}>Return to Ainekio</a> or <a class="text-[var(--primary)] underline" href={url('/archive/')}>browse the article library</a>.</p>
+  <section class="not-found-plate">
+    <p class="not-found-code">404 // ROUTE NOT FOUND</p>
+    <h1>Page not found</h1>
+    <p class="not-found-desc">This address may have moved during documentation consolidation, or the page no longer exists.</p>
+    <p class="not-found-links">
+      <a href={url('/')}>Return to Ainekio →</a>
+      <span aria-hidden="true">·</span>
+      <a href={url('/archive/')}>Browse the Reference Library →</a>
+    </p>
   </section>
 </MainGridLayout>
+
+<style>
+  .not-found-plate {
+    margin: 1rem 0 2rem;
+    padding: 2rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    color: var(--text-color);
+  }
+  .not-found-code {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  h1 {
+    margin: 0 0 0.625rem;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #f8fafc;
+  }
+  .not-found-desc {
+    margin: 0 0 1rem;
+    max-width: 60ch;
+    font-size: 0.95rem;
+    color: color-mix(in srgb, var(--text-color) 78%, transparent);
+  }
+  .not-found-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .not-found-links span { color: rgb(255 255 255 / 0.22); }
+  .not-found-links a { color: var(--primary); text-underline-offset: 0.22em; }
+</style>

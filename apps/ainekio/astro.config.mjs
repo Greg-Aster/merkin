@@ -267,7 +267,9 @@ export default defineConfig({
   vite: {
     server: {
       watch: {
-        ignored: ['**/media-originals/**', '**/dist/**'],
+        ignored: ['**/media-originals/**', '**/dist/**', '**/public/**'],
+        usePolling: true,
+        interval: 300,
       },
     },
     ssr: {

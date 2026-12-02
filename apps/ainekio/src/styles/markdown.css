@@ -1,17 +1,72 @@
 @tailwind components;
 @layer components {
     .link {
-        /* Add your custom link styles here */
+        /* Custom link hook */
     }
 }
 .custom-md {
+    line-height: 1.64;
+    color: color-mix(in srgb, var(--text-color) 90%, transparent);
+
+    /* Keep long-form prose at an effortless ~70ch measure while letting figures, 3D studios, tables, and multi-column grids span full width */
+    > p:not(:has(> img, > picture, > video)),
+    > ul,
+    > ol,
+    > blockquote {
+        max-width: 70ch;
+    }
+
     h1 {
         @apply text-3xl;
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+        color: #f8fafc;
+    }
+
+    > h2 {
+        margin-top: 2.5rem;
+        margin-bottom: 0.75rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--hairline);
+        font-size: clamp(1.35rem, 2.2vw, 1.7rem);
+        font-weight: 650;
+        line-height: 1.2;
+        letter-spacing: -0.025em;
+        color: #f8fafc;
+    }
+
+    > h2:first-child {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    > h3 {
+        margin-top: 1.75rem;
+        margin-bottom: 0.5rem;
+        font-size: 1.125rem;
+        font-weight: 650;
+        line-height: 1.3;
+        letter-spacing: -0.015em;
+        color: #f1f5f9;
+    }
+
+    > h4 {
+        margin-top: 1.35rem;
+        margin-bottom: 0.4rem;
+        font-size: 0.98rem;
+        font-weight: 650;
+        color: #e2e8f0;
+    }
+
+    strong {
+        color: #f8fafc;
+        font-weight: 650;
     }
 
     h1, h2, h3, h4, h5, h6 {
         .anchor {
-            @apply transition -m-0.5 ml-[0.2ch] p-0.5 select-none opacity-40 hover:opacity-100 no-underline !important;
+            @apply transition -m-0.5 ml-[0.2ch] p-0.5 select-none opacity-35 hover:opacity-100 no-underline !important;
 
             .anchor-icon {
                 @apply mx-[0.45ch] !important;
@@ -25,12 +80,58 @@
         }
     }
 
+    figure {
+        margin: 1.5rem 0;
+    }
+
+    figure img,
+    > p > img {
+        border-radius: var(--radius-card) !important;
+        border: 1px solid var(--hairline);
+        background: var(--surface-recessed);
+    }
+
+    figcaption {
+        margin-top: 0.5rem;
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        color: var(--text-color-muted);
+    }
+
     table {
         display: block;
         width: 100%;
         max-width: 100%;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
+        margin: 1.5rem 0;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        font-variant-numeric: tabular-nums;
+    }
+
+    thead {
+        background: var(--surface-inset);
+        border-top: 1px solid var(--hairline-strong);
+        border-bottom: 1px solid var(--hairline-strong);
+    }
+
+    th {
+        padding: 0.625rem 0.875rem;
+        font-family: var(--font-mono-tech);
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #e2e8f0;
+        text-align: left;
+    }
+
+    td {
+        padding: 0.625rem 0.875rem;
+        border-bottom: 1px solid var(--hairline);
+        vertical-align: top;
     }
 
     @media (max-width: 640px) {
@@ -49,23 +150,25 @@
     }
 
     a:not(.no-styling) {
-        @apply relative bg-none link font-medium text-[var(--primary)]
-        underline decoration-[var(--link-underline)] decoration-1 decoration-dashed underline-offset-4;
+        @apply relative bg-none font-medium text-[var(--primary)]
+        underline decoration-[var(--link-underline)] decoration-1 underline-offset-4 transition-colors duration-150;
 
         &:hover, &:active {
-            @apply decoration-transparent;
+            @apply decoration-[var(--primary)];
         }
     }
 
     code {
-        @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1 py-0.5 rounded-md overflow-hidden;
-
-        font-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+        @apply bg-[var(--inline-code-bg)] text-[var(--inline-code-color)] px-1.5 py-0.5 overflow-hidden;
+        border-radius: 2px;
+        border: 1px solid rgb(255 255 255 / 0.07);
+        font-size: 0.85em;
+        font-family: var(--font-mono-tech);
         &:before {
-            content:none;
+            content: none;
         }
         &:after {
-            content:none;
+            content: none;
         }
 
         counter-reset: line;
@@ -83,11 +186,14 @@
     }
 
     pre {
-        @apply bg-[var(--codeblock-bg)] !important;
-        @apply rounded-xl px-5;
+        @apply bg-[var(--surface-recessed)] !important;
+        border-radius: var(--radius-card);
+        border: 1px solid var(--hairline);
+        padding: 1rem 1.25rem;
 
         code {
             @apply bg-transparent text-inherit text-sm p-0;
+            border: 0;
 
             ::selection {
                 @apply bg-[var(--codeblock-selection)];
@@ -97,22 +203,20 @@
 
     ul, ol {
         li::marker {
-            @apply text-[var(--primary)];
+            color: rgb(148 163 184 / 0.65);
         }
     }
 
     blockquote {
-        @apply not-italic border-transparent relative;
+        @apply not-italic relative;
+        margin: 1.25rem 0;
+        padding: 0.25rem 0 0.25rem 1rem;
+        border-left: 2px solid var(--hairline-strong);
+        color: color-mix(in srgb, var(--text-color) 80%, transparent);
         font-weight: inherit;
 
-        &:before {
-            @apply content-[''] absolute -left-1 block transition bg-[var(--btn-regular-bg)] h-full w-1 rounded-full;
-        }
-
-        /* Remove the double quotes from default styles */
         p:before, p:after {
             @apply content-none;
         }
-
     }
 }

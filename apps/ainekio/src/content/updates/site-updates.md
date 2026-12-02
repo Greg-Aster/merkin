@@ -192,7 +192,7 @@ entries:
     url: "/posts/archive/2026-09-09-project-status/"
 ---
 
-# About the build journal
+## About the build journal
 
 These dated entries record workbench milestones across Ainekio V1, V2 "Kanzagroth", V3 "Killdozer", and Ainekio OS as they happened.
 

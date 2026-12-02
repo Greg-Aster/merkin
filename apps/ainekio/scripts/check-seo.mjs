@@ -46,6 +46,33 @@ await check('retired tag/category archive routes are ungenerated and 301-redirec
   assert.match(redirects, /^\/archive\/tag\/\*\s+\/archive\/\s+301$/m)
   assert.match(redirects, /^\/archive\/category\/\*\s+\/archive\/\s+301$/m)
 })
+await check('_headers never marks HTML routes or unhashed gallery directories immutable', () => {
+  const raw = read('_headers')
+  const blocks = raw
+    .trim()
+    .split(/\n\s*\n/)
+    .map(block => {
+      const [pattern, ...lines] = block.trim().split('\n')
+      return { pattern: pattern.trim(), headers: lines.map(line => line.trim()).join('\n') }
+    })
+  const galleryHtml = blocks.find(block => block.pattern === '/gallery/')
+  assert.ok(galleryHtml, '_headers must explicitly configure /gallery/ HTML caching')
+  assert.match(galleryHtml.headers, /max-age=0.*must-revalidate/i)
+  for (const block of blocks) {
+    if (/immutable/i.test(block.headers)) {
+      assert.equal(
+        block.pattern,
+        '/_astro/*',
+        `Only hashed /_astro/* assets may be marked immutable (found ${block.pattern})`
+      )
+    }
+    assert.notEqual(
+      block.pattern,
+      '/gallery/*',
+      'Avoid /gallery/* wildcard in _headers because Cloudflare Pages matches /gallery/ HTML'
+    )
+  }
+})
 await check('all articles have a single h1, BreadcrumbList JSON-LD, and share bar', () => {
   const postFiles = readdirSync(path.join(dist, 'posts'), { recursive: true }).filter(file => file.endsWith('index.html'))
   for (const file of postFiles) {

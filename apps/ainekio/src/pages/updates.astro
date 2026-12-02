@@ -31,45 +31,58 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
   })}></script>
 
   <div class="journal-shell">
-    <article class="card-base build-journal" data-pagefind-body>
+    <article class="build-journal" data-pagefind-body>
       <header class="journal-header">
-        <div class="journal-header-copy">
-          <p class="journal-eyebrow">Chronological Progress</p>
-          <h1>Build journal</h1>
-          <p>Dated workbench milestones tracking hardware prototypes, locomotion, simulation, and Ainekio OS.</p>
+        <div class="journal-rule-bar">
+          <span class="journal-index">BUILD JOURNAL // {feed.entries.length} DATED MILESTONES</span>
+          <nav class="journal-shortcuts" aria-label="Journal shortcuts">
+            <a href={url('/posts/project-overview/')}>System Overview →</a>
+            <span aria-hidden="true">·</span>
+            <a href={url('/archive/?kind=reference')}>Reference Library →</a>
+          </nav>
         </div>
-        <nav class="journal-top-nav" aria-label="Journal shortcuts">
-          <a href={url('/posts/project-overview/')}>System Overview →</a>
-          <a href={url('/archive/?kind=reference')}>Reference Library →</a>
-        </nav>
+
+        <h1>Build journal</h1>
+        <p class="journal-lead">Dated workbench milestones across V1, V2 Kanzagroth, V3 Killdozer, neural locomotion, browser simulation, and Ainekio OS.</p>
       </header>
 
       <div class="journal-status">
         <ProjectStatus compact />
       </div>
 
-      <nav class="journal-filter-chips" aria-label="Filter journal by subsystem">
-        <span class="chip-label">Filter journal by topic:</span>
-        {subsystemTopics.map(topic => (
-          <a class="topic-chip" href={url(`/archive/?topic=${topic.id}&kind=journal`)}>{topic.title} <span>({topic.count})</span></a>
-        ))}
+      <nav class="journal-quick-nav" aria-label="Filter journal by subsystem">
+        <span class="quick-label">Subsystem</span>
+        <div class="quick-tabs">
+          <a class="quick-tab" href={url('/archive/?kind=journal')}>
+            All journal logs <span class="tab-count">{feed.entries.length}</span>
+          </a>
+          {subsystemTopics.map(topic => (
+            <a class="quick-tab" href={url(`/archive/?topic=${topic.id}&kind=journal`)}>
+              {topic.title} <span class="tab-count">{topic.count}</span>
+            </a>
+          ))}
+        </div>
       </nav>
 
-      <section aria-labelledby="journal-latest">
-        <div class="journal-list-header">
-          <h2 id="journal-latest">All dated milestones ({feed.entries.length})</h2>
-          <a href={url('/archive/?kind=journal')}>Filter in library →</a>
+      <section class="journal-log-section" aria-labelledby="journal-latest">
+        <div class="section-rule-bar">
+          <span class="section-index">01 <span aria-hidden="true">/</span> CHRONOLOGICAL LOG</span>
+          <a class="section-link" href={url('/archive/?kind=journal')}>Search &amp; filter in library →</a>
         </div>
+        <h2 id="journal-latest" class="sr-only">All dated milestones ({feed.entries.length})</h2>
+
         <div class="journal-entries">
           {feed.entries.map(entry => {
             const post = posts.find(post => `/posts/${post.slug}/` === entry.url)
             const reading = post ? getReading(post) : null
+            const genKey = reading && ['v1', 'v2', 'v3'].includes(reading.generation) ? reading.generation : ''
             return (
               <article class="journal-entry">
                 <div class="entry-date-col">
                   <time datetime={entry.date.toISOString()}>{dateFormat.format(entry.date)}</time>
                   {reading && (
-                    <span class:list={['entry-gen', { 'is-v1': reading.generation === 'v1' }]}>
+                    <span class="entry-gen">
+                      {genKey && <span class:list={['lineage-key', `is-${genKey}`]} aria-hidden="true"></span>}
                       {generations[reading.generation]}
                     </span>
                   )}
@@ -90,125 +103,271 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'nume
         </div>
       </section>
 
-      {feed.introHtml && (
-        <details class="journal-context-notes">
-          <summary>About the V1, V2 &amp; V3 build journal</summary>
-          <Markdown class="journal-notes"><div set:html={feed.introHtml} /></Markdown>
-        </details>
-      )}
+      <footer class="journal-footer-note">
+        <span class="footer-note-tag">ARCHIVE //</span>
+        <p>
+          Pre-hardware July 2026 concept notes remain preserved in
+          <a href={url('/posts/v1-original-posts/')}>July 2026 Early Planning Notes →</a>
+        </p>
+      </footer>
     </article>
   </div>
 </MainGridLayout>
 
 <style>
   .journal-shell { width: 100%; margin: 0; }
-  .build-journal { padding: clamp(1.25rem, 2.6vw, 2rem); color: var(--text-color); }
+  .build-journal {
+    padding: 0.5rem 0 2rem;
+    color: var(--text-color);
+  }
+
   .journal-header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.85rem 1.5rem;
+    margin-bottom: 1.5rem;
   }
-  .journal-header-copy { min-width: 0; flex: 1 1 34rem; }
-  .journal-eyebrow { text-transform: uppercase; font-size: .73rem; font-weight: 750; letter-spacing: .07em; color: var(--primary); }
-  h1 { font-size: clamp(1.8rem, 3vw, 2.35rem); font-weight: 760; margin: .35rem 0 .45rem; line-height: 1.16; }
-  .journal-header-copy > p { max-width: 74ch; font-size: 0.94rem; line-height: 1.6; color: color-mix(in srgb, var(--text-color) 88%, transparent); }
-  a { color: var(--primary); text-underline-offset: .2em; }
-  a:hover { text-decoration: underline; }
-
-  .journal-top-nav { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.82rem; font-weight: 680; }
-  .journal-top-nav a {
-    padding: 0.36rem 0.7rem;
-    border-radius: 0.4rem;
-    background: rgb(0 0 0 / 0.22);
-    border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .journal-top-nav a:hover {
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 12%, transparent);
-    text-decoration: none;
-  }
-
-  .journal-status { margin: 1.05rem 0 0.95rem; }
-
-  .journal-filter-chips {
+  .journal-rule-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.7rem 0;
-    margin-bottom: 1.1rem;
-    border-block: 1px solid rgb(255 255 255 / 0.08);
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.875rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--hairline);
   }
-  .chip-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-color-muted); margin-right: 0.2rem; }
-  .topic-chip {
+  .journal-index {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .journal-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+  .journal-shortcuts span { color: rgb(255 255 255 / 0.22); }
+
+  h1 {
+    font-size: clamp(2rem, 3.6vw, 2.85rem);
+    font-weight: 700;
+    margin: 0 0 0.75rem;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: #f8fafc;
+  }
+  .journal-lead {
+    max-width: 66ch;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+    margin: 0;
+  }
+  a { color: var(--primary); text-underline-offset: 0.22em; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  .journal-status {
+    margin: 1.5rem 0;
+  }
+
+  /* SQUARED SUBSYSTEM QUICK FILTER BAR */
+  .journal-quick-nav {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem 1rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 2.25rem;
+  }
+  .quick-label {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-color-muted);
+    padding-top: 0.45rem;
+  }
+  .quick-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .quick-tab {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    padding: 0.28rem 0.65rem;
-    border-radius: 999px;
+    gap: 0.45rem;
+    min-height: 2rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-inset);
+    color: rgb(226 232 240 / 0.82);
     font-size: 0.8rem;
-    font-weight: 650;
-    background: rgb(0 0 0 / 0.22);
-    border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+    font-weight: 500;
     text-decoration: none;
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
-  .topic-chip span { color: var(--text-color-muted); font-weight: 500; }
-  .topic-chip:hover { text-decoration: none; border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+  .quick-tab:hover {
+    text-decoration: none;
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 12%, var(--surface-inset));
+    color: #f8fafc;
+  }
+  .tab-count {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.68rem;
+    color: var(--text-color-muted);
+  }
+  .quick-tab:hover .tab-count {
+    color: var(--primary);
+  }
 
-  .journal-list-header {
+  /* SWISS CHRONOLOGICAL LOG */
+  .section-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-bottom: 0.875rem;
+    border-bottom: 1px solid var(--hairline-strong);
+  }
+  .section-index {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .section-index span { color: rgb(255 255 255 / 0.24); }
+  .section-link {
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .journal-entry {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) 11.5rem;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--hairline);
+    align-items: center;
+  }
+  .entry-date-col {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+  .entry-date-col time {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #e2e8f0;
+  }
+  .entry-gen {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.45rem;
+    border-radius: 2px;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: rgb(226 232 240 / 0.82);
+    background: var(--surface-inset);
+    border: 1px solid var(--hairline);
+  }
+  .lineage-key {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    flex-shrink: 0;
+  }
+  .lineage-key.is-v1 { background: var(--lineage-v1); }
+  .lineage-key.is-v2 { background: var(--lineage-v2); }
+  .lineage-key.is-v3 { background: var(--lineage-v3); }
+
+  .entry-main { min-width: 0; align-self: start; }
+  .journal-context {
+    margin: 0;
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-color-muted);
+  }
+  h3 {
+    font-size: 1.08rem;
+    font-weight: 650;
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+    margin: 0.3rem 0 0.375rem;
+  }
+  h3 a { color: #f8fafc; }
+  h3 a:hover { color: var(--primary); }
+  .journal-summary :global(p) {
+    margin: 0;
+    line-height: 1.58;
+    font-size: 0.89rem;
+    color: color-mix(in srgb, var(--text-color) 76%, transparent);
+  }
+  .journal-image img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: 2px;
+    border: 1px solid var(--hairline);
+    background: var(--surface-recessed);
+  }
+
+  .journal-footer-note {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem 1rem;
-    margin-bottom: 0.5rem;
-  }
-  .journal-list-header a { font-size: 0.85rem; font-weight: 680; }
-  h2 { font-size: 1.22rem; font-weight: 750; }
-  .journal-entry {
-    display: grid;
-    grid-template-columns: 8.5rem minmax(0, 1fr) 11.5rem;
-    gap: 1.15rem;
-    padding: 1.1rem 0;
-    border-top: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
-    align-items: center;
-  }
-  .entry-date-col { align-self: start; }
-  .entry-date-col time { display: block; font-size: .85rem; font-weight: 750; color: var(--primary); }
-  .entry-gen {
-    display: inline-block;
-    margin-top: 0.3rem;
-    padding: 0.12rem 0.42rem;
-    border-radius: 0.26rem;
-    font-size: 0.69rem;
-    font-weight: 650;
+    gap: 0.5rem 0.75rem;
+    padding-top: 1.25rem;
+    font-size: 0.85rem;
     color: var(--text-color-muted);
-    border: 1px solid rgb(255 255 255 / 0.12);
   }
-  .entry-gen.is-v1 { color: #fcd34d; border-color: rgb(245 158 11 / 0.35); background: rgb(245 158 11 / 0.08); }
+  .footer-note-tag {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-color-muted);
+  }
+  .journal-footer-note p { margin: 0; }
+  .journal-footer-note a { margin-left: 0.25rem; font-weight: 600; }
 
-  .entry-main { min-width: 0; align-self: start; }
-  .journal-context { font-size: .73rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-color-muted); }
-  h3 { font-size: 1.1rem; font-weight: 720; line-height: 1.36; margin: .2rem 0 .35rem; }
-  h3 a { color: var(--text-color); }
-  h3 a:hover { color: var(--primary); }
-  .journal-summary :global(p) { margin: 0; line-height: 1.58; font-size: .91rem; color: color-mix(in srgb, var(--text-color) 86%, transparent); }
-  .journal-image img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: .45rem; border: 1px solid rgb(255 255 255 / 0.09); }
-  summary { padding: 0.85rem 0; cursor: pointer; font-weight: 680; font-size: 0.92rem; }
-  .journal-context-notes { margin-top: 0.4rem; border-top: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); }
-
+  @media (max-width: 960px) {
+    .journal-quick-nav { grid-template-columns: 1fr; }
+    .quick-label { padding-top: 0; }
+  }
   @media (max-width: 820px) {
-    .journal-entry { grid-template-columns: 7.5rem minmax(0, 1fr); }
+    .journal-entry { grid-template-columns: 8.5rem minmax(0, 1fr); }
     .journal-image { grid-column: 2; max-width: 15rem; }
   }
   @media (max-width: 600px) {
-    .journal-entry { grid-template-columns: 1fr; gap: 0.5rem; }
-    .entry-date-col { display: flex; align-items: center; gap: 0.65rem; }
-    .entry-gen { margin-top: 0; }
+    .journal-entry { grid-template-columns: 1fr; gap: 0.625rem; }
+    .entry-date-col { flex-direction: row; align-items: center; gap: 0.625rem; }
     .journal-image { grid-column: 1; max-width: none; }
   }
 </style>

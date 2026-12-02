@@ -50,3 +50,64 @@ Chronological log of all applied visual, graphic design, layout, and whole-site 
   - `http://localhost:4321/archive/`: **HTTP 200**, verified `13` quick-filter tabs, `57` articles (`data-library-entry`), and all `4` progressive-enhancement form fields (`topic`, `generation`, `kind`, `q`).
   - Vite client module `/src/components/SystemArchitectureStage.svelte`: **HTTP 200**.
 - Full production build & verification suite (`nice -n 10 pnpm --filter @merkin/ainekio build && nice -n 10 pnpm --filter @merkin/ainekio check`): **PASS** (exit 0) — `63` pages built, Pagefind indexed `60` pages (`8,113` words), `type-check` pass, `test:base-path` (`4/4`), `check:seo` pass (`58` image/dimension checks), `check:flow` pass (`57` articles, 24-milestone journal sequence, library coverage), `check:gallery` pass (`91` entries, `19` H.264 videos).
+
+---
+
+## 2026-12-02 — `_headers` Caching Repair, Surfaces #2, #3, #5, #6 & De-Duplication Pass
+
+### 1. Cloudflare Pages `_headers` HTML Caching Repair & Regression Guard
+- **Files changed:**
+  - `apps/ainekio/public/_headers`
+  - `apps/ainekio/scripts/check-seo.mjs`
+- **Root cause & fix:**
+  - `/gallery/*` in `public/_headers` matched the `/gallery/` HTML document on Cloudflare Pages and served `Cache-Control: public, max-age=31536000, immutable`, causing browsers to retain stale HTML referencing rotated `/_astro/*.css` hashes (`text/html` MIME mismatch under `X-Content-Type-Options: nosniff`).
+  - Replaced `/gallery/*` with explicit `Cache-Control: public, max-age=0, must-revalidate` on `/gallery`, `/gallery/`, and `/gallery/index.html`, paired with bounded `stale-while-revalidate` caching on `/gallery/*.webp` and `/gallery/*.mp4`.
+  - Added an automated build-gate assertion in `scripts/check-seo.mjs` guaranteeing only content-hashed `/_astro/*` assets carry `immutable`.
+
+### 2. Surface #5 — Media Gallery (`/gallery/`)
+- **Files changed:**
+  - `apps/ainekio/src/pages/gallery.astro`
+  - `apps/ainekio/src/components/ShareBar.astro`
+- **What changed:**
+  - Lifted `/gallery/` out of the boxed `.card-base` wrapper onto the anodized graphite canvas with a top registration bar (`MEDIA ARCHIVE // 95 ITEMS` + `Build Journal →` · `Reference Library →`), display `<h1>`, and squared monochrome `ShareBar`.
+  - Replaced rounded cyan `.jump-pill` bubbles and `backdrop-filter` chrome with a sticky hardware instrument jump-bar (`01`–`05` + tabular counts).
+  - Applied Swiss numbered section rule bars (`01 / WORKBENCH PHOTOS` through `05 / CAD & SIMULATOR`), replaced 95+ cyan non-interactive `.media-label` tags with quiet monospace stamps, and framed the 9 white-ground wiring/plot schematics inside neutral `#e9eef4` drafting-paper mats recessed in dark `#070b10` bezels.
+
+### 3. Surface #3 — Build Journal & Project Status (`/updates/`)
+- **Files changed:**
+  - `apps/ainekio/src/pages/updates.astro`
+  - `apps/ainekio/src/components/ProjectStatus.astro`
+  - `apps/ainekio/src/content/updates/site-updates.md`
+- **What changed & what duplicate content was removed:**
+  - Lifted `/updates/` onto the open graphite canvas with top registration bar (`BUILD JOURNAL // 27 DATED MILESTONES`), squared `--surface-inset` subsystem filter tabs, and 3-column Swiss monograph rows using physical-truth `V1`/`V2`/`V3` color keys (eliminating `999px` pills and yellow `.is-v1` badges).
+  - Upgraded `ProjectStatus.astro` into a chamfered brushed-slate specimen band (`--chamfer-sm-outer`, `--surface-panel`, `--rim-top`, square `--signal-live` pip with zero glow ring).
+  - **De-duplicated:** Omitted the multi-sentence `current.note` summary in `compact` mode on `/updates/` (which repeated Entry #1 verbatim immediately above it; full `current.note` + 3-column `current.areas` remain on `/posts/project-overview/#project-status`), and replaced the bottom `# About the build journal` duplicate `<h1>`/accordion with a single-line archive pointer to `/posts/v1-original-posts/`.
+
+### 4. Surface #2 — Article & MDX Reading Layout (`/posts/[...slug]/`)
+- **Files changed:**
+  - `apps/ainekio/src/pages/posts/[...slug].astro`
+  - `apps/ainekio/src/styles/markdown.css`
+  - `apps/ainekio/src/components/misc/License.astro`
+  - `apps/ainekio/src/content/posts/Project-Overview.mdx`
+  - `apps/ainekio/src/content/posts/2026-12-01-Simulator-Proving-Grounds-Gamepad-and-Usability-Push.mdx`
+- **What changed & what duplicate content was removed:**
+  - Replaced the outer 5,000 px `clip-path` `.card-base` wrapper with a crisp matte reading sheet (`--rim-top`, `--hairline`), monograph breadcrumb registration bar, physical-truth lineage key stamp, tabular monospace dates/reading time, and unified `--surface-panel` sticky TOC rail.
+  - Updated `markdown.css` with a `70ch` prose measure (while preserving full-width figures, 3D studios, videos, and scrollable tabular-numeral tables), Gestalt heading rules, recessed code blocks, and hairline blockquotes.
+  - **De-duplicated:** Removed the duplicate publication date inside `.article-period` and replaced the bulky 5-field watermarked `SharedLicense` box (which repeated article title, raw URL, author, and publish date at the bottom of all 58 articles) with a single-line monograph colophon in `apps/ainekio/src/components/misc/License.astro`.
+
+### 5. Surface #6 — About Page & Shared Shell (`/about/`, `Footer`, `SimulatorCta`, `Navbar`, `404`)
+- **Files changed:**
+  - `apps/ainekio/src/pages/about.astro`
+  - `apps/ainekio/src/content/spec/about.md`
+  - `apps/ainekio/src/components/Footer.astro`
+  - `apps/ainekio/src/components/SimulatorCta.astro`
+  - `apps/ainekio/src/components/Navbar.astro`
+  - `apps/ainekio/src/pages/404.astro`
+- **What changed & what duplicate content was removed:**
+  - Lifted `about.astro` out of 4 nested `.card-base` shells onto the open graphite canvas; replaced the 5 rainbow-colored (`emerald`/`cyan`/`amber`) icon cards with a 2-column monochrome machined repository & simulator index (`01`–`04`, cyan strictly on hover).
+  - **De-duplicated:** Removed duplicate repository and licensing/contact sections in `spec/about.md` that repeated the hero directory and sticky `SPECIFICATION SHEET` sidebar word-for-word on the same screen.
+  - Calmed `Footer.astro` links to muted neutral slate (`rgb(203 213 225 / 0.72)`) with `--primary` hover, aligned `SimulatorCta.astro` onto `--chamfer-sm-outer` + `--surface-panel`, and aligned `Navbar.astro` dropdown & `404.astro` onto canonical monograph tokens.
+
+### Validation Evidence (2026-12-02)
+- `nice -n 10 pnpm --filter @merkin/ainekio build && nice -n 10 pnpm --filter @merkin/ainekio check`: **PASS** (exit 0) — `64` pages built, Pagefind indexed `61` pages, `type-check` pass, `test:base-path` (`4/4`), `check:seo` pass (including new `_headers` HTML immutability guard + `59` social image checks), `check:flow` pass (`58` articles, unbroken `25`-milestone journal chain), `check:gallery` pass (`95` entries, `19` H.264 videos).
+- Multi-viewport headless Chrome audit (`1440 px`, `820 px`, `390 px` across `/`, `/gallery/`, `/updates/`, `/archive/`, `/about/`, `/posts/project-overview/`, and `/posts/2026-12-01-simulator-proving-grounds-gamepad-and-usability-push/`): **21/21 PASS** — zero horizontal overflow (`scrollWidth <= innerWidth`), single `<h1>` on every route, zero runtime exceptions.

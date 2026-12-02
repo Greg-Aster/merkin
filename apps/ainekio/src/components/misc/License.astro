@@ -1,30 +1,55 @@
 ---
-import SharedLicense from '@merkin/blog-core/components/misc/License.astro'
 import { licenseConfig, profileConfig } from '../../config/config'
-import I18nKey from '../../i18n/i18nKey'
-import { i18n } from '../../i18n/translation'
-import { formatDateToYYYYMMDD } from '../../utils/date-utils'
 
 interface Props {
   title: string
   slug: string
   pubDate: Date
-  class: string
+  class?: string
 }
 
-const { title, slug, pubDate } = Astro.props
-const className = Astro.props.class
-const postUrl = decodeURIComponent(Astro.url.toString())
+const { class: className = '' } = Astro.props
 ---
-<SharedLicense
-  class={className}
-  title={title}
-  postUrl={postUrl}
-  authorLabel={i18n(I18nKey.author)}
-  authorName={profileConfig.name}
-  publishedAtLabel={i18n(I18nKey.publishedAt)}
-  publishedAt={formatDateToYYYYMMDD(pubDate)}
-  licenseLabel={i18n(I18nKey.license)}
-  licenseName={licenseConfig.name}
-  licenseUrl={licenseConfig.url}
-/>
+<footer class:list={['article-colophon', className]} aria-label="Licensing and authorship">
+  <span class="colophon-author">Greg the Mechanic</span>
+  <span class="colophon-sep" aria-hidden="true">//</span>
+  <span>Code: PolyForm Noncommercial 1.0.0</span>
+  <span class="colophon-sep" aria-hidden="true">·</span>
+  <span>
+    Hardware &amp; docs:
+    <a href={licenseConfig.url} target="_blank" rel="noopener noreferrer">{licenseConfig.name}</a>
+  </span>
+</footer>
+
+<style>
+  .article-colophon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.65rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hairline);
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: var(--text-color-muted);
+  }
+  .colophon-author {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgb(226 232 240 / 0.82);
+  }
+  .colophon-sep {
+    color: rgb(255 255 255 / 0.22);
+  }
+  .article-colophon a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: none;
+    text-underline-offset: 0.22em;
+  }
+  .article-colophon a:hover {
+    text-decoration: underline;
+  }
+</style>

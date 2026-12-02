@@ -3,8 +3,8 @@
   "type": "module",
   "version": "0.0.2",
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
+    "dev": "CHOKIDAR_USEPOLLING=1 astro dev",
+    "start": "CHOKIDAR_USEPOLLING=1 astro dev",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "astro": "astro",

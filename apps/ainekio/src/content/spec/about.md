@@ -1,31 +1,23 @@
 ---
 title: "About Ainekio"
-description: "Why Ainekio exists, how the hardware and Ainekio OS repositories fit together, licensing, and contact details."
+description: "Why Ainekio exists, how the three robot generations evolved, fabrication approach, licensing, and contact details."
 ---
 
 ## Why build Ainekio
 
-Small hobby quadrupeds usually fall into two extremes: cheap open-loop kits that wave without knowing where their legs are, or multi-thousand-dollar lab platforms. Meanwhile, most AI desk companions reset their context as soon as a chat ends.
+Small hobby quadrupeds usually fall into two extremes: open-loop desk kits that wave without knowing where their legs are, or multi-thousand-dollar research platforms. Meanwhile, most AI companions reset their context as soon as a chat session ends.
 
-Ainekio aims for the middle ground using affordable off-the-shelf parts and desktop 3D printing:
+Ainekio bridges that gap with desktop 3D printing and commodity electronics:
 
-1. **A physical body that senses its own joints** — inexpensive micro servos modified with position feedback so the robot can verify joint angles, catch leg stalls, and walk with a trained neural gait.
-2. **A local-first mind that remembers** — [Ainekio OS](/posts/ainekio-os/) runs on your own machine, keeps episodic memories across days, and treats the robot body as one way of being in the room.
-
-## How the project is organized
-
-- **The Body (`Ainekio-bot`)** — 3D-printable CAD, microcontroller firmware, reinforcement-learning gaits, and the local Body Control gateway.
-- **The Mind (`ainekio-os`)** — standalone local AI runtime for voice, long-term memory, and editable cognitive workflows.
-- **The Simulator (`@ainekio/engine`)** — browser-based 3D physics simulator at [simulator.ainek.io](https://simulator.ainek.io/) for testing all three robots without hardware.
+1. **A physical body that senses its own joints** — affordable servos modified with fourth-wire position feedback so the microcontroller can verify joint angles, catch stalled legs locally, and run trained neural gaits on carpet.
+2. **A local-first mind that remembers** — [Ainekio OS](/posts/ainekio-os/) runs on your own machine, keeps attributed episodic memories across days, and treats the physical robot as one way of being present in a room.
 
 ## Three robot generations
 
-- **[Ainekio V1](/posts/ainekio-v1/)** — Compact 8-servo quadruped with concealed leg wiring and an OLED face, built as an approachable starting point.
-- **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** — Active 650 g 12-servo floor robot walking on carpet with four-bar legs, a chin camera, and an expressive visor display.
-- **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)** — Larger heavy-duty quadruped designed to carry its own Linux computer onboard, currently live in the browser simulator while physical printing is pending.
+- **[Ainekio V1](/posts/ainekio-v1/)** — Compact 8-servo quadruped with vertical-knee clock-spring arms, concealed leg wiring, and an OLED face, built as an approachable entry point.
+- **[Ainekio V2 "Kanzagroth"](/posts/ainekio-v2/)** — Primary 650 g 12-servo floor robot walking on carpet with closed-loop four-bar legs, a chin camera, and an expressive color visor display.
+- **[Ainekio V3 "Killdozer"](/posts/ainekio-v3-preview/)** — Heavy-duty 12-servo chassis designed to carry an onboard Radxa Q6A Linux computer and self-leveling crawler feet, currently live in the browser simulator while physical printing is queued.
 
-## Licensing & contact
+## Desktop fabrication
 
-All mechanical parts are modeled in Blender for standard FDM 3D printers. Code, firmware, and software are released under **PolyForm Noncommercial 1.0.0**; CAD/STL files and model weights are released under **CC BY-NC-SA 4.0**.
-
-Built by **Greg the Mechanic** ([`@Greg-Aster`](https://github.com/Greg-Aster)). For questions or collaboration, email [greg@ainek.io](mailto:greg@ainek.io).
+Every structural shell, linkage, and service bay is modeled in Blender for standard single-extruder FDM printers without exotic hardware. Firmware, simulation environments, and CAD iterate together so any mechanical change on the bench is reflected in the digital twin at [simulator.ainek.io](https://simulator.ainek.io/).

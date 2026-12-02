@@ -9,11 +9,40 @@ const about = await getEntry('spec', 'about')
 if (!about) throw new Error("About content not found in 'spec/about'")
 
 const { Content, headings } = await about.render()
-const projectFacts = [
-  { label: 'Builder', value: 'Greg the Mechanic (@Greg-Aster)' },
-  { label: 'Code license', value: 'PolyForm Noncommercial 1.0.0' },
-  { label: 'Hardware & CAD', value: 'CC BY-NC-SA 4.0' },
-  { label: 'Contact', value: 'greg@ainek.io' },
+
+const systemDirectory = [
+  {
+    num: '01',
+    code: 'LIVE WEB SIMULATOR',
+    title: 'simulator.ainek.io',
+    summary: 'Browser 3D physics twin for driving V1, V2, and V3 across nine worlds with keyboard, touch, or gamepad.',
+    href: 'https://simulator.ainek.io/',
+    icon: 'material-symbols:deployed-code-outline',
+  },
+  {
+    num: '02',
+    code: 'BODY, FIRMWARE & GAITS',
+    title: 'Greg-Aster/Ainekio-bot',
+    summary: '3D-printable Blender CAD, ESP32-P4 firmware, reinforcement-learning gaits, and Body Control gateway.',
+    href: 'https://github.com/Greg-Aster/Ainekio-bot',
+    icon: 'fa6-brands:github',
+  },
+  {
+    num: '03',
+    code: 'PERSISTENT AI MIND',
+    title: 'Greg-Aster/ainekio-os',
+    summary: 'Standalone local-first runtime for attributed memory, voice conversation, perception, and bounded autonomy.',
+    href: 'https://github.com/Greg-Aster/ainekio-os',
+    icon: 'fa6-brands:github',
+  },
+  {
+    num: '04',
+    code: 'STANDALONE SIM ENGINE',
+    title: 'Greg-Aster/ainekio-engine',
+    summary: 'Embeddable 500 Hz MuJoCo WASM, virtual ESP32-P4 firmware bridge, and WebGL renderer package.',
+    href: 'https://github.com/Greg-Aster/ainekio-engine',
+    icon: 'fa6-brands:github',
+  },
 ]
 ---
 
@@ -41,151 +70,408 @@ const projectFacts = [
     })}
   />
   <div class="about-shell">
-    <section class="card-base about-hero">
-      <div class="about-hero-copy">
-        <p class="about-eyebrow">About the Project</p>
-        <h1>About Ainekio</h1>
-        <p class="about-lead">
-          Ainekio is an independent robotics project by Greg the Mechanic: 3D-printed walking quadrupeds paired with Ainekio OS, a local-first AI runtime for persistent memory, voice, and physical presence.
-        </p>
+    <header class="about-header">
+      <div class="about-rule-bar">
+        <span class="about-index">PROJECT DOSSIER // BUILDER, REPOSITORIES &amp; LICENSING</span>
+        <nav class="about-shortcuts" aria-label="About shortcuts">
+          <a href={url('/posts/project-overview/')}>System Overview →</a>
+          <span aria-hidden="true">·</span>
+          <a href={url('/updates/')}>Build Journal →</a>
+        </nav>
       </div>
-      <figure class="about-hero-media">
-        <img
-          src={url('/gallery/ainekio-v2-physical-three-quarter-960.webp')}
-          alt="The physical 650 g twelve-servo Ainekio V2 prototype on the floor in its red and black 3D-printed shell"
-          width="960"
-          height="720"
-          loading="eager"
-          decoding="async"
-        />
-        <figcaption>The 650 g V2 prototype during November floor walking tests.</figcaption>
-      </figure>
-    </section>
 
-    <section class="about-links" aria-label="Simulator, repositories and contact">
-      <a href="https://simulator.ainek.io/" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
-        <span class="about-icon about-icon-emerald"><Icon name="material-symbols:open-in-new-rounded" class="text-2xl" /></span>
-        <span class="min-w-0">
-          <span class="about-link-label">Live V1/V2/V3 3D Web Simulator</span>
-          <span class="about-link-title group-hover:text-emerald-300">simulator.ainek.io</span>
-        </span>
-        <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
-      </a>
-      <a href="https://github.com/Greg-Aster/Ainekio-bot" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
-        <span class="about-icon about-icon-cyan"><Icon name="fa6-brands:github" class="text-2xl" /></span>
-        <span class="min-w-0">
-          <span class="about-link-label">Hardware, firmware &amp; locomotion</span>
-          <span class="about-link-title group-hover:text-cyan-300">Greg-Aster/Ainekio-bot</span>
-        </span>
-        <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
-      </a>
-      <a href="https://github.com/Greg-Aster/ainekio-os" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
-        <span class="about-icon about-icon-amber"><Icon name="fa6-brands:github" class="text-2xl" /></span>
-        <span class="min-w-0">
-          <span class="about-link-label">Ainekio OS (The Mind)</span>
-          <span class="about-link-title group-hover:text-amber-300">Greg-Aster/ainekio-os</span>
-        </span>
-        <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
-      </a>
-      <a href="https://github.com/Greg-Aster/ainekio-engine" target="_blank" rel="noopener noreferrer" class="card-base2 about-link-card group">
-        <span class="about-icon about-icon-cyan"><Icon name="fa6-brands:github" class="text-2xl" /></span>
-        <span class="min-w-0">
-          <span class="about-link-label">Standalone @ainekio/engine</span>
-          <span class="about-link-title group-hover:text-cyan-300">Greg-Aster/ainekio-engine</span>
-        </span>
-        <Icon name="material-symbols:open-in-new-rounded" class="ml-auto text-xl text-slate-400 dark:text-slate-500" />
-      </a>
-      <a href="mailto:greg@ainek.io" class="card-base2 about-link-card group">
-        <span class="about-icon about-icon-emerald"><Icon name="material-symbols:mail-outline-rounded" class="text-2xl" /></span>
-        <span class="min-w-0">
-          <span class="about-link-label">Greg the Mechanic</span>
-          <span class="about-link-title group-hover:text-emerald-300">greg@ainek.io</span>
-        </span>
-      </a>
-    </section>
-
-    <div class="about-content-grid">
-      <article class="card-base about-body">
-        <Markdown class="prose max-w-none dark:prose-invert">
-          <Content />
-        </Markdown>
-      </article>
-
-      <aside class="about-rail" aria-label="Project details">
-        <div class="card-base about-rail-card">
-          <p class="rail-eyebrow">Project details</p>
-          <dl class="rail-facts">
-            {projectFacts.map(fact => (
-              <div>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <nav class="rail-links" aria-label="Explore site">
-            <a href={url('/archive/')}>Reference Library →</a>
-            <a href={url('/updates/')}>Build Journal →</a>
-            <a href={url('/gallery/')}>Media Gallery →</a>
-          </nav>
+      <div class="about-hero">
+        <div class="about-hero-copy">
+          <h1>About Ainekio</h1>
+          <p class="about-lead">
+            An independent robotics project by Greg the Mechanic: 3D-printed walking quadrupeds paired with Ainekio OS, a local-first AI runtime for persistent memory, voice, and physical presence.
+          </p>
         </div>
-      </aside>
-    </div>
+
+        <figure class="about-specimen">
+          <div class="specimen-frame">
+            <img
+              src={url('/gallery/ainekio-v2-physical-three-quarter-960.webp')}
+              alt="The physical 650 g twelve-servo Ainekio V2 prototype on the floor in its red and black 3D-printed shell"
+              width="960"
+              height="720"
+              loading="eager"
+              decoding="async"
+            />
+          </div>
+          <figcaption>
+            <span class="mono-stamp">PHYSICAL PROTOTYPE // 650G V2</span>
+            <span>Floor walking trials in the crimson &amp; graphite shell.</span>
+          </figcaption>
+        </figure>
+      </div>
+    </header>
+
+    <section class="about-section" aria-labelledby="about-repos-title">
+      <div class="section-rule-bar">
+        <span class="section-index">01 <span aria-hidden="true">/</span> REPOSITORIES &amp; SIMULATOR</span>
+        <a class="section-link" href="https://github.com/Greg-Aster" target="_blank" rel="noopener noreferrer">@Greg-Aster on GitHub →</a>
+      </div>
+      <h2 id="about-repos-title" class="section-heading">Source code &amp; live twin</h2>
+
+      <div class="repo-grid">
+        {systemDirectory.map(item => (
+          <a href={item.href} target="_blank" rel="noopener noreferrer" class="repo-plate">
+            <div class="repo-top">
+              <span class="repo-stamp">{item.num} <span aria-hidden="true">//</span> {item.code}</span>
+              <Icon name="material-symbols:open-in-new-rounded" class="repo-ext-icon" />
+            </div>
+            <div class="repo-title-row">
+              <Icon name={item.icon} class="repo-brand-icon" />
+              <h3>{item.title}</h3>
+            </div>
+            <p>{item.summary}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-section" aria-labelledby="about-notes-title">
+      <div class="section-rule-bar">
+        <span class="section-index">02 <span aria-hidden="true">/</span> DESIGN RATIONALE &amp; SPECIFICATIONS</span>
+      </div>
+      <h2 id="about-notes-title" class="sr-only">Design rationale and project details</h2>
+
+      <div class="about-content-grid">
+        <article class="about-body">
+          <Markdown class="prose max-w-none dark:prose-invert">
+            <Content />
+          </Markdown>
+        </article>
+
+        <aside class="about-rail" aria-label="Project details">
+          <div class="about-rail-card">
+            <p class="rail-eyebrow">SPECIFICATION SHEET</p>
+            <dl class="rail-facts">
+              <div>
+                <dt>Builder</dt>
+                <dd><a href="https://github.com/Greg-Aster" target="_blank" rel="noopener noreferrer">Greg the Mechanic (@Greg-Aster)</a></dd>
+              </div>
+              <div>
+                <dt>Contact</dt>
+                <dd><a href="mailto:greg@ainek.io">greg@ainek.io</a></dd>
+              </div>
+              <div>
+                <dt>Code &amp; firmware license</dt>
+                <dd>PolyForm Noncommercial 1.0.0</dd>
+              </div>
+              <div>
+                <dt>Hardware, CAD &amp; docs</dt>
+                <dd><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a></dd>
+              </div>
+            </dl>
+            <nav class="rail-links" aria-label="Explore site">
+              <p class="rail-eyebrow">EXPLORE</p>
+              <a href={url('/archive/')}>Reference Library →</a>
+              <a href={url('/updates/')}>Build Journal →</a>
+              <a href={url('/gallery/')}>Media Gallery →</a>
+            </nav>
+          </div>
+        </aside>
+      </div>
+    </section>
   </div>
 </MainGridLayout>
 
 <style>
-  .about-shell { width: 100%; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.15rem; color: var(--text-color); }
-  .about-hero { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: clamp(1.25rem, 2.6vw, 2rem); align-items: center; padding: clamp(1.25rem, 2.6vw, 2rem); }
-  .about-eyebrow, .rail-eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.73rem; font-weight: 750; color: var(--primary); }
-  h1 { font-size: clamp(1.85rem, 3.2vw, 2.55rem); font-weight: 760; line-height: 1.14; margin: 0.4rem 0 0.75rem; }
-  .about-lead { font-size: 1rem; line-height: 1.65; max-width: 60ch; }
-  .about-hero-media img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 0.65rem; border: 1px solid rgb(255 255 255 / 0.09); }
-  .about-hero-media figcaption { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-color-muted); }
+  .about-shell {
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem 0 2rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3.5rem;
+    color: var(--text-color);
+  }
 
-  .about-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.9rem; }
-  .about-link-card { display: flex; align-items: center; gap: 0.85rem; padding: 0.95rem 1.1rem; text-decoration: none; }
-  .about-icon { display: inline-flex; padding: 0.65rem; border-radius: 0.65rem; flex-shrink: 0; }
-  .about-icon-cyan { background: rgb(6 182 212 / 0.12); color: #67e8f9; }
-  .about-icon-amber { background: rgb(245 158 11 / 0.14); color: #fcd34d; }
-  .about-icon-emerald { background: rgb(16 185 129 / 0.14); color: #6ee7b7; }
-  .about-link-label { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-color-muted); }
-  .about-link-title { display: block; margin-top: 0.15rem; font-weight: 750; font-size: 0.92rem; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .about-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding-bottom: 0.875rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .about-index {
+    font-family: var(--font-mono-tech);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .about-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+  .about-shortcuts span { color: rgb(255 255 255 / 0.22); }
 
+  .about-hero {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    align-items: center;
+  }
+  h1 {
+    font-size: clamp(2rem, 3.6vw, 2.85rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    color: #f8fafc;
+    margin: 0 0 0.875rem;
+  }
+  .about-lead {
+    font-size: 1.05rem;
+    line-height: 1.62;
+    max-width: 60ch;
+    color: color-mix(in srgb, var(--text-color) 80%, transparent);
+    margin: 0;
+  }
+
+  .about-specimen {
+    margin: 0;
+  }
+  .specimen-frame {
+    padding: 0.375rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-card);
+  }
+  .specimen-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: 2px;
+    background: var(--surface-recessed);
+  }
+  .about-specimen figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-color-muted);
+  }
+  .mono-stamp {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgb(226 232 240 / 0.78);
+  }
+
+  /* SWISS SECTION HEADERS */
+  .section-rule-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding-top: 0.875rem;
+    margin-bottom: 0.875rem;
+    border-top: 1px solid var(--hairline-strong);
+  }
+  .section-index {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--text-color-muted);
+  }
+  .section-index span { color: rgb(255 255 255 / 0.24); }
+  .section-link { font-size: 0.84rem; font-weight: 600; }
+  h2.section-heading {
+    font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: #f8fafc;
+    margin: 0 0 1.5rem;
+  }
+
+  /* MONOCHROME MACHINED REPOSITORY & SIMULATOR INDEX */
+  .repo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .repo-plate {
+    display: flex;
+    flex-direction: column;
+    padding: 1.125rem 1.25rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    text-decoration: none;
+    color: var(--text-color);
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .repo-plate:hover {
+    text-decoration: none;
+    border-color: var(--primary);
+  }
+  .repo-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.625rem;
+  }
+  .repo-stamp {
+    font-family: var(--font-mono-tech);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-color-muted);
+  }
+  .repo-stamp span { color: rgb(255 255 255 / 0.22); }
+  .repo-ext-icon {
+    font-size: 1rem;
+    color: rgb(148 163 184 / 0.65);
+    transition: color 150ms ease, transform 150ms ease;
+  }
+  .repo-plate:hover .repo-ext-icon {
+    color: var(--primary);
+    transform: translate(1px, -1px);
+  }
+  .repo-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.45rem;
+  }
+  .repo-brand-icon {
+    font-size: 1.15rem;
+    color: rgb(226 232 240 / 0.85);
+    flex-shrink: 0;
+  }
+  .repo-plate:hover .repo-brand-icon,
+  .repo-plate:hover h3 {
+    color: var(--primary);
+  }
+  .repo-plate h3 {
+    font-family: var(--font-mono-tech);
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #f8fafc;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .repo-plate p {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--text-color) 74%, transparent);
+  }
+
+  /* PROSE + STICKY SPECIFICATION PLATE */
   .about-content-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.15rem;
+    gap: 2rem;
     align-items: start;
   }
-  .about-body { padding: clamp(1.25rem, 2.6vw, 2.15rem); min-width: 0; }
-  .about-rail-card { padding: 1.1rem 1.15rem; }
-  .rail-facts { display: grid; gap: 0.6rem; margin-top: 0.75rem; }
-  .rail-facts > div {
-    padding-bottom: 0.55rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  .about-body {
+    min-width: 0;
   }
-  .rail-facts dt { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-color-muted); }
-  .rail-facts dd { margin-top: 0.12rem; font-size: 0.84rem; font-weight: 650; color: var(--text-color); }
+  .about-rail-card {
+    padding: 1.125rem 1.25rem;
+    background: var(--surface-panel);
+    box-shadow: var(--rim-top);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+  }
+  .rail-eyebrow {
+    font-family: var(--font-mono-tech);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: var(--text-color-muted);
+    margin: 0;
+  }
+  .rail-facts {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0.875rem 0 0;
+  }
+  .rail-facts > div {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .rail-facts dt {
+    font-family: var(--font-mono-tech);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-color-muted);
+  }
+  .rail-facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #f1f5f9;
+  }
+  .rail-facts dd a {
+    color: #f1f5f9;
+    text-decoration: none;
+  }
+  .rail-facts dd a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
   .rail-links {
-    margin-top: 0.85rem;
+    margin-top: 1rem;
     display: grid;
     gap: 0.4rem;
     font-size: 0.84rem;
-    font-weight: 680;
+    font-weight: 600;
   }
-  .rail-links a { color: var(--primary); text-decoration: none; }
-  .rail-links a:hover { text-decoration: underline; }
+  .rail-links .rail-eyebrow {
+    margin-bottom: 0.25rem;
+  }
+
+  a { color: var(--primary); text-underline-offset: 0.22em; }
+  a:hover { text-decoration: underline; }
+  a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 
   @media (min-width: 1080px) {
     .about-content-grid {
-      grid-template-columns: minmax(0, 1fr) 17.5rem;
+      grid-template-columns: minmax(0, 1fr) 18.5rem;
     }
     .about-rail {
       position: sticky;
-      top: 6.15rem;
+      top: 5.25rem;
     }
   }
   @media (max-width: 820px) {
-    .about-hero, .about-links { grid-template-columns: 1fr; }
+    .about-shell { gap: 2.5rem; }
+    .about-hero, .repo-grid { grid-template-columns: 1fr; }
   }
 </style>
