@@ -64,6 +64,12 @@ export const navBarConfig: NavBarConfig = {
   ],
   iconLinks: [
     {
+      name: 'YouTube',
+      url: 'https://www.youtube.com/@Ainekio',
+      icon: 'fa6-brands:youtube',
+      external: true,
+    },
+    {
       name: 'GitHub',
       url: 'https://github.com/Greg-Aster/Ainekio-bot',
       icon: 'fa6-brands:github',
@@ -77,6 +83,11 @@ export const profileConfig: ProfileConfig = {
   name: 'Ainekio',
   bio: 'Technical documentation and progress notes for Ainekio, a custom 12-servo ESP32-P4 quadruped robot paired with Ainekio OS.',
   links: [
+    {
+      name: 'YouTube (@Ainekio)',
+      icon: 'fa6-brands:youtube',
+      url: 'https://www.youtube.com/@Ainekio',
+    },
     {
       name: 'Ainekio-bot',
       icon: 'fa6-brands:github',

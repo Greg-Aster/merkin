@@ -192,7 +192,7 @@ function isLinkActive(link: NavBarLink): boolean {
             title={item.name}
             href={item.external ? item.url : url(item.url)}
             target={item.external ? '_blank' : null}
-            rel={item.external ? 'noopener noreferrer' : null}
+            rel={item.external ? 'noopener noreferrer me' : null}
             class="dock-icon-btn"
           >
             <Icon name={item.icon} class="text-[1.15rem]" />

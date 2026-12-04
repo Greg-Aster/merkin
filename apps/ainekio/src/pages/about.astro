@@ -3,6 +3,7 @@ import { getEntry } from 'astro:content'
 import { Icon } from 'astro-icon/components'
 import Markdown from '../components/misc/Markdown.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
+import { buildOrganizationJsonLd, YOUTUBE_CHANNEL_URL } from '../lib/seo-media'
 import { url } from '../utils/url-utils'
 
 const about = await getEntry('spec', 'about')
@@ -57,16 +58,7 @@ const systemDirectory = [
       name: 'About Ainekio',
       description: about.data.description,
       url: Astro.url.href,
-      mainEntity: {
-        '@type': 'SoftwareSourceCode',
-        name: 'Ainekio Quadruped Companion & Ainekio OS',
-        url: (Astro.site ?? new URL('https://ainek.io')).href,
-        codeRepository: [
-          'https://github.com/Greg-Aster/Ainekio-bot',
-          'https://github.com/Greg-Aster/ainekio-os',
-          'https://github.com/Greg-Aster/ainekio-engine',
-        ],
-      },
+      mainEntity: buildOrganizationJsonLd(Astro.site ?? new URL('https://ainek.io')),
     })}
   />
   <div class="about-shell">
@@ -150,7 +142,11 @@ const systemDirectory = [
             <dl class="rail-facts">
               <div>
                 <dt>Builder</dt>
-                <dd><a href="https://github.com/Greg-Aster" target="_blank" rel="noopener noreferrer">Greg the Mechanic (@Greg-Aster)</a></dd>
+                <dd><a href="https://github.com/Greg-Aster" target="_blank" rel="noopener noreferrer me">Greg the Mechanic (@Greg-Aster)</a></dd>
+              </div>
+              <div>
+                <dt>YouTube</dt>
+                <dd><a href={YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer me">@Ainekio</a></dd>
               </div>
               <div>
                 <dt>Contact</dt>

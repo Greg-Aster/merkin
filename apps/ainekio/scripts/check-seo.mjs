@@ -39,6 +39,20 @@ await check('homepage and pagination have descriptive, distinct metadata', () =>
   const titles = [title(home), ...pages.map(page => title(read(`${page}/index.html`)))]
   assert.equal(new Set(titles).size, titles.length)
 })
+await check('homepage declares Organization JSON-LD with raster logo, YouTube sameAs, and rel=me', () => {
+  const home = read('index.html')
+  const ldBlocks = [...home.matchAll(/<script[^>]*type=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)]
+    .flatMap(([, raw]) => {
+      const parsed = JSON.parse(raw)
+      return Array.isArray(parsed) ? parsed : [parsed]
+    })
+  const org = ldBlocks.find(item => item['@type'] === 'Organization')
+  assert.ok(org, 'Missing Organization JSON-LD entity on homepage')
+  assert.ok(Array.isArray(org.sameAs) && org.sameAs.includes('https://www.youtube.com/@Ainekio'), 'Organization.sameAs missing YouTube channel')
+  const logoUrl = typeof org.logo === 'string' ? org.logo : org.logo?.url
+  assert.ok(logoUrl && !logoUrl.endsWith('.svg'), `Organization.logo must be a raster image, got ${logoUrl}`)
+  assert.match(home, /href=["']?https:\/\/www\.youtube\.com\/@Ainekio["']?[^>]*rel=["'][^"']*\bme\b[^"']*["']/, 'Homepage missing rel="me" YouTube link')
+})
 await check('retired tag/category archive routes are ungenerated and 301-redirected to /archive/', () => {
   assert.equal(existsSync(path.join(dist, 'archive', 'tag')), false)
   assert.equal(existsSync(path.join(dist, 'archive', 'category')), false)

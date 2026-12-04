@@ -1,24 +1,34 @@
 ---
 import AinekioHome from '../components/AinekioHome.astro'
 import MainGridLayout from '../layouts/MainGridLayout.astro'
-import { getVideoMetaBySrc, REPO_URLS, toVideoObjectJsonLd } from '../lib/seo-media'
+import {
+  buildOrganizationJsonLd,
+  getVideoMetaBySrc,
+  REPO_URLS,
+  SAME_AS_URLS,
+  toVideoObjectJsonLd,
+} from '../lib/seo-media'
 
 const description =
   'Technical specifications and progress documentation for Ainekio, a custom 650 g 3D-printed 12-servo ESP32-P4 quadruped robot running an on-chip neural gait and paired with Ainekio OS for voice conversation, persistent memory, and local autonomy.'
 
 const siteOrigin = Astro.site ?? new URL('https://ainek.io')
 const featuredVideo = getVideoMetaBySrc('/gallery/ainekio-v2-neural-walk-first-run.mp4')
+const orgJsonLd = buildOrganizationJsonLd(siteOrigin)
 
 const homeJsonLd = [
+  orgJsonLd,
   {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': new URL('/#website', siteOrigin).href,
     name: 'Ainekio',
     alternateName: ['Ainekio Quadruped Robot', 'Ainekio OS'],
     url: siteOrigin.href,
     description,
     inLanguage: 'en',
-    sameAs: [...REPO_URLS],
+    publisher: { '@id': orgJsonLd['@id'] },
+    sameAs: [...SAME_AS_URLS],
   },
   {
     '@context': 'https://schema.org',

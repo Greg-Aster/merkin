@@ -9,7 +9,12 @@ import ImageWrapper from '../../components/misc/ImageWrapper.astro'
 import { licenseConfig, profileConfig, siteConfig } from '../../config/config'
 import { formatDateToYYYYMMDD } from '../../utils/date-utils'
 import { getReading, validateReadingPaths, topics, generations, kinds } from '../../lib/reading'
-import { extractPostVideos, REPO_URLS, toVideoObjectJsonLd } from '../../lib/seo-media'
+import {
+  buildOrganizationJsonLd,
+  extractPostVideos,
+  SAME_AS_URLS,
+  toVideoObjectJsonLd,
+} from '../../lib/seo-media'
 import { getPageSocialImage } from '../../lib/social-images'
 import ShareBar from '../../components/ShareBar.astro'
 
@@ -50,7 +55,8 @@ const jsonLd = [
     mainEntityOfPage: Astro.url.href,
     datePublished: formatDateToYYYYMMDD(post.data.published),
     ...(post.data.updated ? { dateModified: formatDateToYYYYMMDD(post.data.updated) } : {}),
-    author: { '@type': 'Person', name: profileConfig.name, url: siteOrigin.href, sameAs: [...REPO_URLS] },
+    author: { '@type': 'Person', name: profileConfig.name, url: siteOrigin.href, sameAs: [...SAME_AS_URLS] },
+    publisher: buildOrganizationJsonLd(siteOrigin),
     inLanguage: (post.data.lang || siteConfig.lang).replace('_', '-'),
     ...(postVideos.length > 0 ? { video: postVideos.map(v => toVideoObjectJsonLd(v, siteOrigin)) } : {}),
   },
