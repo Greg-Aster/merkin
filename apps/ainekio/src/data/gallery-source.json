@@ -236,11 +236,11 @@
   {
     "id": "v2-shake-and-greet-test",
     "kind": "physical-video",
-    "source": "public/gallery/v2-shake-and-greet-test.mp4",
-    "title": "Capability check: wake-up stretch, physical shake reflex & snarky remark",
-    "caption": "End-to-end IMU reflex and Ainekio OS continuity test on carpet: Ainekio boots, stretches, converses, gets picked up and shaken mid-turn—firing an immediate snarky vocal and LCD reaction via fast-body-event-mode—and resumes friendly interaction afterward.",
+    "title": "V2 Shake & Greet Test",
+    "caption": "The physical V2 wakes, stretches, chats, and reacts when picked up and shaken.",
     "date": "2026-11-17",
-    "posterTime": 75
+    "youtubeId": "dA-GiEBL58I",
+    "poster": "/gallery/v2-shake-and-greet-test-poster.webp"
   },
   {
     "id": "v2-jam-protection-test",
@@ -737,11 +737,11 @@
   {
     "id": "floor-test",
     "kind": "physical-video",
-    "source": "media-originals/photos/Timeline 2.mp4",
-    "title": "Early prototype floor test",
-    "caption": "Physical footage of the early prototype on carpet during linkage and stance adjustments.",
+    "title": "V1 Bench & Floor Test",
+    "caption": "The physical V1 responds to voice commands, uses its camera, and moves on the floor.",
     "date": "2026-08-31",
-    "posterTime": 5
+    "youtubeId": "iwyU3XppTrg",
+    "poster": "/gallery/floor-test-poster.webp"
   },
   {
     "id": "early-bench",

@@ -21,6 +21,8 @@ reading:
   next: 2026-11-20-clockspring-arms-phantom-jams-opt-a1-and-megameal-sim
   related: ["ainekio-v1", "three-system-neural-architecture", "jam-protection-and-thermal-safety", "ainekio-v3-preview", "ainekio-v2"]
 ---
+
+import GalleryVideo from '../../components/GalleryVideo.astro'
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 
 Between November 17 and November 18, work across [`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot), [`Greg-Aster/ainekio-os`](https://github.com/Greg-Aster/ainekio-os), Blender CAD, and this site converged across all three robot generations:
@@ -76,13 +78,9 @@ On the active `650 g` **[Ainekio V2](/posts/ainekio-v2/)**, two days of closed-l
 
 Three floor verification clips from the living-room carpet test series exercise boot, speech, IMU shake reflexes, and 4th-wire jam detection on the untethered `650 g` V2 build:
 
-<figure>
-  <video controls playsinline preload="none" width="960" height="540" poster="/gallery/v2-shake-and-greet-test-poster.webp">
-    <source src="/gallery/v2-shake-and-greet-test.mp4" type="video/mp4" />
-    <a href="/gallery/v2-shake-and-greet-test.mp4">Download V2 wake-up, greet, and physical shake reflex video (MP4)</a>
-  </video>
-  <figcaption><strong>Capability check 1 — Wake-up stretch, IMU shake reflex &amp; conversational continuity:</strong> Ainekio boots on carpet, stretches, chats, gets picked up and shaken mid-turn—firing an immediate snarky vocal and LCD reaction—and cleanly resumes conversation once set back down.</figcaption>
-</figure>
+<GalleryVideo id="v2-shake-and-greet-test" article>
+  <strong>Capability check 1 — Wake-up stretch, IMU shake reflex &amp; conversational continuity:</strong> Ainekio boots on carpet, stretches, chats, gets picked up and shaken mid-turn—firing an immediate snarky vocal and LCD reaction—and cleanly resumes conversation once set back down.
+</GalleryVideo>
 
 <figure>
   <video controls playsinline preload="none" width="960" height="540" poster="/gallery/v2-jam-protection-test-poster.webp">

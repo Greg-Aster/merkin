@@ -20,6 +20,14 @@ const measure = async file => {
   return bytes
 }
 for (const item of catalog) {
+  if (item.youtubeId) {
+    if (item.kind !== 'physical-video' || !/^[\w-]{11}$/.test(item.youtubeId)) {
+      throw new Error(`Invalid YouTube gallery entry: ${item.id}`)
+    }
+    await measure(item.poster)
+    records.push(item)
+    continue
+  }
   const source = path.join(root, item.source)
   const original = await readFile(source)
   const { source: sourcePath, posterTime, ...details } = item

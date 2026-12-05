@@ -1,0 +1,276 @@
+---
+import {
+  buildYouTubeEmbedUrl,
+  youtubeEmbedAllow,
+  youtubeEmbedReferrerPolicy,
+} from '@merkin/blog-core/utils/youtube-embed'
+import { galleryItems } from '../lib/video-catalog'
+import { toYouTubeVideoObjectJsonLd } from '../lib/seo-media'
+import { url } from '../utils/url-utils'
+
+interface Props {
+  id: string
+  article?: boolean
+}
+
+const { id, article = false } = Astro.props
+const video = galleryItems.find(item => item.id === id)
+if (!video?.poster || (!video.youtubeId && !video.src)) {
+  throw new Error(`Gallery video missing: ${id}`)
+}
+
+const { title, caption, youtubeId } = video
+const poster = url(video.poster)
+const watchUrl = youtubeId ? `https://www.youtube.com/watch?v=${youtubeId}` : url(video.src!)
+const embedUrl = youtubeId && buildYouTubeEmbedUrl(youtubeId, {
+  host: 'nocookie',
+  autoplay: true,
+  rel: 0,
+  playsInline: true,
+  enableJsApi: false,
+})
+const jsonLd = article && youtubeId && toYouTubeVideoObjectJsonLd({
+  id: youtubeId, title, description: caption, thumbnailUrl: poster,
+}, Astro.site!)
+---
+
+<gallery-video-preview>
+  <figure id={article ? undefined : id} class:list={['video-preview', { 'article-video not-prose': article }]}>
+    {jsonLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>}
+    <a
+      class="video-trigger"
+      href={watchUrl}
+      data-navigation="off"
+      data-title={title}
+      data-caption={caption}
+      data-poster={poster}
+      data-embed-url={embedUrl || undefined}
+      data-embed-allow={embedUrl ? youtubeEmbedAllow : undefined}
+      data-embed-referrer={embedUrl ? youtubeEmbedReferrerPolicy : undefined}
+      aria-label={`Play ${title}`}
+    >
+      <span class="video-poster">
+        <img src={poster} alt="" width="960" height="540" loading="lazy" decoding="async" />
+        <span class="play-icon" aria-hidden="true"></span>
+      </span>
+      {!article && <span class="video-title">{title}</span>}
+    </a>
+    {article && <figcaption><slot /></figcaption>}
+  </figure>
+</gallery-video-preview>
+
+<script>
+  let openDialog: HTMLDialogElement | undefined
+
+  class GalleryVideoPreview extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('click', this)
+    }
+
+    handleEvent(event: MouseEvent) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const trigger = (event.target as Element).closest<HTMLAnchorElement>('.video-trigger')
+      if (!trigger || !('showModal' in HTMLDialogElement.prototype)) return
+
+      event.preventDefault()
+      event.stopPropagation()
+      const dialog = document.createElement('dialog')
+      dialog.className = 'gallery-video-dialog'
+      dialog.setAttribute('aria-labelledby', 'gallery-video-dialog-title')
+      dialog.innerHTML = `
+        <div class="gallery-video-dialog-header">
+          <h2 id="gallery-video-dialog-title"></h2>
+          <form method="dialog"><button autofocus>Close</button></form>
+        </div>
+        <div class="gallery-video-player"></div>
+        <div class="gallery-video-dialog-caption">
+          <p></p>
+          <a></a>
+        </div>
+      `
+      const { title, caption, poster, embedUrl, embedAllow, embedReferrer } = trigger.dataset
+      dialog.querySelector('h2')!.textContent = title!
+      dialog.querySelector('p')!.textContent = caption!
+      const source = dialog.querySelector('a')!
+      source.href = trigger.href
+
+      const stage = dialog.querySelector('.gallery-video-player')!
+      if (embedUrl) {
+        const iframe = document.createElement('iframe')
+        iframe.src = embedUrl
+        iframe.title = title!
+        iframe.allow = embedAllow!
+        iframe.allowFullscreen = true
+        iframe.referrerPolicy = embedReferrer as ReferrerPolicy
+        stage.append(iframe)
+        source.textContent = 'Watch on YouTube'
+        source.target = '_blank'
+        source.rel = 'noopener noreferrer'
+      } else {
+        const video = document.createElement('video')
+        video.src = trigger.href
+        video.poster = poster!
+        video.controls = true
+        video.playsInline = true
+        video.autoplay = true
+        stage.append(video)
+        source.textContent = 'Download MP4'
+        source.download = ''
+      }
+
+      dialog.addEventListener('close', () => {
+        dialog.remove()
+        if (openDialog === dialog) openDialog = undefined
+      }, { once: true })
+      document.body.append(dialog)
+      openDialog = dialog
+      dialog.showModal()
+    }
+  }
+
+  customElements.define('gallery-video-preview', GalleryVideoPreview)
+  const closeVideo = () => {
+    openDialog?.close()
+    openDialog?.remove()
+    openDialog = undefined
+  }
+  document.addEventListener('astro:before-swap', closeVideo)
+  window.addEventListener('pagehide', closeVideo)
+</script>
+
+<style>
+  gallery-video-preview { display: block; height: 100%; }
+  .video-preview { margin: 0; height: 100%; }
+  .video-trigger {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--surface-panel);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    color: var(--text-color);
+    text-decoration: none;
+  }
+  .video-trigger:hover {
+    border-color: var(--hairline-accent);
+    color: var(--primary);
+    text-decoration: none;
+  }
+  .video-trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  .video-poster {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    background: var(--surface-recessed);
+  }
+  .video-poster img {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .play-icon {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgb(255 255 255 / 0.55);
+    border-radius: var(--radius-control);
+    background: rgb(10 16 23 / 0.88);
+    color: #fff;
+  }
+  .play-icon::after {
+    content: '';
+    border-block: 0.4375rem solid transparent;
+    border-inline-start: 0.625rem solid currentColor;
+    margin-inline-start: 0.125rem;
+  }
+  .video-trigger:is(:hover, :focus-visible) .play-icon {
+    background: var(--primary);
+    color: #101820;
+  }
+  .video-title {
+    padding: 0.75rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .article-video {
+    height: auto;
+    margin: 1.5rem 0;
+  }
+  .article-video figcaption {
+    margin-top: 0.5rem;
+    color: var(--text-color-muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  :global(.gallery-video-dialog) {
+    width: min(56rem, calc(100% - 1rem));
+    max-height: calc(100dvh - 1rem);
+    margin: auto;
+    padding: 0;
+    background: var(--surface-shell);
+    color: var(--text-color);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-card);
+  }
+  :global(.gallery-video-dialog::backdrop) { background: rgb(3 7 12 / 0.85); }
+  :global(.gallery-video-dialog-header),
+  :global(.gallery-video-dialog-caption) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+  }
+  :global(.gallery-video-dialog-header h2) {
+    margin: 0;
+    font-size: clamp(1rem, 2.5vw, 1.375rem);
+    font-weight: 650;
+    line-height: 1.25;
+  }
+  :global(.gallery-video-dialog-header button) {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-panel);
+  }
+  :global(.gallery-video-dialog :is(a, button):focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  :global(.gallery-video-player) { background: #000; }
+  :global(.gallery-video-player :is(video, iframe)) {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    max-height: 75dvh;
+    border: 0;
+  }
+  :global(.gallery-video-dialog-caption) { flex-wrap: wrap; }
+  :global(.gallery-video-dialog-caption p) {
+    flex: 1 1 20rem;
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  :global(.gallery-video-dialog-caption a) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--primary);
+    font-size: 0.875rem;
+    text-decoration: underline;
+  }
+</style>

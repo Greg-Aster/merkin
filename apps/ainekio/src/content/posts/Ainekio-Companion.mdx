@@ -22,6 +22,8 @@ reading:
   related: ["ainekio-os", "project-overview", "metahuman-integration", "bounded-autonomy"]
 ---
 
+import GalleryVideo from '../../components/GalleryVideo.astro'
+
 Most hobby quadrupeds are built around gait demos: you push a stick on a gamepad, the robot trots in a circle, and when you flip the power switch off it forgets everything.
 
 Ainekio ([`Greg-Aster/Ainekio-bot`](https://github.com/Greg-Aster/Ainekio-bot) paired with **[Ainekio OS](https://github.com/Greg-Aster/ainekio-os)**; [architecture guide](/posts/ainekio-os/)) is built around day-to-day room presence—whether running inside the `650 g` **V2 "Kanzagroth"** body, the eight-servo **V1**, virtual **V1/V2/V3** robots in **[`simulator.ainek.io`](https://simulator.ainek.io/)**, or standalone on a desktop or phone. It combines a desk-safe physical body with a persistent local-first mind that remembers past conversations, reacts when picked up, and consolidates what it learned overnight.
@@ -57,13 +59,9 @@ When Ainekio is tipped over, shaken, or hits a servo stall:
 2. **Non-repetitive vocal and facial reflexes**: Sudden jostles route through a fast reflex path that checks the **last 6 body-event remarks**, pairing a matching LCD face with a fresh, dryly varied reaction instead of repeating one canned line every time you pick it up.
 3. **Preserved task context**: Answering a bump or pickup does not erase a paused multi-step goal that Ainekio was working on beforehand.
 
-<figure className="my-6">
-  <video controls playsinline preload="none" width="960" height="540" poster="/gallery/v2-shake-and-greet-test-poster.webp" className="w-full rounded-xl">
-    <source src="/gallery/v2-shake-and-greet-test.mp4" type="video/mp4" />
-    <a href="/gallery/v2-shake-and-greet-test.mp4">Download physical V2 wake-up, conversation, and pickup shake-reflex video (MP4)</a>
-  </video>
-  <figcaption>Living-room companion check: Ainekio wakes with a stretch, chats naturally, fires an immediate snarky vocal and LCD reaction when picked up and shaken mid-turn, and resumes conversation once set back down.</figcaption>
-</figure>
+<GalleryVideo id="v2-shake-and-greet-test" article>
+  Living-room companion check: Ainekio wakes with a stretch, chats naturally, fires an immediate snarky vocal and LCD reaction when picked up and shaken mid-turn, and resumes conversation once set back down.
+</GalleryVideo>
 
 <figure className="my-6">
   <img src="/gallery/20261013_154510-960.webp" alt="Physical Ainekio V2 quadruped resting on living-room carpet during early floor companion testing with its red faceted face shell and four-bar legs." width="960" height="720" loading="lazy" />

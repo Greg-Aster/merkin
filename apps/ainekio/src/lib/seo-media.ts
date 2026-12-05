@@ -89,7 +89,6 @@ export function toYouTubeVideoObjectJsonLd(
     name: video.title,
     description: video.description || video.title,
     embedUrl: `https://www.youtube-nocookie.com/embed/${video.id}`,
-    contentUrl: `https://www.youtube.com/watch?v=${video.id}`,
     thumbnailUrl: video.thumbnailUrl
       ? [new URL(video.thumbnailUrl, site).href]
       : [

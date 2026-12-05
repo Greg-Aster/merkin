@@ -8,7 +8,9 @@ import sharp from 'sharp'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = path.join(root, 'dist')
 const entries = JSON.parse(await readFile(path.join(root, 'src/data/gallery.json')))
+const sourceEntries = JSON.parse(await readFile(path.join(root, 'src/data/gallery-source.json')))
 const html = await readFile(path.join(dist, 'gallery/index.html'), 'utf8')
+const home = await readFile(path.join(dist, 'index.html'), 'utf8')
 const base = `/${(process.env.SITE_BASE || '/').split('/').filter(Boolean).join('/')}/`.replace(/\/+/g, '/')
 const attribute = (tag, name) => {
   const value = tag.match(new RegExp(`\\b${name}=(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`))
@@ -17,14 +19,13 @@ const attribute = (tag, name) => {
 assert.match(html, /data-pagefind-body/)
 assert.equal((html.match(/<h1\b/g) || []).length, 1)
 assert.equal((html.match(/<figure\b/g) || []).length, entries.length)
-const videos = [...html.matchAll(/<video\b[^>]*>/g)].map(([tag]) => tag)
-assert.equal(videos.length, entries.filter(item => item.src).length)
-for (const video of videos) {
-  assert.equal(attribute(video, 'preload'), 'none')
-  assert.match(video, /\bcontrols\b/)
-  assert.doesNotMatch(video, /\bautoplay\b/)
-  assert.ok(attribute(video, 'poster'))
-}
+assert.doesNotMatch(html, /<(?:video|iframe)\b/, 'Gallery players must load on selection')
+const videoLinks = page => [...page.matchAll(/<a\b[^>]*data-poster=[^>]*>/g)].map(([tag]) => tag)
+const previews = videoLinks(html)
+const homePreviews = videoLinks(home).filter(tag => attribute(tag, 'data-embed-url'))
+const youtube = entries.filter(item => item.youtubeId)
+assert.deepEqual(youtube, sourceEntries.filter(item => item.youtubeId))
+assert.equal(previews.length, entries.filter(item => item.src || item.youtubeId).length)
 const sources = [...html.matchAll(/<(?:img|source|a)\b[^>]*>/g)].flatMap(([tag]) => [attribute(tag, 'src'), attribute(tag, 'href')]).filter(Boolean)
 for (const item of entries) {
   for (const variant of item.variants || []) {
@@ -37,7 +38,9 @@ for (const item of entries) {
     assert.ok(html.includes(`${base}${variant.src.slice(1)}`), `Missing responsive variant ${variant.src}`)
   }
   if (item.src) {
-    assert.ok(sources.includes(`${base}${item.src.slice(1)}`))
+    const preview = previews.find(tag => attribute(tag, 'href') === `${base}${item.src.slice(1)}`)
+    assert.ok(preview, `Missing video link for ${item.id}`)
+    assert.equal(attribute(preview, 'data-poster'), `${base}${item.poster.slice(1)}`)
     const file = path.join(dist, item.src)
     assert.equal((await stat(file)).size, item.bytes, 'Build must contain the complete encoded video')
     const info = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file], { encoding: 'utf8' }))
@@ -48,6 +51,21 @@ for (const item of entries) {
     for (const audio of info.streams.filter(stream => stream.codec_type === 'audio')) assert.equal(audio.codec_name, 'aac')
     const bytes = await readFile(file)
     assert.ok(bytes.indexOf('moov') < bytes.indexOf('mdat'), 'MP4 must allow progressive playback')
+  }
+  if (item.youtubeId) {
+    assert.match(item.youtubeId, /^[\w-]{11}$/)
+    assert.equal(item.src, undefined)
+    assert.ok(sources.includes(`${base}${item.poster.slice(1)}`))
+    assert.equal((await sharp(path.join(dist, item.poster)).metadata()).format, 'webp')
+    const watchUrl = `https://www.youtube.com/watch?v=${item.youtubeId}`
+    const galleryPreview = previews.find(tag => attribute(tag, 'href') === watchUrl)
+    assert.ok(galleryPreview, `Missing YouTube link for ${item.id}`)
+    for (const preview of [galleryPreview, ...homePreviews.filter(tag => attribute(tag, 'href') === watchUrl)]) {
+      const embed = new URL(attribute(preview, 'data-embed-url').replaceAll('&amp;', '&'))
+      assert.equal(embed.href.split('?')[0], `https://www.youtube-nocookie.com/embed/${item.youtubeId}`)
+      assert.equal(embed.searchParams.get('rel'), '0')
+      assert.equal(embed.searchParams.get('playsinline'), '1')
+    }
   }
 }
 async function checkAssets(dir) {
@@ -61,4 +79,4 @@ await checkAssets(dist)
 assert.doesNotMatch(html, /media-originals|capture-info\.json/)
 const sitemap = await readFile(path.join(dist, 'sitemap-0.xml'), 'utf8')
 assert.ok(sitemap.includes(`${base}gallery/`), 'Gallery must be discoverable in the sitemap')
-console.log(`Gallery checks passed: ${entries.length} entries, responsive WebP, ${videos.length} H.264 videos, progressive playback and Pages asset limits.`)
+console.log(`Gallery checks passed: ${entries.length} entries, responsive WebP, ${previews.length - youtube.length} H.264 videos, ${youtube.length} YouTube previews, and Pages asset limits.`)

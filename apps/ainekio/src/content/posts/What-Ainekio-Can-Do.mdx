@@ -21,6 +21,8 @@ reading:
   next: ainekio-weapon-of-mass-destruction
   related: ["project-overview", "ainekio-os", "gateway-and-simulator", "ainekio-v1", "ainekio-v2", "ainekio-v3-preview"]
 ---
+
+import GalleryVideo from '../../components/GalleryVideo.astro'
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
 Most build logs on this site track day-by-day bench work. This page answers one practical question: **what can Ainekio actually do in a room today?**
@@ -77,13 +79,9 @@ Ainekio is built to share a room with people rather than just follow gamepad sti
 - **Unscripted physical reactions:** Pick Ainekio up, shake it, or tip it over and its IMU detects the event immediately—flashing a startled or grumpy face and firing a brief vocal reaction without losing track of an active task.
 - **Automatic self-protection:** Position-feedback wires on every servo detect stalls in real time. If a foot snags on carpet, firmware briefly reverses to free it; if a limb is pinned hard, a per-joint thermal fuse cuts power **only to that servo** while the remaining legs keep the robot upright ([jam & thermal safety guide](/posts/jam-protection-and-thermal-safety/)). Language models never touch raw servo signals.
 
-<figure className="my-6">
-  <video controls playsinline preload="none" width="1280" height="720" poster="/gallery/v2-shake-and-greet-test-poster.webp" className="w-full rounded-xl">
-    <source src="/gallery/v2-shake-and-greet-test.mp4" type="video/mp4" />
-    <a href="/gallery/v2-shake-and-greet-test.mp4">Download physical V2 greeting, stretch, and shake-reflex test video.</a>
-  </video>
-  <figcaption>Physical V2 living-room test: Ainekio wakes, stretches, chats, reacts immediately when picked up and shaken, and resumes cleanly once set down.</figcaption>
-</figure>
+<GalleryVideo id="v2-shake-and-greet-test" article>
+  Physical V2 living-room test: Ainekio wakes, stretches, chats, reacts immediately when picked up and shaken, and resumes cleanly once set down.
+</GalleryVideo>
 
 ---
 

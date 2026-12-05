@@ -21,6 +21,8 @@ reading:
   next: body-design-and-hardware
   related: ["body-design-and-hardware", "controller-firmware", "v1-original-posts", "v1-v2-comparison", "ainekio-v2"]
 ---
+
+import GalleryVideo from '../../components/GalleryVideo.astro'
 import RobotModelViewer from '../../components/RobotModelViewer.svelte'
 import SimulatorCta from '../../components/SimulatorCta.astro'
 
@@ -100,13 +102,9 @@ Each corner leg uses two `MG90S` servos without lateral hip roll:
   </figure>
 </div>
 
-<figure className="my-6">
-  <video controls playsinline preload="metadata" width="1280" height="720" poster="/gallery/floor-test-poster.webp">
-    <source src="/gallery/floor-test.mp4" type="video/mp4" />
-    <a href="/gallery/floor-test.mp4">Download V1 floor walking test video (MP4)</a>
-  </video>
-  <figcaption>August 31, 2026 floor test: the physical 8-servo V1 prototype walking and adjusting stance on carpet.</figcaption>
-</figure>
+<GalleryVideo id="floor-test" article>
+  August 31, 2026 floor test: the physical 8-servo V1 prototype walking and adjusting stance on carpet.
+</GalleryVideo>
 
 ---
 

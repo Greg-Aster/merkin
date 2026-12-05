@@ -1,7 +1,8 @@
 ---
 import { getCollection, getEntry } from 'astro:content'
-import gallery from '../data/gallery.json'
-import GalleryImage from './GalleryImage.astro'
+import { galleryItems } from '../lib/video-catalog'
+import GalleryMediaRail from './GalleryMediaRail.astro'
+import GalleryVideo from './GalleryVideo.astro'
 import RobotModelViewer from './RobotModelViewer.svelte'
 import SystemArchitectureStage from './SystemArchitectureStage.svelte'
 import { topics, getReading, validateReadingPaths } from '../lib/reading'
@@ -32,19 +33,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', {
 
 const referenceCount = posts.filter(p => getReading(p).kind === 'reference').length
 
-const featuredVideo = gallery.find(item => item.id === 'ainekio-v2-neural-walk-first-run')!
-const stageHighlights = [
-  {
-    item: gallery.find(item => item.id === 'ainekio-v2-physical-front')!,
-    eyebrow: 'Physical Hardware',
-    label: 'Front profile on carpet',
-  },
-  {
-    item: gallery.find(item => item.id === 'megameal-v2-lab-simulator')!,
-    eyebrow: 'Browser Simulator',
-    label: 'Drive V1, V2 & V3 live',
-  },
-]
+const featuredVideos = ['v2-shake-and-greet-test', 'floor-test', 'ainekio-v2-neural-walk-first-run']
 
 const generationCards = [
   {
@@ -253,58 +242,20 @@ const subsystemIndex = [
     </div>
   </section>
 
-  <!-- 03 / BENCH & MOTION: ASYMMETRIC STUDIO MEDIA COMPOSITION -->
-  <section class="home-section" aria-labelledby="home-media-title">
+  <!-- 03 / BENCH & MOTION -->
+  <div class="home-section">
     <div class="section-rule-bar">
       <span class="section-index">03 <span aria-hidden="true">/</span> BENCH &amp; MOTION</span>
-      <a class="section-link" href={url('/gallery/')}>Full gallery ({gallery.length} items) →</a>
+      <a class="section-link" href={url('/gallery/')}>Full gallery ({galleryItems.length} items) →</a>
     </div>
-    <h2 id="home-media-title" class="section-heading">Real hardware &amp; simulator</h2>
-
-    <div class="media-grid">
-      <figure class="media-video">
-        <div class="media-video-plate">
-          <div class="media-video-surface">
-            <video
-              controls
-              playsinline
-              preload="none"
-              width={featuredVideo.width}
-              height={featuredVideo.height}
-              poster={url(featuredVideo.poster!)}
-            >
-              <source src={url(featuredVideo.src!)} type="video/mp4" />
-              <a href={url(featuredVideo.src!)}>Download walking video</a>
-            </video>
-          </div>
-        </div>
-        <figcaption class="media-video-caption">
-          <div class="media-video-meta">
-            <span class="mono-label">CARPET TRIAL // MP4 · 650G V2</span>
-            <a class="section-link" href={url('/gallery/#videos')}>All floor videos →</a>
-          </div>
-          <h3>{featuredVideo.title}</h3>
-          <p>The physical 650 g Ainekio V2 walking forward across carpet and reversing under its trained neural gait.</p>
-        </figcaption>
-      </figure>
-
-      <div class="media-highlights">
-        {stageHighlights.map(({ item, eyebrow, label }) => (
-          <a class="highlight-plate" href={url(`/gallery/#${item.id}`)}>
-            <div class="highlight-plate-surface">
-              <div class="highlight-thumb">
-                <GalleryImage item={item} sizes="(max-width: 980px) 50vw, 420px" />
-              </div>
-              <div class="highlight-copy">
-                <span class="mono-label">{eyebrow}</span>
-                <h3>{label} <span class="inline-arrow" aria-hidden="true">→</span></h3>
-              </div>
-            </div>
-          </a>
-        ))}
-      </div>
+    <GalleryMediaRail id="home-media" title="Real hardware & simulator" fit>
+      {featuredVideos.map(id => <li><GalleryVideo id={id} /></li>)}
+    </GalleryMediaRail>
+    <div class="media-links">
+      <a class="section-link" href={url('/gallery/#ainekio-v2-physical-front')}>Hardware photos →</a>
+      <a class="section-link" href={url('/gallery/#megameal-v2-lab-simulator')}>Simulator capture →</a>
     </div>
-  </section>
+  </div>
 
   <!-- 04 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG -->
   <section class="home-section" aria-labelledby="home-updates-title">
@@ -387,16 +338,6 @@ const subsystemIndex = [
     outline: 2px solid var(--primary);
     outline-offset: 2px;
     border-radius: 2px;
-  }
-
-  .mono-label {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-color-muted);
-    text-transform: uppercase;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
   }
 
   /* HERO + ARCHITECTURAL REGISTRATION BAR */
@@ -786,107 +727,16 @@ const subsystemIndex = [
     transform: translateX(4px);
   }
 
-  /* 03 / BENCH & MOTION: ASYMMETRIC CHAMFERED MEDIA STAGE */
-  .media-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    gap: 1.5rem;
-    align-items: start;
-  }
-  .media-video {
-    margin: 0;
-    min-width: 0;
-  }
-  .media-video-plate {
-    padding: 1px;
-    clip-path: var(--chamfer-sm-outer);
-    background: var(--chamfer-border-subtle);
-  }
-  .media-video-surface {
-    clip-path: var(--chamfer-sm-inner);
-    background: #000;
-    overflow: hidden;
-  }
-  .media-video video {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #000;
-    object-fit: cover;
-  }
-  .media-video-caption {
-    padding-top: 1rem;
-  }
-  .media-video-meta {
+  .media-links {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
     flex-wrap: wrap;
-    margin-bottom: 0.5rem;
+    gap: 0 1.5rem;
   }
-  .media-video-caption h3 {
-    margin: 0 0 0.375rem;
-    font-size: 1.125rem;
+  .media-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
-  .media-video-caption p {
-    font-size: 0.9rem;
-    line-height: 1.55;
-    color: color-mix(in srgb, var(--text-color) 78%, transparent);
-    max-width: 60ch;
-  }
-
-  .media-highlights {
-    display: grid;
-    gap: 1.25rem;
-    min-width: 0;
-  }
-  .highlight-plate {
-    display: block;
-    padding: 1px;
-    clip-path: var(--chamfer-sm-outer);
-    background: var(--chamfer-border-subtle);
-    color: inherit;
-    text-decoration: none;
-    transition: background 180ms ease;
-    min-width: 0;
-  }
-  .highlight-plate:hover {
-    text-decoration: none;
-    background: var(--chamfer-border);
-  }
-  .highlight-plate-surface {
-    display: flex;
-    flex-direction: column;
-    clip-path: var(--chamfer-sm-inner);
-    background: var(--surface-panel);
-    box-shadow: var(--rim-top);
-    overflow: hidden;
-  }
-  .highlight-thumb {
-    background: var(--surface-recessed);
-    border-bottom: 1px solid var(--hairline);
-    overflow: hidden;
-  }
-  .highlight-thumb :global(img) {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    transition: transform 260ms ease;
-  }
-  .highlight-plate:hover .highlight-thumb :global(img) { transform: scale(1.025); }
-  .highlight-copy {
-    padding: 0.875rem 1.125rem 1rem;
-  }
-  .highlight-copy h3 {
-    margin-top: 0.25rem;
-    font-size: 0.95rem;
-    transition: color 150ms ease;
-  }
-  .highlight-plate:hover .highlight-copy h3 { color: var(--primary); }
-  .inline-arrow { display: inline-block; transition: transform 150ms ease; }
-  .highlight-plate:hover .inline-arrow { transform: translateX(3px); }
 
   /* 04 / BUILD JOURNAL: BORDERLESS SWISS EDITORIAL LOG */
   .journal-list {
@@ -958,8 +808,6 @@ const subsystemIndex = [
   @media (max-width: 980px) {
     .generations-grid { grid-template-columns: 1fr; }
     .arch-index { grid-template-columns: 1fr; }
-    .media-grid { grid-template-columns: 1fr; }
-    .media-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .journal-row {
       grid-template-columns: 10rem minmax(0, 1fr);
       gap: 1rem 1.25rem;
@@ -976,7 +824,6 @@ const subsystemIndex = [
     .ainekio-home { gap: 3.25rem; }
     .hero-register { gap: 0.5rem; }
     .bench-text { white-space: normal; }
-    .media-highlights { grid-template-columns: 1fr; }
     .journal-row {
       grid-template-columns: 1fr;
       gap: 0.875rem;

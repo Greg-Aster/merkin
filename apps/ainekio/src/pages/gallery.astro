@@ -1,527 +1,195 @@
 ---
 import MainGridLayout from '../layouts/MainGridLayout.astro'
 import GalleryImage from '../components/GalleryImage.astro'
+import GalleryMediaRail from '../components/GalleryMediaRail.astro'
+import GalleryVideo from '../components/GalleryVideo.astro'
 import ShareBar from '../components/ShareBar.astro'
-import gallery from '../data/gallery.json'
+import { galleryItems, videoMetaBySrc } from '../lib/video-catalog'
+import { toVideoObjectJsonLd, toYouTubeVideoObjectJsonLd } from '../lib/seo-media'
 import { url } from '../utils/url-utils'
 
 const galleryTitle = 'Ainekio Robot Gallery — Photos, Walking Videos, Wiring & CAD'
 const galleryDescription = 'Workbench photos, floor walking videos, physics simulation rollouts, Blender CAD renders, and wiring diagrams across Ainekio V1, V2 Kanzagroth, and V3 Killdozer.'
+const site = Astro.site!
 const galleryJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: galleryTitle,
   description: galleryDescription,
   url: Astro.url.href,
-  hasPart: gallery.filter(item => item.src).map(item => ({
-    '@type': 'VideoObject',
-    name: item.title,
-    description: item.caption,
-    contentUrl: new URL(url(item.src!), Astro.site).href,
-    thumbnailUrl: new URL(url(item.poster!), Astro.site).href,
-    uploadDate: `${item.date || '2026-11-06'}T00:00:00Z`,
-    duration: `PT${Math.max(1, Math.round(item.duration || 1))}S`,
-  })),
+  hasPart: galleryItems.flatMap(item => {
+    if (item.youtubeId) {
+      return [toYouTubeVideoObjectJsonLd({
+        id: item.youtubeId,
+        title: item.title,
+        description: item.caption,
+        thumbnailUrl: url(item.poster!),
+      }, site)]
+    }
+    if (item.src) return [toVideoObjectJsonLd(videoMetaBySrc.get(item.src)!, site)]
+    return []
+  }),
 }
+
 const groups = [
-  { id: 'photos', num: '01', code: 'WORKBENCH PHOTOS', shortLabel: 'Workbench', title: 'From the workbench', intro: 'Physical V1 and V2 hardware builds, servo feedback wiring, and 3D-printed leg assemblies.', kinds: ['photo'] },
-  { id: 'videos', num: '02', code: 'FLOOR VIDEOS', shortLabel: 'Floor videos', title: 'Physical robot in motion', intro: 'Carpet walking runs, stall reflexes, and onboard camera footage from the physical robot.', kinds: ['physical-video'] },
-  { id: 'animation', num: '03', code: 'SIM & RL STUDIES', shortLabel: 'Sim & RL', title: 'Simulation & gait studies', intro: 'MuJoCo physics rollouts, trained gait comparisons, and reinforcement-learning evaluations.', kinds: ['animation'] },
-  { id: 'diagrams', num: '04', code: 'WIRING & DIAGRAMS', shortLabel: 'Wiring & plots', title: 'Hardware wiring & schematics', intro: 'Pinouts, bus topology, kinematic workspaces, and procedural OLED/LCD expression sheets.', kinds: ['diagram'] },
-  { id: 'design', num: '05', code: 'CAD & SIMULATOR', shortLabel: 'CAD & 3D sim', title: 'CAD assemblies & web simulator', intro: 'Blender mechanical assemblies and browser simulator captures across V1, V2 Kanzagroth, and V3 Killdozer.', kinds: ['design'] },
-].map(group => ({
-  ...group,
-  items: gallery.filter(item => group.kinds.includes(item.kind)),
-}))
-
-const isLightSchematic = (id: string) =>
-  id.startsWith('diagram-') || id === 'rl-progress-centered-200m' || id === 'v1-sculpted-leg-parity'
-
-const date = (value: string) => new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value))
-const labelForKind = (kind: string) =>
-  kind === 'photo'
-    ? 'PHOTOGRAPH'
-    : kind === 'physical-video'
-      ? 'PHYSICAL VIDEO'
-      : kind === 'animation'
-        ? 'SIMULATION'
-        : kind === 'diagram'
-          ? 'SCHEMATIC'
-          : 'CAD & SIM'
+  { id: 'youtube', title: 'YouTube videos', items: galleryItems.filter(item => item.youtubeId) },
+  { id: 'photos', title: 'Workbench photos', items: galleryItems.filter(item => item.kind === 'photo') },
+  { id: 'videos', title: 'Floor videos', items: galleryItems.filter(item => item.kind === 'physical-video' && !item.youtubeId) },
+  { id: 'animation', title: 'Simulation & gait studies', items: galleryItems.filter(item => item.kind === 'animation') },
+  { id: 'diagrams', title: 'Wiring & diagrams', items: galleryItems.filter(item => item.kind === 'diagram') },
+  { id: 'design', title: 'CAD & web simulator', items: galleryItems.filter(item => item.kind === 'design') },
+]
 ---
+
 <MainGridLayout oneColumn={true} title={galleryTitle} description={galleryDescription}>
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(galleryJsonLd)}></script>
   <article class="robot-gallery" data-pagefind-body>
     <header class="gallery-header">
-      <div class="gallery-rule-bar">
-        <span class="gallery-index">MEDIA ARCHIVE // {gallery.length} ITEMS</span>
-        <nav class="gallery-shortcuts" aria-label="Gallery shortcuts">
-          <a href={url('/updates/')}>Build Journal →</a>
-          <span aria-hidden="true">·</span>
-          <a href={url('/archive/?kind=reference')}>Reference Library →</a>
-        </nav>
+      <div>
+        <h1>Photos, videos &amp; hardware diagrams</h1>
+        <p>Explore Ainekio’s physical builds, walking tests, simulator, and mechanical designs.</p>
       </div>
-
-      <div class="gallery-title-row">
-        <div class="gallery-title-copy">
-          <h1>Photos, video &amp; hardware diagrams</h1>
-          <p class="gallery-lead">Workbench builds, carpet walking runs, physics rollouts, CAD assemblies, and wiring schematics across V1, V2 Kanzagroth, and V3 Killdozer.</p>
-        </div>
-        <ShareBar title={galleryTitle} description={galleryDescription} url={Astro.url.href} />
-      </div>
+      <ShareBar title={galleryTitle} description={galleryDescription} url={Astro.url.href} />
     </header>
 
-    <nav class="gallery-jump-bar" aria-label="Gallery sections">
-      {groups.map(group => (
-        <a class="jump-tab" href={`#${group.id}`}>
-          <span class="jump-left">
-            <span class="jump-num">{group.num}</span>
-            <span class="jump-label">{group.shortLabel}</span>
-          </span>
-          <span class="jump-count">{group.items.length}</span>
-        </a>
-      ))}
+    <nav class="gallery-nav" aria-label="Gallery sections">
+      <ul>
+        {groups.map(group => <li><a href={`#${group.id}`}>{group.title}</a></li>)}
+      </ul>
     </nav>
 
     {groups.map(group => (
-      <section id={group.id} class="gallery-section" aria-labelledby={`${group.id}-title`}>
-        <div class="section-rule-bar">
-          <span class="section-index">{group.num} <span aria-hidden="true">/</span> {group.code}</span>
-          <span class="section-count">{group.items.length} {group.items.length === 1 ? 'ITEM' : 'ITEMS'}</span>
-        </div>
-        <div class="section-heading-block">
-          <h2 id={`${group.id}-title`}>{group.title}</h2>
-          <p class="section-intro">{group.intro}</p>
-        </div>
-
-        <div class:list={['gallery-grid', { 'video-grid': group.kinds.some(k => ['physical-video', 'animation'].includes(k)) }]}>
-          {group.items.map(item => {
-            const largestVariant = item.variants?.at(-1)
-            const lightSheet = isLightSchematic(item.id)
-            return (
-              <figure id={item.id} class:list={['media-plate', { 'is-photo': item.kind === 'photo', 'is-light-sheet': lightSheet }]}>
-                {largestVariant ? (
+      <GalleryMediaRail id={group.id} title={group.title}>
+        {group.items.map(item => {
+          const largestVariant = item.variants?.at(-1)
+          return (
+            <li>
+              {largestVariant ? (
+                <figure class="image-tile" id={item.id}>
                   <a
-                    class="image-link"
+                    class:list={['image-link', { photo: item.kind === 'photo' }]}
                     href={url(largestVariant.src)}
                     data-pswp-width={largestVariant.width}
                     data-pswp-height={largestVariant.height}
                     data-navigation="off"
-                    aria-label={`Open full-resolution lightbox: ${item.title}`}
+                    aria-label={`View ${item.title}`}
+                    aria-describedby={`${item.id}-caption`}
+                    title={item.caption}
                   >
-                    {lightSheet ? (
-                      <span class="sheet-mat">
-                        <GalleryImage item={item} />
-                      </span>
-                    ) : (
-                      <GalleryImage item={item} />
-                    )}
+                    <GalleryImage item={item} sizes="(max-width: 640px) 160px, 256px" />
+                    <span class="image-title">{item.title}</span>
                   </a>
-                ) : (
-                  <div class="video-well">
-                    <video controls playsinline preload="none" width={item.width} height={item.height} poster={url(item.poster!)} aria-describedby={`${item.id}-caption`}>
-                      <source src={url(item.src!)} type="video/mp4" />
-                      <a href={url(item.src!)}>Download {item.title}</a>
-                    </video>
-                  </div>
-                )}
-                <figcaption id={`${item.id}-caption`}>
-                  <p class="media-label">
-                    <span>{labelForKind(item.kind)}</span>
-                    <span aria-hidden="true">//</span>
-                    {item.date ? <time datetime={item.date}>{date(item.date)}</time> : <span>UNDATED</span>}
-                  </p>
-                  <h3>{item.title}</h3>
-                  <p class="media-caption">{item.caption}</p>
-                  {item.src && (
-                    <a class="download" href={url(item.src)} download>
-                      MP4 · {Math.floor(item.duration! / 60)}:{String(Math.round(item.duration! % 60)).padStart(2, '0')} · {(item.bytes! / 1024 / 1024).toFixed(1)} MB ↓
-                    </a>
-                  )}
-                </figcaption>
-              </figure>
-            )
-          })}
-        </div>
-      </section>
+                  <figcaption class="sr-only" id={`${item.id}-caption`}>{item.caption}</figcaption>
+                </figure>
+              ) : (
+                <GalleryVideo id={item.id} />
+              )}
+            </li>
+          )
+        })}
+      </GalleryMediaRail>
     ))}
 
-    <footer class="gallery-footer-nav" aria-label="Continue exploring">
-      <span class="footer-nav-label">CONTINUE //</span>
-      <div class="footer-nav-links">
-        <a href={url('/posts/project-overview/')}>System Overview →</a>
-        <a href={url('/updates/')}>Build Journal →</a>
-        <a href={url('/archive/')}>Reference Library →</a>
-      </div>
+    <footer class="gallery-footer">
+      <a href={url('/posts/project-overview/')}>System Overview →</a>
+      <a href={url('/updates/')}>Build Journal →</a>
+      <a href={url('/archive/')}>Reference Library →</a>
     </footer>
   </article>
 </MainGridLayout>
 
-<script>
-  function setupGalleryVideoExclusivity() {
-    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>('.robot-gallery video'))
-    for (const activeVideo of videos) {
-      if (activeVideo.dataset.exclusiveBound === 'true') continue
-      activeVideo.dataset.exclusiveBound = 'true'
-      activeVideo.addEventListener('play', () => {
-        for (const other of videos) {
-          if (other !== activeVideo && !other.paused) {
-            other.pause()
-          }
-        }
-      })
-    }
-  }
-  setupGalleryVideoExclusivity()
-  document.addEventListener('astro:page-load', setupGalleryVideoExclusivity)
-</script>
-
 <style>
   .robot-gallery {
-    width: 100%;
-    margin: 0;
+    display: grid;
+    gap: 2rem;
+    min-width: 0;
     padding: 0.5rem 0 2rem;
     color: var(--text-color);
   }
-
   .gallery-header {
-    margin-bottom: 1.5rem;
-  }
-
-  .gallery-rule-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    padding-bottom: 0.875rem;
-    margin-bottom: 1.25rem;
-    border-bottom: 1px solid var(--hairline);
-  }
-
-  .gallery-index {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--text-color-muted);
-  }
-
-  .gallery-shortcuts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.84rem;
-    font-weight: 500;
-  }
-  .gallery-shortcuts span { color: rgb(255 255 255 / 0.22); }
-
-  .gallery-title-row {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1rem 2rem;
   }
-  .gallery-title-copy {
-    min-width: 0;
-    flex: 1 1 34rem;
-  }
-
   h1 {
-    font-size: clamp(2rem, 3.6vw, 2.85rem);
-    line-height: 1.08;
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.875rem, 3.6vw, 2.875rem);
+    line-height: 1.1;
     font-weight: 700;
     letter-spacing: -0.035em;
-    color: #f8fafc;
-    margin: 0 0 0.75rem;
   }
-  h2 {
-    font-size: clamp(1.5rem, 2.5vw, 2.05rem);
-    font-weight: 650;
-    line-height: 1.15;
-    letter-spacing: -0.025em;
-    color: #f8fafc;
+  .gallery-header p {
     margin: 0;
+    color: var(--text-color-muted);
+    line-height: 1.55;
   }
-  h3 {
-    font-size: 1rem;
-    font-weight: 650;
-    line-height: 1.32;
-    letter-spacing: -0.012em;
-    color: #f1f5f9;
-    margin: 0.375rem 0 0.35rem;
-  }
-  p { line-height: 1.6; }
-  a { color: var(--primary); text-underline-offset: 0.22em; }
-  a:hover { text-decoration: underline; }
-  a:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-
-  .gallery-lead {
-    max-width: 66ch;
-    font-size: 1rem;
-    color: color-mix(in srgb, var(--text-color) 76%, transparent);
-    margin: 0;
-  }
-
-  /* STICKY HARDWARE JUMP-BAR */
-  .gallery-jump-bar {
-    position: sticky;
-    top: 0.5rem;
-    z-index: 30;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.375rem;
-    padding: 0.375rem;
-    border-radius: var(--radius-card);
-    background: rgb(10 16 23 / 0.96);
-    border: 1px solid var(--hairline-strong);
-    box-shadow: var(--rim-top), 0 10px 24px rgb(0 0 0 / 0.42);
-  }
-  .jump-tab {
+  .gallery-nav ul {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-height: 2.375rem;
-    padding: 0.375rem 0.65rem;
-    border-radius: 2px;
-    background: var(--surface-inset);
-    border: 1px solid var(--hairline);
-    color: rgb(226 232 240 / 0.85);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    text-decoration: none;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-block: 1px solid var(--hairline);
   }
-  .jump-tab:hover {
-    text-decoration: none;
-    border-color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 12%, var(--surface-inset));
-    color: #f8fafc;
-  }
-  .jump-left {
+  .gallery-nav a {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    min-width: 0;
+    min-height: 44px;
+    color: var(--text-color);
+    font-size: 0.875rem;
+    font-weight: 500;
   }
-  .jump-num {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--text-color-muted);
-  }
-  .jump-tab:hover .jump-num,
-  .jump-tab:hover .jump-count {
-    color: var(--primary);
-  }
-  .jump-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .jump-count {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    color: var(--text-color-muted);
-    flex-shrink: 0;
-  }
+  .gallery-nav a:hover, .gallery-footer a { color: var(--primary); }
 
-  /* SWISS SECTION HEADERS */
-  .gallery-section {
-    margin-top: 3.5rem;
-    scroll-margin-top: 5rem;
-  }
-  .section-rule-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-top: 0.875rem;
-    margin-bottom: 0.875rem;
-    border-top: 1px solid var(--hairline-strong);
-  }
-  .section-index,
-  .section-count {
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--text-color-muted);
-    text-transform: uppercase;
-  }
-  .section-index span { color: rgb(255 255 255 / 0.24); }
-  .section-heading-block {
-    margin-bottom: 1.5rem;
-  }
-  .section-intro {
-    margin: 0.375rem 0 0;
-    font-size: 0.925rem;
-    color: color-mix(in srgb, var(--text-color) 74%, transparent);
-    max-width: 66ch;
-  }
-
-  /* SPECIMEN PLATES */
-  .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-    align-items: stretch;
-  }
-  .video-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  figure.media-plate {
+  .image-tile { position: relative; height: 100%; margin: 0; }
+  .image-link {
     display: flex;
     flex-direction: column;
-    margin: 0;
+    height: 100%;
+    overflow: hidden;
     background: var(--surface-panel);
-    box-shadow: var(--rim-top);
     border: 1px solid var(--hairline);
     border-radius: var(--radius-card);
-    overflow: hidden;
-    transition: border-color 150ms ease;
+    color: var(--text-color);
+    text-decoration: none;
   }
-  figure.media-plate:hover {
-    border-color: var(--hairline-strong);
-  }
-  .image-link {
-    display: block;
-    background: var(--surface-recessed);
-    border-bottom: 1px solid var(--hairline);
+  .image-link:hover {
+    color: var(--primary);
+    border-color: var(--hairline-accent);
+    text-decoration: none;
   }
   .image-link :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 4/3;
+    aspect-ratio: 16 / 9;
+    background: var(--surface-recessed);
     object-fit: contain;
   }
-  figure.is-photo .image-link :global(img) {
-    object-fit: cover;
-  }
-  /* Calm drafting-paper mat inside recessed obsidian bezel for light-ground wiring diagrams */
-  figure.is-light-sheet .image-link {
-    padding: 0.625rem;
-    background: var(--surface-recessed);
-  }
-  .sheet-mat {
-    display: block;
-    padding: 0.375rem;
-    border-radius: 2px;
-    background: #e9eef4;
-    box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.16);
-  }
-  .video-well {
-    background: var(--surface-recessed);
-    border-bottom: 1px solid var(--hairline);
-  }
-  video {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16/9;
-    background: var(--surface-recessed);
-    object-fit: cover;
-  }
-
-  figcaption {
-    padding: 0.875rem 1rem 1rem;
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-  }
-  .media-label {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem;
-    margin: 0;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.6875rem;
+  .image-link.photo :global(img) { object-fit: cover; }
+  .image-title {
+    padding: 0.75rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-color-muted);
+    line-height: 1.4;
   }
-  .media-label span[aria-hidden="true"] {
-    color: rgb(255 255 255 / 0.22);
-  }
-  .media-caption {
-    margin: 0;
-    font-size: 0.86rem;
-    line-height: 1.55;
-    color: color-mix(in srgb, var(--text-color) 76%, transparent);
-  }
-  .download {
-    display: inline-flex;
-    align-items: center;
-    width: fit-content;
-    margin-top: auto;
-    padding-top: 0.75rem;
-    font-family: var(--font-mono-tech);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
+  a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .image-link:focus-visible { outline-offset: -2px; }
 
-  .gallery-footer-nav {
+  .gallery-footer {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
     gap: 0.75rem 1.5rem;
-    margin-top: 3.5rem;
     padding-top: 1rem;
     border-top: 1px solid var(--hairline);
-  }
-  .footer-nav-label {
-    font-family: var(--font-mono-tech);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--text-color-muted);
-  }
-  .footer-nav-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem 1.5rem;
     font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  @media (max-width: 1020px) {
-    .gallery-jump-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    font-weight: 500;
   }
   @media (max-width: 640px) {
-    .gallery-jump-bar {
-      display: flex;
-      overflow-x: auto;
-      scrollbar-width: none;
-      gap: 0.375rem;
-    }
-    .gallery-jump-bar::-webkit-scrollbar { display: none; }
-    .jump-tab {
-      flex: 0 0 auto;
-      min-height: 2.5rem;
-      padding: 0.375rem 0.65rem;
-      white-space: nowrap;
-    }
-    .gallery-grid, .video-grid { grid-template-columns: 1fr; }
-    .gallery-section { margin-top: 2.5rem; }
+    .robot-gallery { gap: 1.5rem; }
+    .gallery-nav ul { column-gap: 1rem; }
   }
 </style>

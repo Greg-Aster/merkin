@@ -1,0 +1,137 @@
+---
+interface Props {
+  id: string
+  title: string
+  fit?: boolean
+}
+
+const { id, title, fit = false } = Astro.props
+---
+
+<media-rail class:list={[{ 'fit-rail': fit }]}>
+  <section id={id} aria-labelledby={`${id}-title`}>
+    <div class="rail-heading">
+      <h2 id={`${id}-title`}>{title}</h2>
+      <div class="rail-controls" hidden>
+        <button type="button" data-direction="-1" aria-label={`Scroll ${title} left`} aria-controls={`${id}-items`}>
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button type="button" data-direction="1" aria-label={`Scroll ${title} right`} aria-controls={`${id}-items`}>
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </div>
+    <ul class="rail-items" id={`${id}-items`}>
+      <slot />
+    </ul>
+  </section>
+</media-rail>
+
+<script>
+  class MediaRail extends HTMLElement {
+    private events?: AbortController
+    private observer?: ResizeObserver
+
+    connectedCallback() {
+      const track = this.querySelector<HTMLUListElement>('.rail-items')!
+      const controls = this.querySelector<HTMLDivElement>('.rail-controls')!
+      const [previous, next] = controls.querySelectorAll('button')
+      this.events = new AbortController()
+      const { signal } = this.events
+
+      const updateControls = () => {
+        controls.hidden = track.scrollWidth <= track.clientWidth
+        previous.setAttribute('aria-disabled', String(track.scrollLeft <= 0))
+        next.setAttribute('aria-disabled', String(Math.ceil(track.scrollLeft + track.clientWidth) >= track.scrollWidth))
+      }
+
+      for (const button of [previous, next]) {
+        button.addEventListener('click', () => {
+          if (button.getAttribute('aria-disabled') === 'true') return
+          const [first, second] = track.children
+          if (!first || !second) return
+          const firstCard = first.getBoundingClientRect()
+          const step = second.getBoundingClientRect().left - firstCard.left
+          const cardsPerPage = 1 + Math.floor((track.clientWidth - firstCard.width) / step)
+          track.scrollBy({
+            left: Number(button.dataset.direction) * cardsPerPage * step,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          })
+          updateControls()
+        }, { signal })
+      }
+      track.addEventListener('scroll', updateControls, { passive: true, signal })
+      this.observer = new ResizeObserver(updateControls)
+      this.observer.observe(track)
+      updateControls()
+    }
+
+    disconnectedCallback() {
+      this.events?.abort()
+      this.observer?.disconnect()
+    }
+  }
+
+  customElements.define('media-rail', MediaRail)
+</script>
+
+<style>
+  media-rail { display: block; min-width: 0; }
+  section { scroll-margin-top: 5rem; }
+  .rail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 2vw, 1.625rem);
+    font-weight: 650;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+  }
+  .fit-rail h2 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 700;
+  }
+  .rail-controls { display: flex; gap: 0.25rem; }
+  .rail-controls[hidden] { display: none; }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-control);
+    background: var(--surface-panel);
+    color: var(--text-color);
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+  button[aria-disabled="true"] { color: var(--text-color-muted); opacity: 0.6; cursor: default; }
+  button:not([aria-disabled="true"]):hover { border-color: var(--primary); color: var(--primary); }
+  button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .rail-items {
+    --rail-gap: 0.75rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(10rem, 23%, 16rem);
+    gap: var(--rail-gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0.5rem;
+  }
+  .rail-items > :global(li) { min-width: 0; scroll-snap-align: start; }
+  .fit-rail .rail-items { grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 3); }
+  @media (max-width: 640px) {
+    .fit-rail .rail-items { grid-auto-columns: calc((100% - var(--rail-gap)) / 2); }
+  }
+</style>

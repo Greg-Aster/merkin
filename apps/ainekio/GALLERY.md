@@ -25,9 +25,13 @@ To prepare a new set:
    Do not put originals back into `public`: Astro copies every public asset,
    even files that no page references.
 
+For a YouTube upload, add its `youtubeId` and a local WebP `poster` path to the
+source catalog. The preparation script carries that entry into the manifest.
+The gallery, homepage and article embeds resolve the upload by its gallery ID.
+
 The output manifest records source hashes, byte counts, output dimensions and
-video duration. Videos use native controls, no autoplay and `preload="none"`.
-Images have responsive sources and lazy loading; the homepage hero is eager.
+duration for locally encoded media. Video tiles load one player when selected.
+On close, the player is removed. Images use responsive sources and lazy loading.
 Full-size images remain ordinary links, usable without JavaScript.
 
 References: [Cloudflare Pages asset limits](https://developers.cloudflare.com/pages/platform/limits/)
