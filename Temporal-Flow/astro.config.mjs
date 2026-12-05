@@ -2,7 +2,7 @@
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
 import tailwind from "@astrojs/tailwind";
-import Compress from "astro-compress";
+import Compress, { Default as CompressDefaults } from "astro-compress";
 import icon from "astro-icon";
 import { defineConfig } from "astro/config";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
@@ -197,6 +197,8 @@ if (explicitSiteUrl) {
   }
 }
 
+const htmlMinifierDefaults = CompressDefaults.HTML['html-minifier-terser'];
+
 // https://astro.build/config
 export default defineConfig({
   site: siteUrl,
@@ -233,6 +235,14 @@ export default defineConfig({
     Compress({
       CSS: false,
       Image: false,
+      HTML: {
+        'html-minifier-terser': {
+          // Svelte hydration relies on whitespace nodes and empty comment markers.
+          collapseWhitespace: false,
+          ignoreCustomComments: [/^\s*$/, ...htmlMinifierDefaults.ignoreCustomComments],
+          sortClassName: false,
+        },
+      },
       Action: {
         Passed: async () => true, // https://github.com/PlayForm/Compress/issues/376
       },
