@@ -97,7 +97,7 @@ jobs:
           }
 
           build_site "ainekio" "Ainekio" "apps/ainekio/dist" "build:ainekio"
-          SITE_BASE="${BASE}/ainekio/" node apps/ainekio/scripts/check-project-guide.mjs
+          SITE_BASE="${BASE}/ainekio/" pnpm --filter @merkin/ainekio check:flow
           build_site "megameal" "MEGA MEAL SAGA" "apps/megameal/dist" "build:megameal"
           build_site "dndiy" "DNDIY" "DNDIY.github.io/dist" "build:dndiy"
           build_site "temporal" "Temporal Flow" "Temporal-Flow/dist" "build:temporal"
