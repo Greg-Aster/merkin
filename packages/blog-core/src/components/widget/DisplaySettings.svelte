@@ -47,10 +47,16 @@ $: if (hue || hue === 0) {
         <input aria-label={themeColorLabel} type="range" min="0" max="360" bind:value={hue}
                class="slider" id="colorSlider" step="5" style="width: 100%">
     </div>
+    <slot />
 </div>
 
 <style lang="stylus">
     #display-setting
+      max-width calc(100vw - 2rem)
+
+      &.float-panel-closed
+        visibility hidden
+
       input[type="range"]
         -webkit-appearance none
         height 1.5rem
