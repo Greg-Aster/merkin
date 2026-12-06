@@ -73,6 +73,7 @@ let stageHeight = 1
 let frame = 0
 let started: number | undefined
 let lastPaint = -Infinity
+let hoverBlendIndex = -1
 let hoverBlend = 0
 let mediaLifecycle: AbortSignal | undefined
 
@@ -213,6 +214,10 @@ function paint(now: number) {
   const height = stageHeight
   const realElapsed = reduced ? 0 : (now - started) / 1000
   const delta = Math.min(0.05, (now - lastPaint) / 1000)
+  if (hoverBlendIndex !== activeScreenIndex) {
+    hoverBlendIndex = activeScreenIndex
+    hoverBlend = 0
+  }
   const hoverTarget = !reduced && playPreview ? 1 : 0
   hoverBlend += (hoverTarget - hoverBlend) * (1 - Math.exp(-delta * 8))
   const elapsed = reduced ? fallDuration : realElapsed * playbackRate

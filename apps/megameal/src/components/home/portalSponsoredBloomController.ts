@@ -66,9 +66,10 @@ const movementKeys = new Set([
   'Spacebar',
 ])
 
-const INITIAL_SPAWN_DELAY_MS = 5000
-const MIN_SPAWN_DELAY_MS = 8000
-const MAX_SPAWN_DELAY_MS = 12000
+const PRIVACY_NOTICE_DELAY_MS = 5000
+const FIRST_SPONSORED_EXTRA_DELAY_MS = 5000
+const MIN_SPAWN_DELAY_MS = 16000
+const MAX_SPAWN_DELAY_MS = 24000
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), Math.max(min, max))
@@ -576,15 +577,17 @@ export function initPortalSponsoredBloom(options: SponsoredBloomOptions): void {
     clearSpawnTimer()
   }
 
-  const scheduleNextSpawn = (
-    delay = randomBetween(MIN_SPAWN_DELAY_MS, MAX_SPAWN_DELAY_MS),
-  ) => {
+  const scheduleNextSpawn = (extraDelay = 0) => {
     clearSpawnTimer()
     if (stopped || completed) return
     if (nextFactIndex >= shuffledFacts.length) {
       finishBloom()
       return
     }
+
+    const interval = prefersReducedMotion.matches
+      ? MAX_SPAWN_DELAY_MS
+      : randomBetween(MIN_SPAWN_DELAY_MS, MAX_SPAWN_DELAY_MS)
 
     spawnTimeout = window.setTimeout(() => {
       spawnTimeout = 0
@@ -596,12 +599,8 @@ export function initPortalSponsoredBloom(options: SponsoredBloomOptions): void {
         order: nextFactIndex,
       })
       stage.append(card)
-      scheduleNextSpawn(
-        prefersReducedMotion.matches
-          ? MAX_SPAWN_DELAY_MS
-          : randomBetween(MIN_SPAWN_DELAY_MS, MAX_SPAWN_DELAY_MS),
-      )
-    }, delay)
+      scheduleNextSpawn()
+    }, interval + extraDelay)
   }
 
   const startBloom = () => {
@@ -634,12 +633,8 @@ export function initPortalSponsoredBloom(options: SponsoredBloomOptions): void {
         }),
       )
       rememberPrimaryPlacement()
-      scheduleNextSpawn(
-        prefersReducedMotion.matches
-          ? MAX_SPAWN_DELAY_MS
-          : randomBetween(MIN_SPAWN_DELAY_MS, MAX_SPAWN_DELAY_MS),
-      )
-    }, INITIAL_SPAWN_DELAY_MS)
+      scheduleNextSpawn(FIRST_SPONSORED_EXTRA_DELAY_MS)
+    }, PRIVACY_NOTICE_DELAY_MS)
   }
 
   function stopBloom() {

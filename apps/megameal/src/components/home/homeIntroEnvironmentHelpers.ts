@@ -44,19 +44,38 @@ export function getPortalScreenRect(
     (portrait
       ? layout.screen.width / layout.screen.height
       : layout.screen.height / layout.screen.width)
+  const skew = side * 0.14
   return {
     x:
       width * (0.5 + side * (portrait ? 0.28 : 0.32) + view.x * 0.025) -
       screenWidth / 2,
     y:
       height * (0.48 + offset * 0.28 * perspective - view.y * 0.025) -
-      screenHeight / 2,
+      (screenHeight + skew * screenWidth) / 2,
     width: screenWidth,
     height: screenHeight,
     depth,
-    skew: side * 0.14,
+    skew,
     portrait,
   }
+}
+
+export function isPointInsidePortalScreen(
+  shell: HTMLElement | null,
+  offset: number,
+  view: PortalView,
+  clientX: number,
+  clientY: number,
+): boolean {
+  if (!shell) return false
+  const bounds = shell.getBoundingClientRect()
+  const rect = getPortalScreenRect(bounds.width, bounds.height, offset, view)
+  if (!rect || rect.depth <= 0) return false
+
+  // Invert the same shear used to draw the screen on the canvas.
+  const x = clientX - bounds.left - rect.x
+  const y = clientY - bounds.top - rect.y - rect.skew * x
+  return x >= 0 && x <= rect.width && y >= 0 && y <= rect.height
 }
 
 export function getPortalScreenTransitionRect(
@@ -68,12 +87,12 @@ export function getPortalScreenTransitionRect(
   const bounds = shell.getBoundingClientRect()
   const rect = getPortalScreenRect(bounds.width, bounds.height, offset, view)
   if (!rect || rect.depth <= 0) return null
-  const skewExtent = Math.abs(rect.skew) * rect.width
+  const skewExtent = rect.skew * rect.width
   return new DOMRect(
     bounds.left + rect.x,
-    bounds.top + rect.y - skewExtent / 2,
+    bounds.top + rect.y + Math.min(0, skewExtent),
     rect.width,
-    rect.height + skewExtent,
+    rect.height + Math.abs(skewExtent),
   )
 }
 

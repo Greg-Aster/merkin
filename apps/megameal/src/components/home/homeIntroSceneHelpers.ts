@@ -85,6 +85,7 @@ function paintMedia(
   y: number,
   width: number,
   height: number,
+  aspectRatio: number,
 ) {
   if (!media) return
   const [sourceWidth, sourceHeight] =
@@ -95,9 +96,9 @@ function paintMedia(
         : [media.width, media.height]
   if (!sourceWidth || !sourceHeight) return
 
-  const scale = Math.max(width / sourceWidth, height / sourceHeight)
-  const cropWidth = width / scale
-  const cropHeight = height / scale
+  // Crop to the unprojected screen opening so the frame stays fixed as it turns.
+  const cropWidth = Math.min(sourceWidth, sourceHeight * aspectRatio)
+  const cropHeight = Math.min(sourceHeight, sourceWidth / aspectRatio)
   ctx.imageSmoothingEnabled = true
   ctx.drawImage(
     media,
@@ -121,17 +122,18 @@ function paintScreen(
   rect: NonNullable<ReturnType<typeof getPortalScreenRect>>,
 ) {
   const { width: bezelWidth, height: bezelHeight, inset } = layout.screen
-  const insetX =
-    (rect.width * inset) / (rect.portrait ? bezelHeight : bezelWidth)
-  const insetY =
-    (rect.height * inset) / (rect.portrait ? bezelWidth : bezelHeight)
+  const screenWidth = rect.portrait ? bezelHeight : bezelWidth
+  const screenHeight = rect.portrait ? bezelWidth : bezelHeight
+  const insetX = (rect.width * inset) / screenWidth
+  const insetY = (rect.height * inset) / screenHeight
   const mediaWidth = rect.width - insetX * 2
   const mediaHeight = rect.height - insetY * 2
+  const mediaAspectRatio = (screenWidth - inset * 2) / (screenHeight - inset * 2)
   const hover =
     index === scene.activeScreenIndex && !rect.portrait ? scene.hoverBlend : 0
 
   ctx.save()
-  ctx.translate(rect.x, rect.y - (rect.skew * rect.width) / 2)
+  ctx.translate(rect.x, rect.y)
   ctx.transform(1, rect.skew, 0, 1, 0, 0)
   const focusScale = 1 + hover * 0.028
   ctx.translate(
@@ -153,10 +155,19 @@ function paintScreen(
     insetY,
     mediaWidth,
     mediaHeight,
+    mediaAspectRatio,
   )
   if (scene.video && hover > 0) {
     ctx.globalAlpha = opacity * hover
-    paintMedia(ctx, scene.video, insetX, insetY, mediaWidth, mediaHeight)
+    paintMedia(
+      ctx,
+      scene.video,
+      insetX,
+      insetY,
+      mediaWidth,
+      mediaHeight,
+      mediaAspectRatio,
+    )
   }
 
   if (hover < 0.995) {

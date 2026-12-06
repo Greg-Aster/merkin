@@ -14,6 +14,7 @@ import {
   getPortalScreenTransitionRect,
   isElementInViewport,
   isPointInsideElement,
+  isPointInsidePortalScreen,
   isPortalInteractiveTarget,
 } from './homeIntroEnvironmentHelpers'
 import {
@@ -93,18 +94,15 @@ const canControlPortal = () =>
   isShellVisible() || isPortalDemoActive() || isStandardBannerPhaseActive()
 
 function isPointerOverActiveScreen(clientX: number, clientY: number) {
-  if (revealProgress <= 0.08) return false
-  const rect = getPortalScreenTransitionRect(
-    shell,
-    activeScreenIndex - visualSelectedIndex,
-    portalView,
-  )
   return (
-    !!rect &&
-    clientX >= rect.left &&
-    clientX <= rect.right &&
-    clientY >= rect.top &&
-    clientY <= rect.bottom
+    revealProgress > 0.08 &&
+    isPointInsidePortalScreen(
+      shell,
+      activeScreenIndex - visualSelectedIndex,
+      portalView,
+      clientX,
+      clientY,
+    )
   )
 }
 
@@ -131,7 +129,7 @@ function syncPortalVisibility() {
     activePointerId = null
     activeTouchId = null
     pointerDownStartedOnScreen = false
-    syncPortalHoverActive(false)
+    clearPortalHover()
   }
   if (!nextInViewport) {
     wheelVelocity = 0
@@ -185,9 +183,14 @@ function syncPortalHoverActive(nextActive: boolean) {
   }
 }
 
+function clearPortalHover() {
+  syncPortalHoverActive(false)
+}
+
 function updateScrollDrivenWheel() {
   const wheel = clamp(virtualWheel, 0, maxWheel)
   const selectedIndex = wheel * homeIntroWheelToScreenRatio - introOffsetScreens
+  const previousScreenIndex = activeScreenIndex
   visualSelectedIndex = getHomeIntroRestedScreenIndex(selectedIndex)
   revealProgress = clamp(wheel / carouselRevealWheelSpan, 0, 1)
   activeScreenIndex = clampHomeIntroScreenIndex(Math.round(selectedIndex))
@@ -205,6 +208,13 @@ function updateScrollDrivenWheel() {
     phaseProgress > 0.18,
   )
   syncPortalVisibility()
+  if (
+    portalHoverActive &&
+    (activeScreenIndex !== previousScreenIndex ||
+      !isPointerOverActiveScreen(lastPointerX, lastPointerY))
+  ) {
+    clearPortalHover()
+  }
 
   // During the intro, advance the background transition alongside the logo reveal.
   const bannerIndex =
@@ -294,7 +304,6 @@ function syncPointer(clientX: number, clientY: number) {
     }
   }
   lastPointerX = clientX
-  syncPortalHoverActive(isPointerOverActiveScreen(clientX, clientY))
 }
 
 function applyDragDelta(
@@ -305,9 +314,9 @@ function applyDragDelta(
 ) {
   syncPointer(clientX, clientY)
 
-  if (!inputActive) return
-
   const deltaY = (clientY - lastPointerY) * inputMultiplier
+  lastPointerY = clientY
+  if (!inputActive) return
 
   wheelVelocity = 0
   virtualWheel = clamp(
@@ -316,7 +325,6 @@ function applyDragDelta(
     maxWheel,
   )
   scheduleScrollDrivenWheel()
-  lastPointerY = clientY
 }
 
 function handlePointerDown(event: PointerEvent) {
@@ -337,7 +345,7 @@ function handlePointerDown(event: PointerEvent) {
     event.clientX,
     event.clientY,
   )
-  syncPortalHoverActive(pointerDownStartedOnScreen)
+  clearPortalHover()
   playPortalDragSfx({ unlockFromGesture: true })
 
   try {
@@ -368,6 +376,14 @@ function handlePointerMove(event: PointerEvent) {
     )
   }
   applyDragDelta(event.clientX, event.clientY, 1, height)
+  syncPortalHoverActive(
+    !inputActive &&
+      event.buttons === 0 &&
+      portalEffectsVisible &&
+      !isPortalDemoActive() &&
+      !isInteractiveTarget(event.target) &&
+      isPointerOverActiveScreen(event.clientX, event.clientY),
+  )
 }
 
 function navigateActiveScreen() {
@@ -469,7 +485,7 @@ function handleTouchStart(event: TouchEvent) {
     touch.clientX,
     touch.clientY,
   )
-  syncPortalHoverActive(pointerDownStartedOnScreen)
+  clearPortalHover()
   playPortalDragSfx({ unlockFromGesture: true })
   bindActiveTouchListeners()
 }
@@ -595,7 +611,7 @@ function handlePortalAdvance(event: Event) {
 function handleResize() {
   syncViewportMode()
   syncPortalVisibility()
-  syncPortalHoverActive(false)
+  clearPortalHover()
   scheduleScrollDrivenWheel()
 }
 
@@ -631,6 +647,8 @@ onMount(() => {
   window.addEventListener('pointermove', handlePointerMove)
   window.addEventListener('pointerup', handlePointerUp)
   window.addEventListener('pointercancel', handlePointerUp)
+  window.addEventListener('blur', clearPortalHover)
+  document.documentElement.addEventListener('pointerleave', clearPortalHover)
   window.addEventListener('touchstart', handleTouchStart, { passive: true })
   window.addEventListener('wheel', handleWheel, { passive: false })
   window.addEventListener('keydown', handleKeyboardScroll)
@@ -645,6 +663,8 @@ onMount(() => {
     window.removeEventListener('pointermove', handlePointerMove)
     window.removeEventListener('pointerup', handlePointerUp)
     window.removeEventListener('pointercancel', handlePointerUp)
+    window.removeEventListener('blur', clearPortalHover)
+    document.documentElement.removeEventListener('pointerleave', clearPortalHover)
     window.removeEventListener('touchstart', handleTouchStart)
     unbindActiveTouchListeners()
     window.removeEventListener('wheel', handleWheel)
