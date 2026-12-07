@@ -13,7 +13,6 @@ on:
         type: choice
         options:
           - all
-          - ainekio
           - temporal
           - dndiy
           - megameal
@@ -34,7 +33,6 @@ jobs:
   detect-changes:
     runs-on: ubuntu-latest
     outputs:
-      ainekio: ${{ steps.filter.outputs.ainekio }}
       temporal: ${{ steps.filter.outputs.temporal }}
       dndiy: ${{ steps.filter.outputs.dndiy }}
       megameal: ${{ steps.filter.outputs.megameal }}
@@ -57,11 +55,6 @@ jobs:
           base: ${{ github.event_name == 'push' && github.event.before || '' }}
           ref: ${{ github.sha }}
           filters: |
-            ainekio:
-              - "apps/ainekio/**"
-              - "packages/blog-core/**"
-              - "scripts/deploy-pages-with-retry.sh"
-              - "scripts/ping-indexnow.mjs"
             temporal:
               - "Temporal-Flow/**"
               - "packages/blog-core/**"
@@ -85,43 +78,6 @@ jobs:
               - "packages/shared-content/**"
               - "packages/shared-data/**"
               - "scripts/deploy-pages-with-retry.sh"
-
-  deploy-ainekio:
-    name: Deploy Ainekio
-    runs-on: ubuntu-latest
-    needs: detect-changes
-    if: >
-      (github.event_name == 'workflow_dispatch' && (github.event.inputs.site == 'all' || github.event.inputs.site == 'ainekio')) ||
-      (github.event_name != 'workflow_dispatch' && needs.detect-changes.outputs.ainekio == 'true')
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build and deploy Ainekio
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          DEPLOY_BRANCH: main
-          SITE_URL: https://ainek.io
-          SITE_BASE: /
-        run: pnpm deploy:ainekio
-
-      - name: Notify IndexNow search engines
-        run: node scripts/ping-indexnow.mjs apps/ainekio/dist https://ainek.io a17ec10b0720261113f49685c4067a12
 
   deploy-temporal:
     name: Deploy Temporal-Flow

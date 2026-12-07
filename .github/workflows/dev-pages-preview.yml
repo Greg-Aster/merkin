@@ -60,7 +60,6 @@ jobs:
 
       - name: Test preview paths and document reliability
         run: |
-          node apps/ainekio/scripts/test-base-path.mjs
           node apps/megameal/scripts/test-google-doc-preview.mjs
 
       - name: Build all sites into subfolders
@@ -96,8 +95,6 @@ jobs:
             built_count=$((built_count + 1))
           }
 
-          build_site "ainekio" "Ainekio" "apps/ainekio/dist" "build:ainekio"
-          SITE_BASE="${BASE}/ainekio/" pnpm --filter @merkin/ainekio check:flow
           build_site "megameal" "MEGA MEAL SAGA" "apps/megameal/dist" "build:megameal"
           build_site "dndiy" "DNDIY" "DNDIY.github.io/dist" "build:dndiy"
           build_site "temporal" "Temporal Flow" "Temporal-Flow/dist" "build:temporal"

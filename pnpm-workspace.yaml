@@ -1,7 +1,6 @@
 packages:
   - 'apps/game.megameal'
   - 'apps/megameal'
-  - 'apps/ainekio'
   - 'apps/docs-editor-bridge'
   # Sites - blog-only sites in workspace
   - 'Temporal-Flow'
