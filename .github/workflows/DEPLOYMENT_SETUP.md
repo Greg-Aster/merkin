@@ -28,7 +28,7 @@ GitHub should be treated as the write target for development commits.
   - Deploys using `pnpm deploy:*` scripts (`wrangler pages deploy ...`).
 
 - `.github/workflows/dev-pages-preview.yml`
-  - Manual-only workflow to preview one selected site (`temporal`, `dndiy`, `megameal`).
+  - Manual-only workflow to preview the workspace sites (`temporal`, `dndiy`).
   - Can preview any ref (defaults to `dev`).
   - Publishes to this repository's GitHub Pages environment.
 
@@ -49,8 +49,7 @@ GitLab project (for Cloudflare deploy):
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-## Domain Notes
+## Extracted Repositories
 
-- `apps/megameal/src/pages/game.astro` redirects to `https://game.megameal.org/`.
-- `apps/megameal/src/pages/host.astro` redirects to `https://game.megameal.org/host`.
-- Main story site remains `megameal.org`; game is hosted separately at `game.megameal.org`.
+- `ainek.io` is built and deployed from `Greg-Aster/ainekio-site`.
+- `megameal.org` and `game.megameal.org` are built and deployed from `Greg-Aster/megameal`.

@@ -58,10 +58,6 @@ jobs:
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Test preview paths and document reliability
-        run: |
-          node apps/megameal/scripts/test-google-doc-preview.mjs
-
       - name: Build all sites into subfolders
         env:
           MERKIN_DEV_PREVIEW: "true"
@@ -95,7 +91,6 @@ jobs:
             built_count=$((built_count + 1))
           }
 
-          build_site "megameal" "MEGA MEAL SAGA" "apps/megameal/dist" "build:megameal"
           build_site "dndiy" "DNDIY" "DNDIY.github.io/dist" "build:dndiy"
           build_site "temporal" "Temporal Flow" "Temporal-Flow/dist" "build:temporal"
 
