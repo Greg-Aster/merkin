@@ -65,7 +65,6 @@ jobs:
               - "scripts/deploy-pages-with-retry.sh"
             megameal:
               - "apps/megameal/**"
-              - "packages/blog-core/**"
               - "packages/shared-audio/**"
               - "packages/shared-content/**"
               - "packages/shared-data/**"

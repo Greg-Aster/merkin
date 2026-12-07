@@ -489,9 +489,6 @@ importers:
       '@iconify/svelte':
         specifier: ^5.0.0
         version: 5.2.1(svelte@5.26.2)
-      '@merkin/blog-core':
-        specifier: workspace:*
-        version: link:../../packages/blog-core
       '@merkin/docs-editor-bridge':
         specifier: workspace:*
         version: link:../docs-editor-bridge

@@ -137,8 +137,6 @@ preview-megameal:
       allow_failure: true
       changes:
         - apps/megameal/**/*
-        - MEGAMEAL/**/*
-        - packages/blog-core/**/*
         - packages/shared-audio/**/*
         - packages/shared-content/**/*
         - packages/shared-data/**/*
@@ -158,8 +156,6 @@ promote-megameal:
       when: manual
       changes:
         - apps/megameal/**/*
-        - MEGAMEAL/**/*
-        - packages/blog-core/**/*
         - packages/shared-audio/**/*
         - packages/shared-content/**/*
         - packages/shared-data/**/*
@@ -175,8 +171,6 @@ deploy-megameal:
     - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE != "web"'
       changes:
         - apps/megameal/**/*
-        - MEGAMEAL/**/*
-        - packages/blog-core/**/*
         - packages/shared-audio/**/*
         - packages/shared-content/**/*
         - packages/shared-data/**/*
