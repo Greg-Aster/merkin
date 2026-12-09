@@ -40,7 +40,7 @@ export async function GET(context: APIContext): Promise<Response> {
         title: post.data.title,
         pubDate: post.data.published,
         description: post.data.description || '',
-        link: `/posts/${post.slug}/`,
+        link: `/posts/${post.id}/`,
         content: sanitizeHtml(parser.render(stripMdxSyntax(post.body || '')), {
           allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
         }),

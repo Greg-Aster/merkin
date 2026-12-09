@@ -23,7 +23,7 @@ export async function GET(): Promise<Response> {
       return {
         id: post.id,
         title: post.data.title,
-        slug: post.slug,
+        slug: post.id,
         description: post.data.description || '',
         published: post.data.published.toISOString(),
         updated: post.data.updated ? post.data.updated.toISOString() : null,

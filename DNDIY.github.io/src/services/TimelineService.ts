@@ -65,7 +65,7 @@ export async function getTimelineEvents(
         return {
           title: post.data.title,
           description: post.data.description || '',
-          slug: post.slug,
+          slug: post.id,
           year,
           era: post.data.timelineEra || '', // We'll determine era later
           category: post.data.category,
@@ -85,7 +85,7 @@ export async function getTimelineEvents(
         return {
           title: post.data.title,
           description: post.data.description || '',
-          slug: post.slug,
+          slug: post.id,
           year,
           era: post.data.timelineEra || '', // We'll determine era later
           category: post.data.category,

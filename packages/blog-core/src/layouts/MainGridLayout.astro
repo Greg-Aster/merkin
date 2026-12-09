@@ -174,7 +174,7 @@ const rightRailStickyTop = siteConfig.rightRail?.stickyTop ?? '3.5rem'
 // Process custom author data with direct post-data fallbacks so avatar overrides
 // remain functional even if app banner adapters omit author fields.
 const directPostAuthorData = {
-  slug: post?.slug || '',
+  slug: post?.id || post?.slug || '',
   avatarImage: normalizeAssetUrl(post?.data?.avatarImage || ''),
   authorName: post?.data?.authorName || '',
   authorBio: post?.data?.authorBio || '',
@@ -182,7 +182,7 @@ const directPostAuthorData = {
 }
 
 const processedAuthorData = {
-  slug: postData?.slug || directPostAuthorData.slug || '',
+  slug: postData?.id || postData?.slug || directPostAuthorData.slug || '',
   customAvatar: normalizeAssetUrl(
     customAuthorData?.avatarImage ||
       postData?.customAvatar ||

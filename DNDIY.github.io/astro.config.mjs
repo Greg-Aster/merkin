@@ -1,7 +1,6 @@
 // Keep all your original imports
 import sitemap from "@astrojs/sitemap";
 import svelte from "@astrojs/svelte";
-import tailwind from "@astrojs/tailwind";
 import Compress, { Default as CompressDefaults } from "astro-compress";
 import icon from "astro-icon";
 import { defineConfig } from "astro/config";
@@ -206,7 +205,6 @@ export default defineConfig({
   trailingSlash: "always",
   integrations: [
     corsMiddleware(), // Add the CORS middleware as an integration
-    tailwind(),
     icon({
       include: {
         "preprocess: viteProcess(),": ["*"],

@@ -1,7 +1,7 @@
 ---
 import fs from 'node:fs'
 import path from 'node:path'
-import { getCollection } from 'astro:content'
+import { getCollection, render } from 'astro:content'
 import License from '@components/misc/License.astro'
 import Markdown from '@components/misc/Markdown.astro'
 import I18nKey from '@i18n/i18nKey'
@@ -29,14 +29,14 @@ export async function getStaticPaths() {
       index < sortedPosts.length - 1 ? sortedPosts[index + 1] : null
 
     return {
-      params: { slug: post.slug },
+      params: { slug: post.id },
       props: {
         post,
         previousPost: newerPost
-          ? { slug: newerPost.slug, title: newerPost.data.title }
+          ? { slug: newerPost.id, title: newerPost.data.title }
           : null,
         nextPost: olderPost
-          ? { slug: olderPost.slug, title: olderPost.data.title }
+          ? { slug: olderPost.id, title: olderPost.data.title }
           : null,
       },
     }
@@ -44,9 +44,9 @@ export async function getStaticPaths() {
 }
 
 const { post, previousPost, nextPost } = Astro.props // Destructure `post` instead of `entry`
-const { Content, headings } = await post.render()
+const { Content, headings } = await render(post)
 
-const { remarkPluginFrontmatter } = await post.render()
+const { remarkPluginFrontmatter } = await render(post)
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -76,13 +76,13 @@ const localPdfPath = path.join(
   'public',
   'downloads',
   'posts',
-  `${post.slug}.pdf`,
+  `${post.id}.pdf`,
 )
 const hasDevPdfFile = isDev && fs.existsSync(localPdfPath)
 const useDownloadFile = !isDev || hasDevPdfFile
 const pdfDownloadUrl = useDownloadFile
-  ? url(`/downloads/posts/${post.slug}.pdf`)
-  : url(`/pdf/posts/${post.slug}/`)
+  ? url(`/downloads/posts/${post.id}.pdf`)
+  : url(`/pdf/posts/${post.id}/`)
 const pdfButtonLabel = useDownloadFile
   ? 'Download Article (PDF)'
   : 'Open Printable View (PDF generated on build)'
@@ -168,7 +168,7 @@ const pdfButtonLabel = useDownloadFile
                 <Content />
             </Markdown>
 
-            {licenseConfig.enable && <License title={post.data.title} slug={post.slug} pubDate={post.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
+            {licenseConfig.enable && <License title={post.data.title} slug={post.id} pubDate={post.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
 
         </div>
 	    </div>
@@ -177,7 +177,7 @@ const pdfButtonLabel = useDownloadFile
 	      <div class="mb-4 w-full">
 	        <a
 	          href={pdfDownloadUrl}
-	          download={useDownloadFile ? `${post.slug}.pdf` : undefined}
+	          download={useDownloadFile ? `${post.id}.pdf` : undefined}
 	          class="download-pdf-btn w-full font-bold overflow-hidden active:scale-95"
 	        >
 	          <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center justify-center gap-3">

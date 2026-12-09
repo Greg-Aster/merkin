@@ -23,7 +23,9 @@ const {
 const className = Astro.props.class
 
 const collectionEntries = await getCollection(collection as any)
-const sourceEntry = collectionEntries.find((entry: any) => entry.slug === slug)
+const sourceEntry = collectionEntries.find(
+  (entry: any) => (entry.id ?? entry.slug) === slug,
+)
 
 const labels = {
   status: sourceEntry?.data?.labels?.status ?? 'Status',

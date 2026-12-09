@@ -1,3 +1,4 @@
+import { render } from 'astro:content'
 // src/utils/friend-posts-utils.ts
 // Simple utility to get friend posts in a format compatible with PostCard.astro
 
@@ -55,7 +56,7 @@ export function getFormattedFriendPosts(): FormattedFriendPost[] {
   // Format for PostCard.astro
   return friendEntries.map(entry => ({
     id: entry.id,
-    slug: entry.slug,
+    slug: entry.id,
     data: {
       title: entry.data.title,
       published: entry.data.published,
@@ -68,8 +69,8 @@ export function getFormattedFriendPosts(): FormattedFriendPost[] {
       friendName: entry.data.friendName ?? undefined,
       friendUrl: entry.data.friendUrl ?? undefined,
       friendAvatar: entry.data.friendAvatar ?? undefined,
-      url: entry.data.sourceUrl || `/friend/${entry.slug}`,
+      url: entry.data.sourceUrl || `/friend/${entry.id}`,
     },
-    render: () => entry.render(),
+    render: () => render(entry),
   }))
 }

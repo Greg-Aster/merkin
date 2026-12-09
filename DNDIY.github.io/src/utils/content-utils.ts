@@ -5,12 +5,12 @@ import { i18n } from '@i18n/translation'
 
 export async function getSortedPosts(
   includeDrafts = false,
-): Promise<{ body: string; data: BlogPostData; slug: string }[]> {
+): Promise<{ body: string; data: BlogPostData; id: string }[]> {
   const allBlogPosts = (await getCollection('posts', ({ data }) => {
     // If includeDrafts is true, include all posts regardless of draft status
     // Otherwise, only include non-draft posts
     return includeDrafts ? true : data.draft !== true
-  })) as unknown as { body: string; data: BlogPostData; slug: string }[]
+  })) as unknown as { body: string; data: BlogPostData; id: string }[]
 
   const sorted = allBlogPosts.sort(
     (a: { data: BlogPostData }, b: { data: BlogPostData }) => {
@@ -22,11 +22,11 @@ export async function getSortedPosts(
 
   // Continue with setting up next/prev links
   for (let i = 1; i < sorted.length; i++) {
-    sorted[i].data.nextSlug = sorted[i - 1].slug
+    sorted[i].data.nextSlug = sorted[i - 1].id
     sorted[i].data.nextTitle = sorted[i - 1].data.title
   }
   for (let i = 0; i < sorted.length - 1; i++) {
-    sorted[i].data.prevSlug = sorted[i + 1].slug
+    sorted[i].data.prevSlug = sorted[i + 1].id
     sorted[i].data.prevTitle = sorted[i + 1].data.title
   }
 
